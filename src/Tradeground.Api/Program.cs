@@ -2,12 +2,14 @@ using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Http.Json;
 using Tradeground.Api.Charts;
 using Tradeground.Api.Endpoints;
+using Tradeground.Api.History;
 using Tradeground.Api.Hubs;
 using Tradeground.Api.Records;
 using Tradeground.Api.Rooms;
 using Tradeground.Contracts;
 using Tradeground.Game;
 using Tradeground.Game.Charts;
+using Tradeground.Game.History;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -23,6 +25,9 @@ builder.Services.AddSingleton<RoomRegistry>();
 builder.Services.AddSingleton(_ => ChartLibrary.LoadBuiltIn());
 builder.Services.AddSingleton<ChartRunStore>();
 builder.Services.AddSingleton<ChartHighlights>();
+builder.Services.AddSingleton(_ => HistoryLibrary.LoadBuiltIn());
+builder.Services.AddSingleton<HistoryRoomRegistry>();
+builder.Services.AddSingleton<HistoryTicker>();
 builder.Services.AddSingleton<IGameRecords, NoGameRecords>();
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
@@ -76,6 +81,7 @@ app.MapHealthChecks("/health");
 app.MapHub<MarketHub>(MarketEvents.HubPath);
 app.MapRoomEndpoints();
 app.MapChartEndpoints();
+app.MapHistoryEndpoints();
 
 // Unknown API addresses are a 404, never the web page. Every other unknown address loads the app,
 // whose router handles it (/chart, /play/ABC123 ...), so deep links and refreshes work.
