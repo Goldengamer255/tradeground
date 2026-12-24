@@ -1,0 +1,198 @@
+@page "/history"
+@inject TradegroundApi Api
+@inject HistorySeats Seats
+@inject HowTo HowTo
+@inject NavigationManager Nav
+
+@*
+    Trade Through History's front door: choose how to play (alone, against the computer traders, or
+    with friends), the time limit and the starting money, or join a friend's room with its code.
+*@
+
+<PageTitle>Trade Through History · Tradeground</PageTitle>
+
+<main class="page history-setup">
+    <header class="history-intro">
+        <p class="history-kicker">Trade Through History</p>
+        <h1>Trade a real market. Find out which one at the end.</h1>
+        <p class="lede">
+            A real chart from the past plays out one candle at a time. You don't know the market or the year.
+            Buy, sell and set stop-losses through a real order book, then see if you beat simply buying and holding.
+        </p>
+        <button class="btn btn-light btn-sm" type="button" @onclick="() => HowTo.Show(HowTo.TradeHistory)">How to play</button>
+    </header>
+
+    @if (loadError is not null)
+    {
+        <p class="form-error" role="alert">@loadError</p>
+    }
+    else if (options is null)
+    {
+        <p class="waiting">Loading…</p>
+    }
+    else
+    {
+        <div class="history-setup-grid">
+            <section class="panel history-new" aria-labelledby="new-title">
+                <h2 id="new-title">New game</h2>
+
+                <fieldset class="history-choice">
+                    <legend>How do you want to play?</legend>
+                    <div class="history-modes">
+                        @foreach (var (m, title, text) in Modes)
+                        {
+                            <button type="button" class="history-mode" aria-pressed="@Pressed(mode == m)" @onclick="() => mode = m">
+                                <strong>@title</strong>
+                                <span>@text</span>
+                            </button>
+                        }
+                    </div>
+                </fieldset>
+
+                <fieldset class="history-choice">
+                    <legend>Time limit</legend>
+                    <div class="segmented">
+                        @foreach (var m in options.Minutes)
+                        {
+                            <button type="button" aria-pressed="@Pressed(minutes == m)" @onclick="() => minutes = m">@m minutes</button>
+                        }
+                    </div>
+                </fieldset>
+
+                <fieldset class="history-choice">
+                    <legend>Starting money (credits)</legend>
+                    <div class="segmented">
+                        @foreach (var c in options.StartingCash)
+                        {
+                            <button type="button" aria-pressed="@Pressed(cash == c)" @onclick="() => cash = c">@Format.Number(c / 100)</button>
+                        }
+                    </div>
+                </fieldset>
+
+                @if (mode == HistoryMode.Friends)
+                {
+                    <label class="history-check">
+                        <input type="checkbox" @bind="friendsWithBots" />
+                        Add the computer traders too
+                    </label>
+                    <div class="field">
+                        <label for="host-name">Your name (optional; leave it empty for a made-up one)</label>
+                        <input id="host-name" maxlength="20" autocomplete="off" @bind="hostName" />
+                    </div>
+                }
+
+                <button class="btn btn-primary history-go" type="button" disabled="@busy" @onclick="Create">@CreateLabel</button>
+                <p class="form-error" role="alert">@createError</p>
+            </section>
+
+            <div class="stack">
+                <section class="panel" aria-labelledby="join-title">
+                    <h2 id="join-title">Join friends</h2>
+                    <form class="ticket" @onsubmit="Join" novalidate>
+                        <div class="field">
+                            <label for="join-code">Room code</label>
+                            <input id="join-code" class="history-code-input" maxlength="6" autocomplete="off" autocapitalize="characters"
+                                   spellcheck="false" placeholder="ABC123" @bind="joinCode" @bind:event="oninput" />
+                        </div>
+                        <div class="field">
+                            <label for="join-name">Your name (optional)</label>
+                            <input id="join-name" maxlength="20" autocomplete="off" @bind="joinName" />
+                        </div>
+                        <button class="btn btn-dark" type="submit" disabled="@busy">Join the room</button>
+                        <p class="form-error" role="alert">@joinError</p>
+                    </form>
+                </section>
+
+                <section class="panel" aria-labelledby="bots-title">
+                    <h2 id="bots-title">The computer traders</h2>
+                    <p class="muted">Each follows one simple rule. Who wins changes with the market.</p>
+                    <ul class="history-bots">
+                        @foreach (var bot in options.Bots)
+                        {
+                            <li><strong>@bot.Name</strong> <span>@bot.Style</span></li>
+                        }
+                    </ul>
+                </section>
+            </div>
+        </div>
+    }
+</main>
+
+@code {
+    private static readonly (HistoryMode Mode, string Title, string Text)[] Modes =
+    [
+        (HistoryMode.Solo, "Solo", "Just you and the market. Starts straight away."),
+        (HistoryMode.Bots, "Against computer traders", "Race four simple trading robots. Starts straight away."),
+        (HistoryMode.Friends, "With friends", "Get a room code to share, then start when everyone's in."),
+    ];
+
+    private HistoryOptions? options;
+    private string? loadError;
+    private HistoryMode mode = HistoryMode.Solo;
+    private int minutes;
+    private long cash;
+    private bool friendsWithBots = true;
+    private string? hostName;
+    private string? joinCode;
+    private string? joinName;
+    private bool busy;
+    private string? createError;
+    private string? joinError;
+
+    private string CreateLabel => mode == HistoryMode.Friends ? "Create a room" : "Start trading";
+
+    private static string Pressed(bool on) => on ? "true" : "false";
+
+    protected override async Task OnInitializedAsync()
+    {
+        var loaded = await Api.GetHistoryOptions();
+        if (!loaded.Ok || loaded.Data is not { } data)
+        {
+            loadError = loaded.Error ?? "Couldn't load the game. Try again in a moment.";
+            return;
+        }
+
+        options = data;
+        minutes = data.Minutes[0];
+        cash = data.StartingCash[0];
+    }
+
+    private async Task Create()
+    {
+        busy = true;
+        createError = null;
+        var created = await Api.CreateHistory(new CreateHistoryRequest(mode, minutes, cash, friendsWithBots, mode == HistoryMode.Friends ? hostName : null));
+        busy = false;
+        if (!created.Ok || created.Data is not { } seat)
+        {
+            createError = created.Error ?? "Couldn't start a game.";
+            return;
+        }
+
+        await Seats.Save(seat);
+        Nav.NavigateTo($"history/{seat.Code}");
+    }
+
+    private async Task Join()
+    {
+        var code = (joinCode ?? "").Trim().ToUpperInvariant();
+        if (code.Length != 6)
+        {
+            joinError = "Room codes have 6 letters and numbers.";
+            return;
+        }
+
+        busy = true;
+        joinError = null;
+        var joined = await Api.JoinHistory(code, joinName);
+        busy = false;
+        if (!joined.Ok || joined.Data is not { } seat)
+        {
+            joinError = joined.Error ?? "Couldn't join that room.";
+            return;
+        }
+
+        await Seats.Save(seat);
+        Nav.NavigateTo($"history/{seat.Code}");
+    }
+}

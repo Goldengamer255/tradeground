@@ -1,0 +1,580 @@
+/* Trade Through History. Builds on app.css: its colour tokens (--cobalt, --tangerine, --sun ...),
+   type scale and shared pieces (.panel, .segmented, .field, .ticket, .ladder, .results). Only what
+   is new to this game lives here. No inline styles anywhere (the security policy forbids them), so
+   anything that varies, like the clock's progress bar, is drawn with SVG attributes instead. */
+
+/* ---------- Setup page ---------- */
+
+.history-intro {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  max-width: 46rem;
+  margin-bottom: 2rem;
+}
+
+.history-intro h1 {
+  font-size: clamp(var(--step-3), 5.5vw, var(--step-4));
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.history-intro .lede {
+  margin-bottom: 0;
+}
+
+.history-kicker {
+  font: 800 var(--step--1) var(--ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cobalt);
+}
+
+.history-setup-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.history-choice {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.history-choice legend {
+  margin-bottom: 0.5rem;
+  font-weight: 700;
+}
+
+.history-modes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.history-mode {
+  display: grid;
+  gap: 0.35rem;
+  align-content: start;
+  min-height: 7rem;
+  padding: 0.9rem 1rem;
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+}
+
+.history-mode span {
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+.history-mode:hover {
+  border-color: var(--cobalt);
+}
+
+.history-mode[aria-pressed="true"] {
+  border-color: var(--cobalt);
+  background: var(--cobalt-soft);
+  box-shadow: 0 4px 0 var(--cobalt-edge);
+  transform: translateY(-2px);
+}
+
+.history-check {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.history-check input {
+  width: 1.2rem;
+  height: 1.2rem;
+  accent-color: var(--cobalt);
+}
+
+.history-go {
+  width: 100%;
+  font-size: var(--step-1);
+}
+
+.history-code-input {
+  font-family: var(--display);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.history-bots {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history-bots li {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+
+.history-bots span {
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+/* ---------- Lobby ---------- */
+
+.history-lobby {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1rem 2.5rem;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+.history-lobby-text {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+}
+
+.history-lobby-text h1 {
+  font-size: var(--step-3);
+  font-weight: 800;
+}
+
+.history-share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 100%;
+}
+
+.history-share code {
+  padding: 0.4rem 0.7rem;
+  border-radius: 10px;
+  background: var(--panel);
+  border: 2px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.history-people {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history-people li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: var(--radius);
+  background: var(--paper);
+  font-weight: 600;
+  animation: history-pop 260ms cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+
+.history-people li.me {
+  background: var(--sun-soft);
+}
+
+.history-tag {
+  padding: 0.05rem 0.45rem;
+  border-radius: 6px;
+  background: var(--lilac);
+  color: var(--ink);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.history-join-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+}
+
+/* ---------- The game ---------- */
+
+.history-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.history-top h1 {
+  font-size: var(--step-3);
+}
+
+.history-clock {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  column-gap: 0.6rem;
+  min-width: 15rem;
+  padding: 0.55rem 0.9rem 0.7rem;
+  border-radius: var(--radius);
+  background: var(--panel);
+  border: 2px solid var(--line);
+}
+
+.history-clock-time {
+  font: 800 var(--step-2) var(--display);
+  font-variant-numeric: tabular-nums;
+}
+
+.history-clock-label {
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+.history-progress {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 6px;
+  margin-top: 0.35rem;
+}
+
+.history-progress .track { fill: var(--line-soft); }
+.history-progress .fill { fill: var(--cobalt); transition: width 400ms ease; }
+
+.history-clock.urgent {
+  border-color: var(--tangerine);
+  animation: history-pulse 1s ease-in-out infinite;
+}
+
+.history-clock.urgent .history-clock-time { color: var(--tangerine); }
+.history-clock.urgent .history-progress .fill { fill: var(--tangerine); }
+
+/* The trading floor: chart beside your money and the ticket on wide screens, one column on phones. */
+.history-floor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(18rem, 22rem);
+  grid-template-areas:
+    "chart chart money"
+    "chart chart ticket"
+    "book standings orders"
+    "book trades orders";
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.h-chart { grid-area: chart; }
+
+/* A taller chart than Up or Down's, so it fills the space beside your money and the ticket. */
+.h-chart .chart-plot {
+  height: clamp(18rem, 48vh, 28rem);
+}
+.h-money { grid-area: money; }
+.h-ticket { grid-area: ticket; }
+.h-orders { grid-area: orders; }
+.h-book { grid-area: book; }
+.h-standings { grid-area: standings; }
+.h-trades { grid-area: trades; }
+
+.history-price-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.history-price-label {
+  margin-right: 0.5rem;
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+.history-price {
+  font: 800 var(--step-3) var(--display);
+  font-variant-numeric: tabular-nums;
+}
+
+.history-change {
+  font-weight: 700;
+}
+
+.history-stats dd {
+  font-size: var(--step-0);
+}
+
+.history-pnl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.6rem;
+  align-items: baseline;
+  font-weight: 700;
+}
+
+.history-pnl .muted {
+  font-weight: 400;
+  font-size: var(--step--1);
+}
+
+.history-benchmark {
+  font-size: var(--step--1);
+}
+
+.history-sizes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.history-sizes .muted {
+  flex-basis: 100%;
+  font-size: var(--step--1);
+}
+
+.history-sizes .btn-sm {
+  min-width: 2.75rem;
+}
+
+.history-stop-tag {
+  display: inline-block;
+  margin-right: 0.25rem;
+  padding: 0 0.4rem;
+  border-radius: 6px;
+  background: var(--sun);
+  color: #18203a;
+  font-weight: 800;
+  font-size: var(--step--1);
+}
+
+/* Prices like 1,234.56 need a little more room than Market Maker's whole numbers. */
+.history-ladder .ladder-head,
+.history-ladder .level {
+  grid-template-columns: 1fr 6.5rem 1fr;
+}
+
+.history-standings {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: place;
+}
+
+.history-standings li {
+  display: grid;
+  grid-template-columns: 1.6rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: 10px;
+  counter-increment: place;
+  transition: background-color 300ms ease;
+}
+
+.history-standings li::before {
+  content: counter(place);
+  color: var(--muted);
+  font-weight: 800;
+}
+
+.history-standings li.me {
+  background: var(--sun-soft);
+  font-weight: 700;
+}
+
+.history-who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+/* ---------- The finish ---------- */
+
+.history-finish {
+  display: grid;
+  gap: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+.history-verdict {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1.25rem 1.5rem;
+  border-radius: var(--radius-lg);
+  animation: history-rise 450ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.history-verdict.win {
+  background: var(--mint);
+  color: var(--mint-ink);
+}
+
+.history-verdict.loss {
+  background: var(--tangerine-soft);
+  color: var(--ink);
+}
+
+.history-verdict h2 {
+  font-size: var(--step-3);
+  font-weight: 800;
+}
+
+.history-verdict-gap {
+  font-weight: 800;
+}
+
+.history-verdict .up,
+.history-verdict .down {
+  color: inherit;
+  font-weight: 800;
+}
+
+.history-reveal {
+  display: grid;
+  gap: 0.6rem;
+  padding: 1.25rem 1.5rem;
+  border-radius: var(--radius-lg);
+  background: var(--sun-soft);
+  border: 2px solid var(--sun);
+  animation: history-rise 450ms 150ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.history-reveal h3 {
+  font-size: var(--step-3);
+  font-weight: 800;
+}
+
+.history-reveal-what {
+  font-size: var(--step-1);
+}
+
+.history-source {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.history-results {
+  animation: history-rise 450ms 300ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.history-results h3 {
+  font-size: var(--step-1);
+  font-weight: 800;
+}
+
+.history-benchmark-row td {
+  color: var(--muted);
+  font-style: italic;
+}
+
+/* ---------- Motion ---------- */
+
+@keyframes history-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes history-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+@keyframes history-pulse {
+  50% { box-shadow: 0 0 0 4px var(--tangerine-soft); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .history-verdict,
+  .history-reveal,
+  .history-results,
+  .history-people li,
+  .history-clock.urgent {
+    animation: none;
+  }
+
+  .history-mode,
+  .history-progress .fill,
+  .history-standings li {
+    transition: none;
+  }
+}
+
+/* ---------- Smaller screens ---------- */
+
+@media (max-width: 1100px) {
+  .history-floor {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "chart chart"
+      "money ticket"
+      "orders book"
+      "standings trades";
+  }
+}
+
+@media (max-width: 760px) {
+  .history-setup-grid,
+  .history-modes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .history-mode {
+    min-height: 0;
+  }
+
+  .history-lobby {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .history-floor {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "chart"
+      "money"
+      "ticket"
+      "orders"
+      "book"
+      "standings"
+      "trades";
+  }
+
+  .history-clock {
+    width: 100%;
+  }
+
+  .h-chart .chart-plot {
+    height: 16rem;
+  }
+
+  .history-results {
+    overflow-x: auto;
+  }
+}

@@ -1,0 +1,938 @@
+@page "/history/{Code}"
+@implements IAsyncDisposable
+@using Microsoft.AspNetCore.SignalR
+@using Microsoft.AspNetCore.SignalR.Client
+@using Microsoft.Extensions.DependencyInjection
+@using System.Text.Json.Serialization
+@inject TradegroundApi Api
+@inject HistorySeats Seats
+@inject HowTo HowTo
+@inject Toasts Toasts
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+@*
+    One Trade Through History game: the lobby (friends), the live game, and the finish with the reveal.
+    Data flow, as in Market Maker: REST for actions and catch-up, SignalR for live pushes. We subscribe
+    first and fetch second, so nothing falls into the gap. Many pushes arriving together cause at most
+    one refresh in flight plus one queued.
+*@
+
+<PageTitle>Trade Through History · Tradeground</PageTitle>
+
+@switch (screen)
+{
+    case Screen.Loading:
+        <main class="page"><p class="waiting">Opening the game…</p></main>
+        break;
+
+    case Screen.Message:
+        <Notice Title="@messageTitle" Body="@messageBody">
+            @if (offerJoin)
+            {
+                <form class="history-join-inline" @onsubmit="JoinNow" novalidate>
+                    <div class="field">
+                        <label for="join-name">Your name (optional)</label>
+                        <input id="join-name" maxlength="20" autocomplete="off" @bind="joinName" />
+                    </div>
+                    <button class="btn btn-primary" type="submit" disabled="@busy">Join the game</button>
+                </form>
+            }
+            <a class="btn btn-light" href="history">Trade Through History</a>
+        </Notice>
+        break;
+
+    case Screen.Lobby:
+        <main class="page history-lobby-page">
+            <section class="history-lobby" aria-labelledby="lobby-title">
+                <div class="room-code" aria-label="Room code @Code">@Code</div>
+                <div class="history-lobby-text">
+                    <div class="title-row">
+                        <h1 id="lobby-title">Waiting for players</h1>
+                        <button class="btn btn-light btn-sm" type="button" @onclick="() => HowTo.Show(HowTo.TradeHistory)">How to play</button>
+                    </div>
+                    <p class="muted">Friends open <strong>@Host/history</strong> and enter this code, or use the link.</p>
+                    <div class="history-share">
+                        <code>@ShareLink</code>
+                        <button class="btn btn-light btn-sm" type="button" @onclick="CopyLink">Copy link</button>
+                    </div>
+                    <p class="muted">@room!.Minutes minutes · @HistoryFormat.Money(room.StartingCash) credits each · @(HasBots ? "computer traders playing too" : "no computer traders")</p>
+                    @if (me?.IsHost == true)
+                    {
+                        <button class="btn btn-primary" type="button" disabled="@busy" @onclick="StartGame">Start the game</button>
+                    }
+                    else
+                    {
+                        <p class="waiting" aria-live="polite">Waiting for the host to start the game…</p>
+                    }
+                </div>
+            </section>
+
+            <section class="panel" aria-labelledby="lobby-players">
+                <h2 id="lobby-players">In this room</h2>
+                <ul class="history-people" aria-live="polite">
+                    @foreach (var person in room.Standings)
+                    {
+                        <li class="@(person.Name == me?.Name ? "me" : "")">
+                            <span>@person.Name@(person.Name == me?.Name ? " (you)" : "")</span>
+                            @if (person.IsBot)
+                            {
+                                <span class="history-tag">computer</span>
+                            }
+                        </li>
+                    }
+                </ul>
+            </section>
+        </main>
+        break;
+
+    case Screen.Game:
+        <main class="page history-page">
+            <div class="history-top">
+                <div class="title-row">
+                    <h1>@(Finished ? "The market has closed" : "Trade Through History")</h1>
+                    <button class="btn btn-light btn-sm" type="button" @onclick="() => HowTo.Show(HowTo.TradeHistory)">How to play</button>
+                </div>
+                <div class="history-clock @(ClockUrgent ? "urgent" : "")" role="timer" aria-label="Time left">
+                    <span class="history-clock-time">@HistoryFormat.Clock(MillisecondsLeftNow)</span>
+                    <span class="history-clock-label">left · candle @room!.Played of @room.PlayCandles</span>
+                    <svg class="history-progress" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true">
+                        <rect class="track" x="0" y="0" width="100" height="4" rx="2" />
+                        <rect class="fill" x="0" y="0" width="@ProgressPercent" height="4" rx="2" />
+                    </svg>
+                </div>
+            </div>
+
+            @if (room.Results is { } results)
+            {
+                @Finish(results)
+            }
+
+            <div class="history-floor">
+                <section class="card h-chart" aria-labelledby="chart-title">
+                    <div class="history-price-row">
+                        <div>
+                            <h2 id="chart-title" class="visually-hidden">Price chart</h2>
+                            <span class="history-price-label">Price</span>
+                            <span class="history-price @(room.Price >= Start ? "up" : "down")">@HistoryFormat.Money(room.Price)</span>
+                        </div>
+                        <span class="history-change @(room.Price >= Start ? "up" : "down")">@HistoryFormat.Change(room.Price, Start) since trading started</span>
+                    </div>
+                    <CandleChart Candles="candles" Slots="@(room.WarmupCandles + room.PlayCandles)"
+                                 NowSlot="@(Finished ? room.WarmupCandles : candles.Count)" ShowFuture="@(!Finished)"
+                                 FreshIndex="@(Finished ? null : candles.Count - 1)" />
+                    <p class="chart-caption">
+                        @(Finished
+                            ? "The dashed line marks where trading started. Prices are an index: 100 is the price when trading started."
+                            : $"The first {room.WarmupCandles} candles are the warm-up. Prices are an index: trading started at 100.")
+                    </p>
+                </section>
+
+                @if (me is not null)
+                {
+                    <section class="panel h-money" aria-labelledby="money-title">
+                        <div class="panel-head">
+                            <h2 id="money-title">Your money</h2>
+                            <small>You're <strong>@me.Name</strong></small>
+                        </div>
+                        <dl class="stats history-stats">
+                            <div><dt>Cash</dt><dd>@HistoryFormat.Money(me.Cash)</dd></div>
+                            <div><dt>Units owned</dt><dd>@Format.Number(me.Units)</dd></div>
+                            <div><dt>Total value</dt><dd>@HistoryFormat.Money(me.Value)</dd></div>
+                        </dl>
+                        <p class="history-pnl">
+                            <span class="@Tone(me.ProfitAndLoss)">@HistoryFormat.SignedMoney(me.ProfitAndLoss) (@HistoryFormat.Change(me.Value, room.StartingCash))</span>
+                            <span class="muted">vs your starting @HistoryFormat.Money(room.StartingCash)</span>
+                        </p>
+                        <p class="muted history-benchmark">
+                            Buying at the start and holding would be worth @HistoryFormat.Money(BuyAndHoldNow) (@HistoryFormat.Change(BuyAndHoldNow, room.StartingCash)).
+                        </p>
+                    </section>
+
+                    @if (!Finished)
+                    {
+                        <section class="panel h-ticket" aria-labelledby="ticket-title">
+                            <div class="panel-head">
+                                <h2 id="ticket-title">Trade</h2>
+                                <small>@TicketHint</small>
+                            </div>
+                            <form class="ticket" @onsubmit="Submit" novalidate>
+                                <div class="segmented" role="group" aria-label="Buy or sell">
+                                    <button type="button" class="buy" aria-pressed="@Pressed(side == Side.Buy)" @onclick="() => SetSide(Side.Buy)">Buy</button>
+                                    <button type="button" class="sell" aria-pressed="@Pressed(side == Side.Sell)" @onclick="() => SetSide(Side.Sell)">Sell</button>
+                                </div>
+                                <div class="segmented" role="group" aria-label="Order type">
+                                    <button type="button" aria-pressed="@Pressed(kind == TicketKind.Market)" @onclick="() => kind = TicketKind.Market">At market</button>
+                                    <button type="button" aria-pressed="@Pressed(kind == TicketKind.Limit)" @onclick="() => kind = TicketKind.Limit">Limit</button>
+                                    @if (side == Side.Sell)
+                                    {
+                                        <button type="button" aria-pressed="@Pressed(kind == TicketKind.Stop)" @onclick="() => kind = TicketKind.Stop">Stop-loss</button>
+                                    }
+                                </div>
+                                <div class="ticket-row">
+                                    <div class="field">
+                                        <label for="quantity">Units</label>
+                                        <input id="quantity" type="number" inputmode="numeric" min="1" step="1" @bind="quantity" @bind:event="oninput" />
+                                    </div>
+                                    <div class="field" hidden="@(kind == TicketKind.Market)">
+                                        <label for="price">@(kind == TicketKind.Stop ? "Sell if it closes at or below" : side == Side.Buy ? "Pay at most" : "Sell for at least")</label>
+                                        <input id="price" type="text" inputmode="decimal" autocomplete="off" placeholder="@HistoryFormat.Money(room.Price)"
+                                               @bind="priceText" @bind:event="oninput" />
+                                    </div>
+                                </div>
+                                <div class="history-sizes" role="group" aria-label="Quick sizes">
+                                    <span class="muted">@SizeHint</span>
+                                    <button type="button" class="btn btn-light btn-sm" @onclick="() => Size(4)">¼</button>
+                                    <button type="button" class="btn btn-light btn-sm" @onclick="() => Size(2)">½</button>
+                                    <button type="button" class="btn btn-light btn-sm" @onclick="() => Size(1)">All</button>
+                                </div>
+                                <button class="btn submit @(side == Side.Buy ? "buy" : "sell")" type="submit"
+                                        disabled="@(submitting || !Running)">@TicketLabel</button>
+                                <p class="ticket-result @(ticketRejected ? "rejected" : "")" role="status">@(ticketMessage ?? Estimate)</p>
+                            </form>
+                        </section>
+                    }
+
+                    <section class="panel h-orders" aria-labelledby="orders-title">
+                        <h2 id="orders-title">Your orders and stop-losses</h2>
+                        <ul class="orders">
+                            @if (!Running)
+                            {
+                                <li class="empty">The market has closed. Anything still waiting was cancelled.</li>
+                            }
+                            else if (me.Orders.Count == 0 && me.Stops.Count == 0)
+                            {
+                                <li class="empty">Limit orders that don't trade straight away wait here, with your stop-losses.</li>
+                            }
+                            else
+                            {
+                                @foreach (var order in me.Orders)
+                                {
+                                    var verb = order.Side == Side.Buy ? "Buy" : "Sell";
+                                    <li>
+                                        <span><span class="@(order.Side == Side.Buy ? "side-buy" : "side-sell")">@verb</span> @Format.Number(order.Remaining) at @HistoryFormat.Money(order.Price)</span>
+                                        <button class="btn btn-light btn-sm" type="button" aria-label="Cancel: @verb.ToLowerInvariant() @order.Remaining at @HistoryFormat.Money(order.Price)"
+                                                @onclick="() => CancelOrder(order.OrderId)">Cancel</button>
+                                    </li>
+                                }
+                                @foreach (var stop in me.Stops)
+                                {
+                                    <li>
+                                        <span><span class="history-stop-tag">Stop</span> sell @Format.Number(stop.Quantity) if ≤ @HistoryFormat.Money(stop.StopPrice)</span>
+                                        <button class="btn btn-light btn-sm" type="button" aria-label="Cancel stop-loss at @HistoryFormat.Money(stop.StopPrice)"
+                                                @onclick="() => CancelStop(stop.StopId)">Cancel</button>
+                                    </li>
+                                }
+                            }
+                        </ul>
+                    </section>
+                }
+
+                <section class="panel h-book" aria-labelledby="book-title">
+                    <div class="panel-head">
+                        <h2 id="book-title">Order book</h2>
+                        @if (Running)
+                        {
+                            <small>Tap a price to use it</small>
+                        }
+                    </div>
+                    <HistoryBook Book="book" Clickable="@(Running && me is not null)" OnPick="PickLevel" />
+                </section>
+
+                <section class="panel h-standings" aria-labelledby="standings-title">
+                    <h2 id="standings-title">Standings</h2>
+                    <ol class="history-standings">
+                        @foreach (var s in room.Standings)
+                        {
+                            <li class="@(s.Name == me?.Name ? "me" : "")">
+                                <span class="history-who">
+                                    @s.Name@(s.Name == me?.Name ? " (you)" : "")
+                                    @if (s.IsBot)
+                                    {
+                                        <span class="history-tag">computer</span>
+                                    }
+                                </span>
+                                <span class="@Tone(s.ProfitAndLoss)">@HistoryFormat.Change(s.Value, room.StartingCash)</span>
+                            </li>
+                        }
+                    </ol>
+                </section>
+
+                <section class="panel h-trades" aria-labelledby="trades-title">
+                    <h2 id="trades-title">Recent trades</h2>
+                    <ul class="feed tape">
+                        @if (tape.Count == 0)
+                        {
+                            <li class="empty">No trades yet.</li>
+                        }
+                        @foreach (var t in tape.Take(TapeShown))
+                        {
+                            var bought = t.AggressorSide == Side.Buy;
+                            <li>
+                                <span class="@(bought ? "side-buy" : "side-sell")">@(bought ? "Bought" : "Sold")</span>
+                                <span>@Format.Number(t.Quantity) at @HistoryFormat.Money(t.Price)</span>
+                                <span class="muted">#@t.Sequence</span>
+                            </li>
+                        }
+                    </ul>
+                </section>
+            </div>
+        </main>
+        break;
+}
+
+@code {
+    [Parameter] public string Code { get; set; } = "";
+
+    private enum Screen { Loading, Message, Lobby, Game }
+
+    private enum TicketKind { Market, Limit, Stop }
+
+    private const long Start = 10_000;
+    private const int TapeLength = 40;
+    private const int TapeShown = 15;
+
+    private Screen screen = Screen.Loading;
+    private string messageTitle = "";
+    private string messageBody = "";
+    private bool offerJoin;
+    private string? joinName;
+
+    private HistorySeat? seat;
+    private HistoryRoomView? room;
+    private HistoryMeView? me;
+    private List<CandleView> candles = [];
+    private BookSnapshot book = new("", -1, [], []);
+    private List<PublicTrade> tape = [];
+    private long lastActivity = long.MaxValue;
+
+    // The clock: the server's "time left" and when we heard it; the page counts down from there.
+    private long msLeft;
+    private DateTime syncedAt = DateTime.UtcNow;
+
+    // Order ticket
+    private Side side = Side.Buy;
+    private TicketKind kind = TicketKind.Market;
+    private long quantity = 1;
+    private string? priceText;
+    private bool submitting;
+    private string? ticketMessage;
+    private bool ticketRejected;
+
+    private bool busy;
+    private bool clockRunning;
+    private HubConnection? hub;
+    private bool closing;
+    private bool refreshing;
+    private bool refreshQueued;
+
+    private bool Running => room?.Phase == HistoryPhase.Running;
+    private bool Finished => room?.Phase == HistoryPhase.Finished;
+    private bool HasBots => room?.Standings.Any(s => s.IsBot) == true;
+    private string Host => new Uri(Nav.BaseUri).Authority;
+    private string ShareLink => Nav.ToAbsoluteUri($"history/{Code}").ToString();
+    private static string Pressed(bool on) => on ? "true" : "false";
+    private static string Tone(long value) => value > 0 ? "up" : value < 0 ? "down" : "";
+
+    private long MillisecondsLeftNow => Running
+        ? Math.Max(0, msLeft - (long)(DateTime.UtcNow - syncedAt).TotalMilliseconds)
+        : msLeft;
+
+    private bool ClockUrgent => Running && MillisecondsLeftNow < 15_000;
+
+    private decimal ProgressPercent => room is null || room.PlayCandles == 0 ? 0 : Math.Round(room.Played * 100m / room.PlayCandles, 1);
+
+    /// <summary>The benchmark, live: the starting money in whole units at 100.00, worth the current price now.</summary>
+    private long BuyAndHoldNow
+    {
+        get
+        {
+            var units = room!.StartingCash / Start;
+            return room.StartingCash - (units * Start) + (units * room.Price);
+        }
+    }
+
+    private long Available => me is null ? 0 : side == Side.Buy ? me.MaxBuy : me.FreeUnits;
+
+    private string SizeHint => me is null ? "" : side == Side.Buy
+        ? $"You can buy up to {Format.Number(me.MaxBuy)} now"
+        : $"You can sell up to {Format.Number(me.FreeUnits)}";
+
+    private string TicketHint => kind switch
+    {
+        TicketKind.Market => side == Side.Buy ? "Buys now at the best prices on offer" : "Sells now at the best prices on offer",
+        TicketKind.Limit => side == Side.Buy ? "Waits until someone sells at your price or lower" : "Waits until someone buys at your price or higher",
+        _ => "Sells at the market if a candle closes at or below your price",
+    };
+
+    private string TicketLabel
+    {
+        get
+        {
+            var verb = side == Side.Buy ? "Buy" : "Sell";
+            var price = HistoryFormat.ParsePrice(priceText) is { } p ? HistoryFormat.Money(p) : "…";
+            return kind switch
+            {
+                TicketKind.Market => $"{verb} {quantity} now",
+                TicketKind.Limit => $"{verb} {quantity} at {price}",
+                _ => $"Set a stop-loss for {quantity} at {price}",
+            };
+        }
+    }
+
+    /// <summary>What a market order would cost or raise right now, walking the book like the server does.</summary>
+    private string? Estimate
+    {
+        get
+        {
+            if (kind != TicketKind.Market || quantity < 1)
+            {
+                return null;
+            }
+
+            var levels = side == Side.Buy ? book.Asks : book.Bids;
+            long left = quantity, total = 0;
+            foreach (var level in levels)
+            {
+                var take = Math.Min(left, level.Quantity);
+                total += take * level.Price;
+                left -= take;
+                if (left == 0)
+                {
+                    break;
+                }
+            }
+
+            if (left == quantity)
+            {
+                return null;
+            }
+
+            var filled = quantity - left;
+            return $"About {HistoryFormat.Money(total)} for {filled} (average {HistoryFormat.Money(total / filled)})"
+                + (left > 0 ? $". Only {filled} on offer right now." : ".");
+        }
+    }
+
+    // ---------- Opening ----------
+
+    protected override async Task OnParametersSetAsync()
+    {
+        Code = Code.ToUpperInvariant();
+        await Open();
+    }
+
+    private async Task Open()
+    {
+        screen = Screen.Loading;
+        var loaded = await Api.GetHistory(Code);
+        if (!loaded.Ok || loaded.Data is not { } view)
+        {
+            var notFound = loaded.Status == System.Net.HttpStatusCode.NotFound;
+            ShowMessage(notFound ? "Game not found" : "Something went wrong",
+                notFound ? $"There's no game with the code {Code}. Games close a while after they end." : loaded.Error ?? "Try again in a moment.");
+            return;
+        }
+
+        seat = await Seats.Find(Code);
+        if (seat is not null && await Api.GetHistoryMe(Code, seat.PlayerKey) is { Ok: true, Data: { } account })
+        {
+            me = account;
+            lastActivity = account.Activity.Count > 0 ? account.Activity[^1].Sequence : 0;
+        }
+        else
+        {
+            if (seat is not null)
+            {
+                await Seats.Forget(Code);
+                seat = null;
+            }
+
+            if (view.Mode == HistoryMode.Friends && view.Phase == HistoryPhase.Lobby)
+            {
+                ShowMessage($"Join game {Code}", "Trade a real market from the past with your friends. You'll find out which market at the end.", join: true);
+            }
+            else
+            {
+                ShowMessage("You're not in this game", view.Phase == HistoryPhase.Lobby
+                    ? "This is a private game."
+                    : "This game has already started, and new players can't join halfway. Start your own game instead.");
+            }
+
+            return;
+        }
+
+        Apply(view);
+        await Connect();
+        await HowTo.ShowFirstTime(HowTo.TradeHistory);
+        if (!clockRunning)
+        {
+            clockRunning = true;
+            _ = RunClock();
+        }
+    }
+
+    private void ShowMessage(string title, string body, bool join = false)
+    {
+        (messageTitle, messageBody, offerJoin) = (title, body, join);
+        screen = Screen.Message;
+    }
+
+    private async Task JoinNow()
+    {
+        busy = true;
+        var joined = await Api.JoinHistory(Code, joinName);
+        busy = false;
+        if (!joined.Ok || joined.Data is not { } joinedSeat)
+        {
+            Toasts.Show(joined.Error ?? "Couldn't join the game.");
+            return;
+        }
+
+        await Seats.Save(joinedSeat);
+        await Open();
+    }
+
+    // ---------- Live updates ----------
+
+    private async Task Connect()
+    {
+        hub = new HubConnectionBuilder()
+            .WithUrl(Nav.ToAbsoluteUri(MarketEvents.HubPath))
+            .WithAutomaticReconnect()
+            .AddJsonProtocol(o =>
+            {
+                o.PayloadSerializerOptions.TypeInfoResolverChain.Insert(0, TradegroundJsonContext.Default);
+                o.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+            })
+            .Build();
+
+        hub.On<HistoryCandleEvent>(HistoryEvents.CandleRevealed, e => OnUi(() => ApplyCandle(e)));
+        hub.On<BookSnapshot>(HistoryEvents.BookUpdated, b => OnUi(() => ApplyBook(b)));
+        hub.On<List<PublicTrade>>(HistoryEvents.TradesExecuted, trades => OnUi(() => MergeTape(trades)));
+        hub.On<HistoryRoomView>(HistoryEvents.RoomChanged, view => OnUi(() => Apply(view)));
+        hub.On<HistoryRoomView>(HistoryEvents.Finished, view => OnUi(() =>
+        {
+            Apply(view);
+            _ = Refresh();
+        }));
+
+        hub.Reconnecting += _ => OnUi(() => Toasts.Show("Connection lost. Reconnecting…"));
+        hub.Reconnected += _ => InvokeAsync(async () =>
+        {
+            if (await CatchUp())
+            {
+                Toasts.Show("Reconnected.");
+            }
+        });
+        hub.Closed += _ => OnUi(() =>
+        {
+            if (!closing)
+            {
+                Toasts.Show("Lost connection to the game. Refresh the page to carry on.");
+            }
+        });
+
+        try
+        {
+            await hub.StartAsync();
+            await CatchUp();
+        }
+        catch (HttpRequestException)
+        {
+            Toasts.Show("Live updates are unavailable. Refresh the page to try again.");
+        }
+    }
+
+    /// <summary>Subscribe first, then fetch: nothing can happen in between that we'd miss.</summary>
+    private async Task<bool> CatchUp()
+    {
+        try
+        {
+            Apply(await hub!.InvokeAsync<HistoryRoomView>(HistoryEvents.Subscribe, Code));
+        }
+        catch (HubException)
+        {
+            closing = true;
+            ShowMessage("This game has closed", "Games are kept for a while after they end, and the server restarts end every game in progress.");
+            StateHasChanged();
+            return false;
+        }
+
+        await Refresh();
+        return true;
+    }
+
+    private Task OnUi(Action change) => InvokeAsync(() =>
+    {
+        change();
+        StateHasChanged();
+    });
+
+    /// <summary>Counts the clock down between pushes. Redraws only when the shown second changes.</summary>
+    private async Task RunClock()
+    {
+        var shown = "";
+        while (!closing)
+        {
+            await Task.Delay(250);
+            var now = HistoryFormat.Clock(MillisecondsLeftNow);
+            if (Running && now != shown)
+            {
+                shown = now;
+                StateHasChanged();
+            }
+        }
+    }
+
+    // ---------- State ----------
+
+    private void Apply(HistoryRoomView view)
+    {
+        // Ignore a view older than what we already have (pushes and replies can cross on the wire).
+        if (room is not null && (view.Phase < room.Phase || (view.Phase == room.Phase && view.Played < room.Played)))
+        {
+            return;
+        }
+
+        var started = room?.Phase == HistoryPhase.Lobby && view.Phase == HistoryPhase.Running;
+        room = view;
+        candles = view.Candles.ToList();
+        msLeft = view.MillisecondsLeft;
+        syncedAt = DateTime.UtcNow;
+        ApplyBook(view.Book, force: view.Phase == HistoryPhase.Finished);
+        MergeTape(view.RecentTrades);
+        screen = view.Phase == HistoryPhase.Lobby ? Screen.Lobby : Screen.Game;
+
+        if (started)
+        {
+            Toasts.Show("The market is open. Happy trading!");
+            _ = Refresh();
+        }
+    }
+
+    private void ApplyCandle(HistoryCandleEvent e)
+    {
+        if (room is null || room.Phase != HistoryPhase.Running)
+        {
+            return;
+        }
+
+        if (e.Played == room.Played + 1)
+        {
+            candles.Add(e.Candle);
+            room = room with { Played = e.Played, Price = e.Price };
+            msLeft = e.MillisecondsLeft;
+            syncedAt = DateTime.UtcNow;
+            ApplyBook(e.Book);
+        }
+
+        // Standings, the tape and the player's own account change with every candle: fetch them once.
+        _ = Refresh();
+    }
+
+    private void ApplyBook(BookSnapshot snapshot, bool force = false)
+    {
+        if (force || snapshot.LastSequence >= book.LastSequence)
+        {
+            book = snapshot;
+        }
+    }
+
+    private void MergeTape(IEnumerable<PublicTrade> trades)
+    {
+        var seen = tape.Select(t => t.Sequence).ToHashSet();
+        tape = tape.Concat(trades.Where(t => !seen.Contains(t.Sequence)))
+            .OrderByDescending(t => t.Sequence)
+            .Take(TapeLength)
+            .ToList();
+    }
+
+    /// <summary>Re-reads the room and the player's account; at most one request in flight plus one queued.</summary>
+    private async Task Refresh()
+    {
+        if (refreshing)
+        {
+            refreshQueued = true;
+            return;
+        }
+
+        refreshing = true;
+        var roomTask = Api.GetHistory(Code);
+        var meTask = seat is null ? null : Api.GetHistoryMe(Code, seat.PlayerKey);
+        if (await roomTask is { Ok: true, Data: { } view })
+        {
+            Apply(view);
+        }
+
+        if (meTask is not null && await meTask is { Ok: true, Data: { } account })
+        {
+            me = account;
+            AnnounceActivity(account);
+        }
+
+        refreshing = false;
+        await InvokeAsync(StateHasChanged);
+
+        if (refreshQueued)
+        {
+            refreshQueued = false;
+            await Refresh();
+        }
+    }
+
+    /// <summary>Things that happened without a click (a stop fired, a resting order filled) pop up as messages.</summary>
+    private void AnnounceActivity(HistoryMeView account)
+    {
+        foreach (var item in account.Activity.Where(a => a.Sequence > lastActivity))
+        {
+            Toasts.Show(item.Text);
+        }
+
+        if (account.Activity.Count > 0)
+        {
+            lastActivity = Math.Max(lastActivity == long.MaxValue ? 0 : lastActivity, account.Activity[^1].Sequence);
+        }
+        else if (lastActivity == long.MaxValue)
+        {
+            lastActivity = 0;
+        }
+    }
+
+    // ---------- Player actions ----------
+
+    private async Task StartGame()
+    {
+        if (seat?.HostKey is not { } hostKey)
+        {
+            return;
+        }
+
+        busy = true;
+        var started = await Api.StartHistory(Code, hostKey);
+        busy = false;
+        if (started is { Ok: true, Data: { } view })
+        {
+            Apply(view);
+        }
+        else
+        {
+            Toasts.Show(started.Error ?? "Couldn't start the game.");
+        }
+    }
+
+    private async Task CopyLink()
+    {
+        var copied = await JS.InvokeAsync<bool>("tradeground.copyText", ShareLink);
+        Toasts.Show(copied ? "Link copied. Send it to your friends." : "Couldn't copy. Select the link and copy it yourself.");
+    }
+
+    private void SetSide(Side chosen)
+    {
+        side = chosen;
+        if (chosen == Side.Buy && kind == TicketKind.Stop)
+        {
+            kind = TicketKind.Market;
+        }
+    }
+
+    private void Size(int divisor) => quantity = Math.Max(1, Available / divisor);
+
+    private void PickLevel((Side Side, long Price) pick)
+    {
+        side = pick.Side;
+        kind = TicketKind.Limit;
+        priceText = HistoryFormat.Money(pick.Price).Replace(",", "", StringComparison.Ordinal);
+    }
+
+    private async Task Submit()
+    {
+        if (seat is null || room is null)
+        {
+            return;
+        }
+
+        ticketMessage = null;
+        if (quantity < 1)
+        {
+            (ticketMessage, ticketRejected) = ("Choose a whole number of units, 1 or more.", true);
+            return;
+        }
+
+        long? price = null;
+        if (kind != TicketKind.Market)
+        {
+            price = HistoryFormat.ParsePrice(priceText?.Replace(",", "", StringComparison.Ordinal));
+            if (price is null)
+            {
+                (ticketMessage, ticketRejected) = ("Type a price above zero, like 98.50 (at most two decimals).", true);
+                return;
+            }
+        }
+
+        submitting = true;
+        if (kind == TicketKind.Stop)
+        {
+            var stop = await Api.AddHistoryStop(Code, seat.PlayerKey, new HistoryStopRequest(quantity, price!.Value));
+            (ticketMessage, ticketRejected) = stop switch
+            {
+                { Ok: true, Data: { Stop: { } s } } => ($"Stop-loss set: if a candle closes at or below {HistoryFormat.Money(s.StopPrice)}, {s.Quantity} will be sold at the market.", false),
+                { Ok: true, Data: { RejectReason: var reason } } => (reason, true),
+                _ => (stop.Error, true),
+            };
+        }
+        else
+        {
+            var type = kind == TicketKind.Market ? OrderType.Market : OrderType.Limit;
+            var response = await Api.PlaceHistoryOrder(Code, seat.PlayerKey, new PlaceOrderRequest(side, type, quantity, price));
+            (ticketMessage, ticketRejected) = response is { Ok: true, Data: { } r } ? Describe(r, price) : (response.Error, true);
+        }
+
+        submitting = false;
+        await Refresh();
+    }
+
+    private (string? Message, bool Rejected) Describe(PlaceOrderResponse r, long? price)
+    {
+        if (r.Status == OrderStatus.Rejected)
+        {
+            return (r.RejectReason, true);
+        }
+
+        var did = side == Side.Buy ? "Bought" : "Sold";
+        var filled = r.Fills.Sum(f => f.Quantity);
+        var at = filled == 0 ? "" : r.Fills.Count == 1
+            ? $"at {HistoryFormat.Money(r.Fills[0].Price)}"
+            : $"at an average of {HistoryFormat.Money(r.Fills.Sum(f => f.Price * f.Quantity) / filled)}";
+        var waiting = HistoryFormat.Money(price ?? 0);
+
+        return (r.Status switch
+        {
+            OrderStatus.Filled => $"{did} {filled} {at}.",
+            OrderStatus.PartiallyFilled => $"{did} {filled} {at}. The other {r.RestingQuantity} wait on the book at {waiting}.",
+            OrderStatus.Resting => $"Nobody matched your price yet. Your order for {r.RestingQuantity} waits on the book at {waiting}.",
+            OrderStatus.RemainderCancelled when filled > 0 => $"{did} {filled} {at}. There was nothing more to trade with, so the rest were cancelled.",
+            _ => "There was nothing to trade with, so the order was cancelled.",
+        }, false);
+    }
+
+    private async Task CancelOrder(long orderId)
+    {
+        if (seat is null)
+        {
+            return;
+        }
+
+        var result = await Api.CancelHistoryOrder(Code, seat.PlayerKey, orderId);
+        if (!result.Ok)
+        {
+            Toasts.Show(result.Status == System.Net.HttpStatusCode.NotFound ? "That order already traded or was cancelled." : result.Error ?? "Couldn't cancel.");
+        }
+
+        await Refresh();
+    }
+
+    private async Task CancelStop(long stopId)
+    {
+        if (seat is null)
+        {
+            return;
+        }
+
+        var result = await Api.CancelHistoryStop(Code, seat.PlayerKey, stopId);
+        if (!result.Ok)
+        {
+            Toasts.Show(result.Status == System.Net.HttpStatusCode.NotFound ? "That stop-loss already fired or was cancelled." : result.Error ?? "Couldn't cancel.");
+        }
+
+        await Refresh();
+    }
+
+    // ---------- The finish ----------
+
+    private RenderFragment Finish(HistoryResultsView results) => __builder =>
+    {
+        var mine = results.Ranking.FirstOrDefault(r => r.Name == me?.Name);
+        var reveal = results.Reveal;
+        var myChange = mine is null ? 0m : (mine.Value - room!.StartingCash) * 100m / room.StartingCash;
+        var holdChange = (results.BuyAndHoldValue - room!.StartingCash) * 100m / room.StartingCash;
+        var gap = Math.Round(myChange - holdChange, 2);
+
+        <section class="history-finish" aria-labelledby="finish-title">
+            <div class="history-verdict @(gap >= 0 ? "win" : "loss")">
+                <h2 id="finish-title">
+                    @(mine is null ? "Game over" : results.Ranking.Count == 1 ? "Game over" : $"You finished {HistoryFormat.Ordinal(mine.Rank)} of {results.Ranking.Count}")
+                </h2>
+                @if (mine is not null)
+                {
+                    <p class="history-verdict-line">
+                        You ended with <strong>@HistoryFormat.Money(mine.Value)</strong>
+                        (<span class="@Tone(mine.ProfitAndLoss)">@HistoryFormat.Change(mine.Value, room.StartingCash)</span>).
+                        Buying at the start and holding ended with <strong>@HistoryFormat.Money(results.BuyAndHoldValue)</strong>
+                        (@HistoryFormat.Change(results.BuyAndHoldValue, room.StartingCash)).
+                    </p>
+                    <p class="history-verdict-gap">
+                        @(gap > 0 ? $"You beat buy-and-hold by {gap:0.00} percentage points."
+                            : gap < 0 ? $"Buy-and-hold beat you by {-gap:0.00} percentage points."
+                            : "You matched buy-and-hold exactly.")
+                    </p>
+                }
+            </div>
+
+            <article class="history-reveal" aria-labelledby="reveal-title">
+                <p class="history-kicker">The market was…</p>
+                <h3 id="reveal-title">@reveal.Title</h3>
+                <p class="history-reveal-what">
+                    <strong>@reveal.Market</strong> (@reveal.Symbol), @HistoryFormat.Candles(reveal.Timeframe)
+                    from @HistoryFormat.Day(reveal.From) to @HistoryFormat.Day(reveal.To).
+                    The real price went from @reveal.StartPrice to @reveal.EndPrice.
+                </p>
+                <p>@reveal.Story</p>
+                <p class="history-source">Data: @reveal.Source</p>
+            </article>
+
+            <div class="panel results history-results">
+                <h3>Final ranking</h3>
+                <table>
+                    <thead>
+                        <tr><th>Rank</th><th>Player</th><th>Units</th><th>Value</th><th>Change</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in results.Ranking)
+                        {
+                            var isMe = r.Name == me?.Name;
+                            <tr class="@(isMe ? "me" : "")">
+                                <td>@r.Rank</td>
+                                <td>@r.Name@(isMe ? " (you)" : "")@(r.IsBot ? " · computer" : "")</td>
+                                <td>@Format.Number(r.Units)</td>
+                                <td>@HistoryFormat.Money(r.Value)</td>
+                                <td class="@Tone(r.ProfitAndLoss)">@HistoryFormat.Change(r.Value, room.StartingCash)</td>
+                            </tr>
+                        }
+                        <tr class="history-benchmark-row">
+                            <td>–</td>
+                            <td>Buy and hold</td>
+                            <td>@Format.Number(room.StartingCash / Start)</td>
+                            <td>@HistoryFormat.Money(results.BuyAndHoldValue)</td>
+                            <td class="@Tone(results.BuyAndHoldValue - room.StartingCash)">@HistoryFormat.Change(results.BuyAndHoldValue, room.StartingCash)</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="cta">
+                <a class="btn btn-primary" href="history">Play another market</a>
+                <a class="btn btn-light" href="">Back to the games</a>
+            </div>
+        </section>
+    };
+
+    public async ValueTask DisposeAsync()
+    {
+        closing = true;
+        if (hub is not null)
+        {
+            await hub.DisposeAsync();
+        }
+    }
+}

@@ -42,4 +42,13 @@ namespace Tradeground.Contracts;
 [JsonSerializable(typeof(AccountStats))]
 [JsonSerializable(typeof(HistoryLeaderboard))]
 [JsonSerializable(typeof(UpOrDownLeaderboard))]
+[JsonSerializable(typeof(HistoryOptions))]
+[JsonSerializable(typeof(CreateHistoryRequest))]
+[JsonSerializable(typeof(JoinHistoryRequest))]
+[JsonSerializable(typeof(HistorySeatView))]
+[JsonSerializable(typeof(HistoryRoomView))]
+[JsonSerializable(typeof(HistoryMeView))]
+[JsonSerializable(typeof(HistoryStopRequest))]
+[JsonSerializable(typeof(HistoryStopResponse))]
+[JsonSerializable(typeof(HistoryCandleEvent))]
 public sealed partial class TradegroundJsonContext : JsonSerializerContext;
