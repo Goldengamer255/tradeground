@@ -2,11 +2,14 @@
 @inject HowTo HowTo
 @inject IJSRuntime JS
 
-@* The native <dialog>: the browser handles focus, Escape and the dimmed backdrop. *@
+@*
+    The native <dialog>: the browser handles focus, Escape and the dimmed backdrop. It rises in (CSS) and
+    fades out before closing (tradeground.closeDialogAnimated), whether closed by the button or Escape.
+*@
 <dialog class="howto" aria-labelledby="howto-title" @ref="dialog">
     @if (guide is not null)
     {
-        <div class="howto-body">
+        <div class="howto-body" @key="guide">
             <h2 id="howto-title">@guide.Title</h2>
             <p class="howto-intro">@guide.Intro</p>
             <ol class="howto-steps">
@@ -33,11 +36,11 @@
         _ = InvokeAsync(async () =>
         {
             StateHasChanged();
-            await JS.InvokeVoidAsync("tradeground.showDialog", dialog);
+            await JS.InvokeVoidAsync("tradeground.showDialogAnimated", dialog);
         });
     }
 
-    private async Task Close() => await JS.InvokeVoidAsync("tradeground.closeDialog", dialog);
+    private async Task Close() => await JS.InvokeVoidAsync("tradeground.closeDialogAnimated", dialog);
 
     public void Dispose() => HowTo.Opened -= Open;
 }

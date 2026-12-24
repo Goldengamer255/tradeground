@@ -11,7 +11,7 @@
         @Level(level, isAsk: true)
     }
 
-    <div class="spread">@Middle</div>
+    <div class="spread"><span @key="Middle">@Middle</span></div>
 
     @foreach (var level in Bids)
     {
@@ -30,6 +30,28 @@
 
     /// <summary>The side the player would take, and the price.</summary>
     [Parameter] public EventCallback<(Side Side, long Price)> OnPick { get; set; }
+
+    // Levels (side and price) that are new or changed size since the previous snapshot.
+    private HashSet<(bool IsAsk, long Price)> changed = [];
+    private Dictionary<(bool IsAsk, long Price), long>? previous;
+    private long seenSequence = long.MinValue;
+
+    protected override void OnParametersSet()
+    {
+        if (Book.LastSequence == seenSequence)
+        {
+            return;
+        }
+
+        seenSequence = Book.LastSequence;
+        var now = Asks.Select(l => ((true, l.Price), l.Quantity))
+            .Concat(Bids.Select(l => ((false, l.Price), l.Quantity)))
+            .ToDictionary(x => x.Item1, x => x.Quantity);
+        changed = previous is null
+            ? []
+            : now.Where(kv => !previous.TryGetValue(kv.Key, out var q) || q != kv.Value).Select(kv => kv.Key).ToHashSet();
+        previous = now;
+    }
 
     private IEnumerable<DepthLevel> Asks => Book.Asks.Take(Depth);
     private IEnumerable<DepthLevel> Bids => Book.Bids.Take(Depth);
@@ -55,19 +77,21 @@
     {
         var width = Math.Round(level.Quantity * 100m / Biggest);
         var side = isAsk ? "ask" : "bid";
+        var css = changed.Contains((isAsk, level.Price)) ? $"level {side} changed" : $"level {side}";
+        var key = $"{side}{level.Price}x{level.Quantity}";
         var action = isAsk ? Side.Buy : Side.Sell;
         var label = $"{(isAsk ? Words.Asks : Words.Bids)}: {level.Quantity} at {level.Price}."
             + (Clickable ? $" Select to {(isAsk ? "buy" : "sell")} at {level.Price}." : "");
 
         if (Clickable)
         {
-            <button type="button" class="level @side" aria-label="@label" @onclick="() => OnPick.InvokeAsync((action, level.Price))">
+            <button type="button" class="@css" aria-label="@label" @key="key" @onclick="() => OnPick.InvokeAsync((action, level.Price))">
                 @Row(level, isAsk, width)
             </button>
         }
         else
         {
-            <div class="level @side" aria-label="@label">@Row(level, isAsk, width)</div>
+            <div class="@css" aria-label="@label" @key="key">@Row(level, isAsk, width)</div>
         }
     };
 
