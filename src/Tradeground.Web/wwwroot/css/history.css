@@ -1,0 +1,1127 @@
+/* Trade Through History. Builds on app.css and the design system in docs/DESIGN.md: its tokens
+   (--up, --down, --sun, --surface, --r, --s-4 ...), type scale, motion tokens and shared pieces
+   (.btn, .panel, .segmented, .field, .stats, .ticket, .ladder, .feed, .table, .badge, .room-code,
+   .host-head, .confetti, .anim-*). Only what is new to this game lives here, every class starting
+   with "h-". No inline styles anywhere (the security policy forbids them): positions that vary are
+   SVG attributes or percentages (see ChartScale), and timed motion uses tradeground.js. */
+
+/* Two colours this file adds: up and down text on the dark scoreboard. The same values app.css uses
+   for the ticker (8:1 on the dark screen), kept as names here so nothing below uses a raw colour. */
+.h-board {
+  --h-screen-up: #9db0ff;
+  --h-screen-down: #ffa27a;
+}
+
+/* ===================================================================== Setup page */
+
+.h-intro {
+  display: grid;
+  gap: var(--s-4);
+  justify-items: start;
+  max-width: 48rem;
+  margin-bottom: var(--s-6);
+}
+
+.h-setup-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: var(--s-5);
+  align-items: start;
+}
+
+.h-skeleton-new { height: 30rem; border-radius: var(--r-lg); }
+.h-skeleton-side { height: 22rem; border-radius: var(--r-lg); }
+
+.h-choice {
+  display: grid;
+  gap: var(--s-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.h-choice legend {
+  margin-bottom: var(--s-2);
+  padding: 0;
+  font-weight: 700;
+}
+
+.h-modes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-3);
+}
+
+/* A mode is a pressable card: an edge underneath, which turns cobalt when it's the chosen one. */
+.h-mode {
+  display: grid;
+  gap: var(--s-1);
+  align-content: start;
+  justify-items: start;
+  padding: var(--s-4);
+  border: 2px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 4px 0 var(--line);
+  transition:
+    transform var(--dur-press) var(--ease-out),
+    box-shadow var(--dur-press) var(--ease-out),
+    border-color var(--dur-hover) ease,
+    background-color var(--dur-hover) ease;
+}
+
+.h-mode strong {
+  font: 800 var(--step-1) / 1.15 var(--display);
+  letter-spacing: -0.01em;
+}
+
+.h-mode-art {
+  margin-bottom: var(--s-2);
+}
+
+.h-mode-art svg {
+  display: block;
+}
+
+.h-mode-text {
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .h-mode:hover {
+    border-color: var(--muted);
+  }
+}
+
+.h-mode:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 var(--line);
+}
+
+.h-mode[aria-pressed="true"] {
+  border-color: var(--up);
+  background: var(--up-soft);
+  box-shadow: 0 4px 0 var(--up-edge);
+}
+
+.h-art-up { fill: var(--candle-up); }
+.h-art-down { fill: var(--candle-down); }
+.h-art-sun { fill: var(--sun); }
+
+/* One setting per row: "2 minutes 4 minutes 6 minutes" needs the full width to stay on one line. */
+.h-settings {
+  display: grid;
+  gap: var(--s-4);
+}
+
+.h-friends {
+  display: grid;
+  gap: var(--s-3);
+}
+
+.h-check {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 2.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.h-check input {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--up);
+}
+
+.h-code-input {
+  font-family: var(--display);
+  font-size: var(--step-1);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.h-bots {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.h-bots li {
+  display: grid;
+  gap: 2px;
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+}
+
+.h-bots span {
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+/* ===================================================================== Lobby */
+
+.h-lobby-text {
+  display: grid;
+  gap: var(--s-3);
+  justify-items: start;
+  min-width: 0;
+}
+
+.h-lobby-text .players {
+  margin-top: 0;
+}
+
+.h-share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+  max-width: 100%;
+}
+
+.h-share code {
+  padding: var(--s-2) var(--s-3);
+  border: 2px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  font-size: var(--step--1);
+  overflow-wrap: anywhere;
+}
+
+.h-people {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Someone arriving: their card pops into the room. */
+.h-people li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 2.75rem;
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r);
+  background: var(--surface-2);
+  font-weight: 600;
+  animation: h-arrive var(--dur-reveal) var(--ease-back) both;
+}
+
+.h-people li.me {
+  background: var(--sun-soft);
+}
+
+.h-join-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--s-3);
+}
+
+/* ===================================================================== The game: header and scoreboard */
+
+.h-title {
+  margin-bottom: var(--s-4);
+}
+
+.h-title h1 {
+  font-size: var(--step-3);
+}
+
+/* The scoreboard is a dark "trading screen", like the streak and the hero chart: the clock on the
+   left, everyone's standing on the right. */
+.h-board {
+  display: grid;
+  grid-template-columns: minmax(12rem, auto) minmax(0, 1fr);
+  gap: var(--s-4) var(--s-6);
+  align-items: center;
+  margin-bottom: var(--s-5);
+  padding: var(--s-4) var(--s-5);
+  border-radius: var(--r-lg);
+  background: var(--screen);
+  color: var(--on-screen);
+}
+
+.h-board :focus-visible {
+  outline-color: var(--sun);
+}
+
+.h-clock {
+  display: grid;
+  gap: var(--s-1);
+}
+
+.h-clock-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-2);
+}
+
+.h-clock-time {
+  font: 800 var(--step-3) / 1 var(--display);
+  font-variant-numeric: tabular-nums;
+  transition: color var(--dur-hover) ease;
+}
+
+.h-clock-label,
+.h-clock-meta {
+  color: var(--on-screen-muted);
+  font-size: var(--step--1);
+}
+
+.h-clock-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.h-clock-meta .pulse {
+  color: var(--mint);
+}
+
+/* The time left drains as one smooth bar. Its length is a transform set by tradeground.runTimeBar. */
+.h-timebar {
+  height: 6px;
+  margin-top: var(--s-1);
+  border-radius: var(--r-pill);
+  background: rgb(255 255 255 / 0.12);
+  overflow: hidden;
+}
+
+.h-timebar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--sun);
+  transform-origin: left center;
+  transition: background-color var(--dur-hover) ease;
+}
+
+/* The last 15 seconds: the clock and the bar turn tangerine. */
+.h-clock.urgent .h-clock-time { color: var(--h-screen-down); }
+.h-clock.urgent .h-timebar i { background: var(--down); }
+
+/* The live standings: places glide when they change (tradeground.flipList), so you can follow an overtake. */
+.h-race {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.h-race li {
+  display: grid;
+  grid-template-columns: 1.4rem minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 2.5rem;
+  padding: var(--s-1) var(--s-3) var(--s-1) var(--s-2);
+  border-radius: var(--r-sm);
+  background: rgb(255 255 255 / 0.06);
+  font-size: var(--step--1);
+}
+
+.h-rank {
+  display: grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.12);
+  font: 800 var(--step--2) / 1 var(--display);
+}
+
+.h-racer {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.h-short {
+  display: none;
+}
+
+.h-race-change {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.h-race-change.up { color: var(--h-screen-up); }
+.h-race-change.down { color: var(--h-screen-down); }
+
+/* You: a sun-yellow card on the dark screen (ink text only on sun). */
+.h-race li.me {
+  background: var(--sun);
+  color: #18203a;
+}
+
+.h-race li.me .h-rank { background: rgb(24 32 58 / 0.14); }
+.h-race li.me .h-race-change { color: #18203a; }
+
+/* Buy-and-hold is the benchmark, not a player: a dashed ghost with no place. */
+.h-race li.ghost {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.28);
+  color: var(--on-screen-muted);
+}
+
+.h-race li.ghost .h-rank { background: transparent; }
+
+.h-move {
+  font-size: 0.625rem;
+  animation: h-arrive var(--dur-reveal) var(--ease-back) both;
+}
+
+.h-move.up { color: var(--h-screen-up); }
+.h-move.down { color: var(--h-screen-down); }
+.h-race li.me .h-move { color: #18203a; }
+
+/* ===================================================================== The trading floor */
+
+/* Wide screens: the chart and the market on the left, your money, the ticket and your orders on
+   the right. Narrower screens re-flow the same pieces (see the bottom of this file). */
+.h-floor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(19rem, 23rem);
+  gap: var(--s-5);
+  align-items: start;
+}
+
+.h-main,
+.h-side {
+  display: grid;
+  gap: var(--s-5);
+  min-width: 0;
+  align-content: start;
+}
+
+.h-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-5);
+  align-items: start;
+}
+
+/* Panels that fold away: the order book and everyone's trades (folded by default on phones). */
+.h-fold > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1) var(--s-3);
+  min-height: 2.75rem;
+  margin: calc(-1 * var(--s-2)) calc(-1 * var(--s-2)) 0;
+  padding: var(--s-2);
+  border-radius: var(--r);
+  list-style: none;
+  cursor: pointer;
+}
+
+.h-fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.h-fold > summary small {
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+/* A chevron that turns when the panel opens. */
+.h-fold > summary::after {
+  content: "";
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-left: auto;
+  border-right: 2.5px solid var(--muted);
+  border-bottom: 2.5px solid var(--muted);
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 200ms var(--ease-out);
+}
+
+.h-fold[open] > summary::after {
+  transform: translateY(2px) rotate(-135deg);
+}
+
+.h-fold:not([open]) {
+  padding-bottom: 1.1rem;
+}
+
+/* Prices like 1,234.56 need a little more room than Market Maker's whole numbers. */
+.history-ladder .ladder-head,
+.history-ladder .level {
+  grid-template-columns: 1fr 6.5rem 1fr;
+}
+
+/* ---------- Your money ---------- */
+
+.h-stats dd {
+  font-size: var(--step-1);
+}
+
+.h-pnl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s-1) var(--s-3);
+  font-weight: 700;
+}
+
+.h-pnl .muted {
+  font-weight: 400;
+  font-size: var(--step--1);
+}
+
+.h-note {
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+.h-note strong {
+  color: var(--ink);
+}
+
+.h-note .up,
+.h-note .down {
+  font-weight: 700;
+}
+
+/* ---------- The ticket ---------- */
+
+/* Two fields side by side in a narrow column: let them shrink below an input's default width. */
+.h-ticket .ticket-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.h-ticket input {
+  min-width: 0;
+}
+
+.h-size-hint {
+  margin-top: calc(-1 * var(--s-1));
+}
+
+.h-size-hint.warn {
+  color: var(--bad);
+  font-weight: 600;
+}
+
+.h-sizes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+.h-sizes .btn-sm {
+  min-width: 3rem;
+}
+
+/* A rejection reads as a sentence next to the ticket, with a one-tap fix when there is one. */
+.h-ticket .ticket-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-3);
+}
+
+.h-ticket .ticket-result.rejected {
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  box-shadow: inset 3px 0 0 var(--bad);
+}
+
+.h-ticket .ticket-result.rejected:has(> span:empty) {
+  padding: 0;
+  box-shadow: none;
+}
+
+/* ---------- Your trades ---------- */
+
+.h-fills li {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.h-fill-letter {
+  display: grid;
+  place-items: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 50%;
+  font: 800 0.6875rem / 1 var(--display);
+}
+
+.h-fill-letter.buy { background: var(--up); color: var(--on-up); }
+.h-fill-letter.sell { background: var(--down); color: var(--on-down); }
+
+/* ===================================================================== The chart */
+
+.h-chart {
+  display: grid;
+  gap: var(--s-3);
+  padding: var(--s-4) var(--s-4) var(--s-3);
+}
+
+/* Taller than Up or Down's chart: it is the centre of the game, and the marks need room. */
+.h-chart .chart-plot {
+  height: clamp(18rem, 46vh, 26rem);
+}
+
+.h-chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2) var(--s-4);
+}
+
+.h-quote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s-1) var(--s-3);
+}
+
+/* The price ticks: it nudges in from the direction it came and flashes that direction's colour. */
+.h-price {
+  display: inline-block;
+  margin-left: calc(-1 * var(--s-2));
+  padding: 0 var(--s-2);
+  border-radius: var(--r-sm);
+  font: 800 var(--step-3) / 1.1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+
+.h-price.tick-up {
+  animation: tick-up 420ms var(--ease-out), h-flash-up var(--dur-flash) ease-out;
+}
+
+.h-price.tick-down {
+  animation: tick-down 420ms var(--ease-out), h-flash-down var(--dur-flash) ease-out;
+}
+
+.h-change {
+  font-weight: 700;
+  font-size: var(--step--1);
+}
+
+.h-identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+/* At the end the market's real name stamps on, just after the curtain starts to lift. */
+.h-name {
+  --stamp-tilt: -1.5deg;
+  padding: 0.3rem 0.8rem;
+  font-size: var(--step-0);
+  animation-delay: 450ms;
+}
+
+.h-dates {
+  color: var(--muted);
+  font-size: var(--step--1);
+  animation: fade var(--dur-enter) var(--ease-out) 650ms both;
+}
+
+/* The shared chart puts its "?" at a fixed 75% across; here "now" moves, so the overlay draws its own. */
+.h-chart .future-q {
+  display: none;
+}
+
+.h-future-q text {
+  font: 800 2.75rem var(--display);
+  fill: var(--muted);
+  opacity: 0.45;
+}
+
+/* The player's marks and lines, in an unstretched SVG over the candles. */
+.h-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.h-level line {
+  stroke-width: 1.5;
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: draw-x 600ms var(--ease-out) both;
+}
+
+.h-level text {
+  font: 700 var(--step--2) var(--ui);
+  /* A halo in the card's colour keeps the label readable over candles and hatching. */
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  animation: fade var(--dur-enter) ease-out 200ms both;
+}
+
+.h-average line { stroke: var(--ink); }
+.h-average text { fill: var(--ink); }
+
+.h-stop line {
+  stroke: var(--down-text);
+  stroke-dasharray: 6 4;
+}
+
+.h-stop text { fill: var(--down-text); }
+
+.h-mark circle {
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+.h-mark text {
+  font: 800 11px var(--display);
+}
+
+.h-mark.buy circle { fill: var(--up); }
+.h-mark.buy text { fill: var(--on-up); }
+.h-mark.sell circle { fill: var(--down); }
+.h-mark.sell text { fill: var(--on-down); }
+
+/* A new mark lands on the chart with a little overshoot, where the trade happened. */
+.h-mark-in {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: h-mark-in var(--dur-reveal) var(--ease-back) both;
+}
+
+/* The finish: a hatched curtain over the whole chart lifts upward, revealing the market you traded. */
+.h-curtain {
+  fill: url(#tg-hatch);
+  transform-box: fill-box;
+  transform-origin: center top;
+  animation: h-lift 640ms var(--ease-in-out) 120ms forwards;
+}
+
+.h-caption {
+  display: grid;
+  gap: var(--s-2);
+  font-size: var(--step--2);
+  color: var(--muted);
+}
+
+/* The legend teaches what the marks mean before the player has made any. */
+.h-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--step--1);
+}
+
+.h-legend li {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.h-legend svg {
+  width: 18px;
+  height: 18px;
+  overflow: visible;
+}
+
+.h-legend li:nth-child(n + 3) svg {
+  width: 22px;
+}
+
+.h-legend text {
+  font: 800 10px var(--display);
+}
+
+.h-key-buy { fill: var(--up); }
+.h-key-buy + text { fill: var(--on-up); }
+.h-key-sell { fill: var(--down); }
+.h-key-sell + text { fill: var(--on-down); }
+.h-key-average { stroke: var(--ink); stroke-width: 2; }
+.h-key-stop { stroke: var(--down-text); stroke-width: 2; stroke-dasharray: 4 3; }
+
+/* ===================================================================== The finish
+   One sequence, timed with delays: the curtain lifts (0.1s), the name stamps (0.45s), the story rises
+   (0.7s), the result card (0.8s) grows its two bars (1s), then the ranking settles in (1.4s) and,
+   if you beat buy-and-hold, confetti (1.6s, from C#). Reduced motion collapses it to a still page. */
+
+.h-story {
+  display: grid;
+  gap: var(--s-3);
+  padding: var(--s-5);
+  border: 2px solid var(--sun);
+  background: var(--sun-soft);
+  animation: enter var(--dur-reveal) var(--ease-out) 700ms both;
+}
+
+.h-story h2 {
+  font-size: var(--step-2);
+}
+
+.h-story-lead {
+  font-weight: 700;
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+.h-story-what {
+  font-size: var(--step-1);
+  line-height: 1.4;
+}
+
+.h-source {
+  color: var(--muted);
+  font-size: var(--step--2);
+}
+
+/* The result: like Market Maker's settlement panel, an ink edge because it's the answer. */
+.h-result {
+  position: relative;
+  display: grid;
+  gap: var(--s-4);
+  padding: 1.1rem 1.25rem 1.25rem;
+  border: 2px solid var(--ink);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: 0 6px 0 var(--ink);
+  animation: verdict-in var(--dur-reveal) var(--ease-back) 800ms both;
+}
+
+.h-result.win {
+  border-color: var(--mint-edge);
+  box-shadow: 0 6px 0 var(--mint-edge);
+}
+
+.h-result h2 {
+  font-size: var(--step-2);
+}
+
+.h-bars {
+  display: grid;
+  gap: var(--s-3);
+  margin: 0;
+}
+
+.h-bar-row {
+  display: grid;
+  gap: var(--s-1);
+}
+
+.h-bar-row dt {
+  font-size: var(--step--1);
+  font-weight: 700;
+}
+
+.h-bar-row.hold dt {
+  color: var(--muted);
+}
+
+.h-bar-row dd {
+  display: grid;
+  /* The value column grows for big moves like "+276.58%" instead of spilling out of the card. */
+  grid-template-columns: minmax(0, 1fr) minmax(4.5rem, auto);
+  align-items: center;
+  gap: var(--s-3);
+  margin: 0;
+}
+
+.h-bar-row svg {
+  width: 100%;
+  height: 16px;
+  overflow: visible;
+}
+
+.h-bar-row rect {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: h-grow-x 700ms var(--ease-out) 1000ms both;
+}
+
+.h-bar-row rect.loss { transform-origin: right center; }
+.h-bar-row rect.gain { fill: var(--up); }
+.h-bar-row rect.loss { fill: var(--down); }
+
+/* Buy-and-hold's bar is the benchmark: lighter, and it grows a beat later. */
+.h-bar-row.hold rect {
+  opacity: 0.55;
+  animation-delay: 1150ms;
+}
+
+.h-zero {
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.h-bar-value {
+  text-align: right;
+  font: 800 var(--step-1) / 1 var(--display);
+  font-variant-numeric: tabular-nums;
+  animation: fade var(--dur-enter) ease-out 1300ms both;
+}
+
+.h-gap {
+  font-weight: 700;
+  animation: enter var(--dur-enter) var(--ease-out) 1450ms both;
+}
+
+.h-result.win .h-gap {
+  justify-self: start;
+  padding: var(--s-1) var(--s-3);
+  border-radius: var(--r-sm);
+  background: var(--mint);
+  color: var(--mint-ink);
+}
+
+.h-ranking {
+  animation: enter var(--dur-reveal) var(--ease-out) 1400ms both;
+}
+
+.h-ranking tbody tr {
+  animation: enter 360ms var(--ease-out) both;
+}
+
+.h-ranking tbody tr:nth-child(1) { animation-delay: 1500ms; }
+.h-ranking tbody tr:nth-child(2) { animation-delay: 1570ms; }
+.h-ranking tbody tr:nth-child(3) { animation-delay: 1640ms; }
+.h-ranking tbody tr:nth-child(4) { animation-delay: 1710ms; }
+.h-ranking tbody tr:nth-child(5) { animation-delay: 1780ms; }
+.h-ranking tbody tr:nth-child(6) { animation-delay: 1850ms; }
+.h-ranking tbody tr:nth-child(n + 7) { animation-delay: 1920ms; }
+
+.h-ranking .table td.h-player,
+.h-ranking .table th:nth-child(2) {
+  text-align: left;
+  white-space: normal;
+}
+
+.h-player .badge {
+  margin-left: var(--s-1);
+}
+
+.h-benchmark td {
+  color: var(--muted);
+}
+
+.h-again {
+  animation: enter var(--dur-enter) var(--ease-out) 1900ms both;
+}
+
+/* ===================================================================== Motion keyframes */
+
+@keyframes h-arrive {
+  from { opacity: 0; transform: translateY(6px) scale(0.92); }
+}
+
+@keyframes h-mark-in {
+  from { opacity: 0; transform: scale(0.3); }
+}
+
+@keyframes h-lift {
+  to { transform: scaleY(0); }
+}
+
+@keyframes h-grow-x {
+  from { transform: scaleX(0); }
+}
+
+@keyframes h-flash-up {
+  from { background-color: var(--up-soft); color: var(--up-text); }
+}
+
+@keyframes h-flash-down {
+  from { background-color: var(--down-soft); color: var(--down-text); }
+}
+
+/* Dark screens sit on a dark page: a hairline keeps the scoreboard's edge visible. */
+@media (prefers-color-scheme: dark) {
+  .h-board {
+    outline: 1px solid rgb(255 255 255 / 0.07);
+    outline-offset: -1px;
+  }
+}
+
+/* Reduced motion: app.css already collapses every animation and transition to 1ms, so each finish
+   step simply appears in place (the curtain ends lifted). tradeground.js skips the time bar's glide
+   and the standings' glide; the C# side doesn't need to know. */
+
+/* ===================================================================== Smaller screens */
+
+/* Below 1100px the two stacks dissolve (display: contents) so every panel can be placed on its own,
+   in the order a player needs: the chart and price, your money, the ticket, then the rest. */
+@media (max-width: 1100px) {
+  .h-floor {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .h-main,
+  .h-side,
+  .h-pair {
+    display: contents;
+  }
+
+  .h-chart,
+  .h-story,
+  .h-ranking,
+  .h-again {
+    grid-column: 1 / -1;
+  }
+
+  .h-chart { order: 1; }
+  .h-money,
+  .h-result { order: 2; }
+  .h-ticket,
+  .h-story { order: 3; }
+  .h-orders,
+  .h-ranking { order: 4; }
+  .h-mine { order: 5; }
+  .h-book { order: 6; }
+  .h-tape { order: 7; }
+  .h-again { order: 8; }
+
+  .h-setup-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .h-modes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* On a phone the modes are rows: picture, title and text side by side, so all three fit on screen. */
+  .h-mode {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--s-3);
+    align-items: center;
+  }
+
+  .h-mode-art {
+    grid-row: span 2;
+    margin-bottom: 0;
+  }
+
+  .h-title h1 {
+    font-size: var(--step-2);
+  }
+
+  .h-board {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--s-3) var(--s-4) var(--s-4);
+    margin-bottom: var(--s-4);
+  }
+
+  .h-race {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .h-race li {
+    grid-template-columns: 1.25rem minmax(0, 1fr) auto;
+    gap: 6px;
+    min-height: 2rem;
+    padding-inline: 6px var(--s-2);
+  }
+
+  /* Short names and no arrows: two columns of traders fit at 360px without cutting names to "Ho…". */
+  .h-long {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .h-short {
+    display: inline;
+  }
+
+  .h-move {
+    display: none;
+  }
+
+  .h-race-change {
+    font-size: var(--step--2);
+  }
+
+  .h-rank {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .h-clock-time {
+    font-size: var(--step-2);
+  }
+
+  /* One column, same order as above. */
+  .h-floor {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-4);
+  }
+
+  .h-chart {
+    padding: var(--s-3) var(--s-3) var(--s-2);
+  }
+
+  .h-chart .chart-plot {
+    height: 260px;
+  }
+
+  .h-price {
+    font-size: var(--step-2);
+  }
+
+  .h-stats dd {
+    font-size: var(--step-0);
+  }
+
+  .h-legend {
+    gap: var(--s-1) var(--s-3);
+    font-size: var(--step--2);
+  }
+
+  .h-story {
+    padding: var(--s-4);
+  }
+
+  /* The ranking keeps place, player and change on a phone; your own value is in the result card. */
+  .h-ranking .table th:nth-child(3),
+  .h-ranking .table td:nth-child(3) {
+    display: none;
+  }
+
+  .h-ranking .table th,
+  .h-ranking .table td {
+    padding-inline: var(--s-2);
+  }
+
+  .h-story-what {
+    font-size: var(--step-0);
+  }
+}

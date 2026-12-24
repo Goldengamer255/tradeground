@@ -1,6 +1,25 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
+  <!--
+    Container builds only (the Dockerfile passes ContainerBuild=true): precompile to Linux machine code
+    (ReadyToRun) so the server starts faster after scaling up from zero, instead of compiling every method
+    on first use. Set here rather than with "dotnet publish -r", which would also push the setting into
+    the Blazor project, where it doesn't apply.
+  -->
+  <PropertyGroup Condition="'$(ContainerBuild)' == 'true'">
+    <RuntimeIdentifier>linux-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <PublishReadyToRun>true</PublishReadyToRun>
+  </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" />
+    <!-- Optional accounts (see Accounts/ and Data/). -->
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="EFCore.NamingConventions" />
+    <PackageReference Include="Microsoft.AspNetCore.DataProtection.EntityFrameworkCore" />
+    <PackageReference Include="Azure.Identity" />
+    <!-- Lets the "dotnet ef" tool create migrations from this project; the app never calls it at run time. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Tradeground.Game\Tradeground.Game.csproj" />

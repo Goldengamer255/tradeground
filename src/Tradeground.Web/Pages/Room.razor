@@ -24,7 +24,7 @@
 @switch (screen)
 {
     case Screen.Loading:
-        <main class="page"><p class="waiting">Opening the room…</p></main>
+        <main class="page"><p class="waiting" role="status"><span class="loader" aria-hidden="true"><i></i><i></i><i></i></span>Opening the room…</p></main>
         break;
 
     case Screen.Message:
@@ -50,21 +50,31 @@
             @if (IsHost)
             {
                 <section class="host-head" aria-label="Room code">
-                    <div class="room-code">@Code</div>
+                    @* One tile per character, like a departures board; they flip in one after another. *@
+                    <p class="room-code">
+                        <span class="visually-hidden">Room code</span>
+                        @foreach (var character in Code)
+                        {
+                            <span>@character</span>
+                        }
+                    </p>
                     <div>
                         <div class="title-row">
                             <h1>@mode!.Name</h1>
                             <button class="btn btn-light btn-sm" type="button" @onclick="() => HowTo.Show(HowTo.MarketMaker)">How to play</button>
                         </div>
                         <p class="muted">Players open <strong>@HostName</strong> and enter this code.</p>
-                        <p class="muted" aria-live="polite">@PlayerCountText</p>
+                        <p class="players @(playerCount == 0 ? "none" : "")" aria-live="polite">
+                            <span class="pulse" aria-hidden="true"></span>
+                            <span class="players-count anim-pop" @key="playerCount">@PlayerCountText</span>
+                        </p>
                         <div class="host-controls">
                             @if (phase == RoomPhase.Trading)
                             {
                                 <button class="btn btn-primary" type="button" disabled="@(busy || DiceLeft == 0)" @onclick="Reveal">
                                     @(DiceLeft == 0 ? $"Every {words.Die} revealed" : $"Reveal a {words.Die} ({DiceLeft} left)")
                                 </button>
-                                <button class="btn btn-light" type="button" disabled="@busy" @onclick="EndRound">
+                                <button class="btn btn-light @(settleArmed ? "armed" : "")" type="button" disabled="@busy" @onclick="EndRound">
                                     @(settleArmed ? "Click again to end the round" : "End the round")
                                 </button>
                             }
@@ -75,6 +85,14 @@
                         </div>
                     </div>
                 </section>
+            }
+            else
+            {
+                @* Players get the same title the host has (and a heading for screen readers to land on). *@
+                <div class="page-head room-head">
+                    <h1>@mode!.Name</h1>
+                    <span class="badge badge-quiet">Room @Code</span>
+                </div>
             }
 
             @if (settlement is not null)
@@ -96,11 +114,12 @@
                             <p class="muted">You're playing as <strong>@me.DisplayName</strong>.</p>
                             <p class="clue">@me.PrivateClue.Text</p>
                             <dl class="stats">
-                                <div><dt>@words.Cash</dt><dd>@Format.Number(me.Cash)</dd></div>
-                                <div><dt>@words.Position</dt><dd>@Format.Signed(me.Position) <span class="empty">@mode!.Unit</span></dd></div>
+                                @* Each value is keyed by itself, so it pops when a trade or news changes it. *@
+                                <div><dt>@words.Cash</dt><dd><span class="anim-pop" @key="me.Cash">@Format.Number(me.Cash)</span></dd></div>
+                                <div><dt>@words.Position</dt><dd><span class="anim-pop" @key="me.Position">@Format.Signed(me.Position)</span> <span class="empty">@mode!.Unit</span></dd></div>
                                 <div>
                                     <dt>@(settlement is null ? words.AtFair : "Final profit")</dt>
-                                    <dd class="@(Pnl > 0 ? "up" : Pnl < 0 ? "down" : "")">@Format.Signed(Math.Round(Pnl))</dd>
+                                    <dd class="@(Pnl > 0 ? "up" : Pnl < 0 ? "down" : "")"><span class="anim-pop" @key="Math.Round(Pnl)">@Format.Signed(Math.Round(Pnl))</span></dd>
                                 </div>
                             </dl>
                         </section>
@@ -135,7 +154,12 @@
                                 </div>
                                 <button class="btn submit @(side == Side.Buy ? "buy" : "sell")" type="submit"
                                         disabled="@(submitting || phase != RoomPhase.Trading)">@TicketLabel</button>
-                                <p class="ticket-result @(ticketRejected ? "rejected" : "")" role="status">@ticketMessage</p>
+                                <p class="ticket-result @(ticketRejected ? "rejected" : "")" role="status">
+                                    @if (ticketMessage is not null)
+                                    {
+                                        <span @key="ticketVersion">@ticketMessage</span>
+                                    }
+                                </p>
                             </form>
                         </section>
 
@@ -154,7 +178,7 @@
                                 {
                                     @foreach (var order in me.OpenOrders)
                                     {
-                                        <li>
+                                        <li @key="order.OrderId">
                                             <span>
                                                 <span class="@(order.Side == Side.Buy ? "side-buy" : "side-sell")">@order.Side</span>
                                                 @Format.Number(order.Remaining) at @Format.Number(order.Price)
@@ -191,7 +215,7 @@
                             }
                             @foreach (var clue in clues.Values.Reverse())
                             {
-                                <li><span class="tag" aria-hidden="true">@clue.Die</span>@clue.Text</li>
+                                <li class="@(freshDice.Contains(clue.Die) ? "fresh" : "")" @key="clue.Die"><span class="tag" aria-hidden="true">@clue.Die</span>@clue.Text</li>
                             }
                         </ul>
                     </section>
@@ -205,7 +229,7 @@
                             @foreach (var t in tape)
                             {
                                 var bought = t.AggressorSide == Side.Buy;
-                                <li>
+                                <li class="@(t.Sequence > tapeBaseline ? $"fresh {(bought ? "buy" : "sell")}" : "")" @key="t.Sequence">
                                     <span class="@(bought ? "side-buy" : "side-sell")">@(bought ? "Bought" : "Sold")</span>
                                     @if (mode!.Audience == Audience.Explorer)
                                     {
@@ -261,6 +285,11 @@
     private bool submitting;
     private string? ticketMessage;
     private bool ticketRejected;
+
+    // Motion (presentation only): which news and trades arrived while watching, so only they flash.
+    private readonly HashSet<int> freshDice = [];
+    private long tapeBaseline = long.MaxValue;
+    private int ticketVersion;
 
     private bool busy;
     private bool settleArmed;
@@ -371,6 +400,7 @@
         mode = room.Mode;
         words = Vocabulary.For(mode.Audience);
         ApplyRoom(room);
+        tapeBaseline = tape.Count > 0 ? tape.Max(t => t.Sequence) : 0;
         price ??= (long)Math.Round(FairValue.Of(mode, Known).Value);
         screen = Screen.Room;
         await Connect();
@@ -542,6 +572,7 @@
         flip = [clue.Die];
         if (live)
         {
+            freshDice.Add(clue.Die);
             Toasts.Show(clue.Text);
         }
     }
@@ -624,6 +655,8 @@
         {
             return;
         }
+
+        ticketVersion++; // The result line animates in again, even when the text repeats.
 
         if (quantity < 1 || quantity > mode.MaxOrderQuantity)
         {

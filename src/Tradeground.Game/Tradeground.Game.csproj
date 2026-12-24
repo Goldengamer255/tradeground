@@ -6,5 +6,6 @@
   <ItemGroup>
     <EmbeddedResource Include="Modes\*.mode.json" />
     <EmbeddedResource Include="Charts\crypto-moments.json" LogicalName="Tradeground.Game.Charts.crypto-moments.json" />
+    <EmbeddedResource Include="History\history-scenarios.json" LogicalName="Tradeground.Game.History.history-scenarios.json" />
   </ItemGroup>
 </Project>

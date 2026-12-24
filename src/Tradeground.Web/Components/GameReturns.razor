@@ -1,0 +1,107 @@
+@* Previous Trade Through History games, newest first. Each row has a strip on one shared scale:
+   a filled dot for the player's return and a hollow ring for buy and hold (buying at the start and
+   doing nothing). The gap between them is what the player's trading added or cost. Filled vs hollow
+   tells the two apart without relying on colour. *@
+
+<figure class="returns">
+    <figcaption class="returns-key">
+        <span><svg width="12" height="12" aria-hidden="true"><circle class="returns-you" cx="6" cy="6" r="5" /></svg> Your return</span>
+        <span><svg width="12" height="12" aria-hidden="true"><circle class="returns-hold" cx="6" cy="6" r="4" /></svg> Buy and hold</span>
+    </figcaption>
+
+    <div class="returns-axis" aria-hidden="true">
+        <span></span>
+        <svg class="returns-strip" height="18">
+            @* Zero is always labelled; an end of the scale only when it isn't so close to zero that the labels collide. *@
+            <text class="returns-tick" x="@X(0)" y="12" text-anchor="@(scale.Min == 0 ? "start" : scale.Max == 0 ? "end" : "middle")">0%</text>
+            @if (scale.Min < 0 && scale.X(0) - scale.X(scale.Min) >= 16)
+            {
+                <g><text class="returns-tick" x="@X(scale.Min)" y="12">@DashboardCharts.WholePercent(scale.Min)</text></g>
+            }
+            @if (scale.Max > 0 && scale.X(scale.Max) - scale.X(0) >= 16)
+            {
+                <g><text class="returns-tick" x="@X(scale.Max)" y="12" text-anchor="end">@DashboardCharts.WholePercent(scale.Max)</text></g>
+            }
+        </svg>
+        <span></span>
+    </div>
+
+    <ol class="returns-list">
+        @foreach (var game in Games)
+        {
+            var beat = game.ReturnPercent > game.BuyAndHoldReturnPercent;
+            <li class="returns-row">
+                <div class="returns-name">
+                    <strong>@game.ScenarioTitle</strong>
+                    <small>@Describe(game)</small>
+                </div>
+                <svg class="returns-strip" height="28" role="img"
+                     aria-label="@($"You {Format.Percent(game.ReturnPercent)}, buy and hold {Format.Percent(game.BuyAndHoldReturnPercent)}")">
+                    <line class="returns-zero" x1="@X(0)" x2="@X(0)" y1="2" y2="26" />
+                    <line class="returns-gap @(beat ? "beat" : null)" x1="@X(game.BuyAndHoldReturnPercent)" x2="@X(game.ReturnPercent)" y1="14" y2="14" />
+                    <circle class="returns-hold" cx="@X(game.BuyAndHoldReturnPercent)" cy="14" r="5" />
+                    <circle class="returns-you @(game.ReturnPercent < 0 ? "loss" : null)" cx="@X(game.ReturnPercent)" cy="14" r="6" />
+                </svg>
+                <div class="returns-num">
+                    <strong class="@(game.ReturnPercent > 0 ? "up" : game.ReturnPercent < 0 ? "down" : null)">@Format.Percent(game.ReturnPercent)</strong>
+                    <small>@(beat ? "beat" : "vs") hold @Format.Percent(game.BuyAndHoldReturnPercent)</small>
+                </div>
+            </li>
+        }
+    </ol>
+
+    <details class="chart-table">
+        <summary>Every number, as a table</summary>
+        <div class="table-wrap">
+            <table class="table">
+                <caption class="visually-hidden">Your previous Trade Through History games, newest first</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Scenario</th>
+                        <th scope="col">Mode</th>
+                        <th scope="col">Minutes</th>
+                        <th scope="col">Started with</th>
+                        <th scope="col">Ended with</th>
+                        <th scope="col">Return</th>
+                        <th scope="col">Buy and hold</th>
+                        <th scope="col">Finish</th>
+                        <th scope="col">When</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var game in Games)
+                    {
+                        <tr>
+                            <td>@game.ScenarioTitle</td>
+                            <td>@game.Mode</td>
+                            <td>@game.Minutes</td>
+                            <td>@HistoryFormat.Money(game.StartingCash)</td>
+                            <td>@HistoryFormat.Money(game.FinalValue)</td>
+                            <td class="@(game.ReturnPercent > 0 ? "up" : game.ReturnPercent < 0 ? "down" : null)">@Format.Percent(game.ReturnPercent)</td>
+                            <td>@Format.Percent(game.BuyAndHoldReturnPercent)</td>
+                            <td>@(game.Players > 1 ? $"{HistoryFormat.Ordinal(game.Rank)} of {game.Players}" : "solo")</td>
+                            <td>@DashboardCharts.Short(game.FinishedAt)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </details>
+</figure>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<PreviousGame> Games { get; set; } = [];
+
+    private DashboardCharts.ReturnScale scale = new(-1, 1);
+
+    protected override void OnParametersSet() =>
+        scale = DashboardCharts.ScaleFor(Games.SelectMany(g => new[] { g.ReturnPercent, g.BuyAndHoldReturnPercent }));
+
+    private string X(decimal value) => DashboardCharts.Pct(scale.X(value));
+
+    private static string Describe(PreviousGame game)
+    {
+        var finish = game.Players > 1 ? $", {HistoryFormat.Ordinal(game.Rank)} of {game.Players}" : "";
+        return $"{game.Mode}, {game.Minutes} min{finish}, {DashboardCharts.Short(game.FinishedAt)}";
+    }
+}

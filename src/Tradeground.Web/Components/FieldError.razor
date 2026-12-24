@@ -1,0 +1,10 @@
+@* The error under one form box. The id matches the box's aria-describedby, so screen readers read it too. *@
+@if (Message is not null)
+{
+    <p class="field-error" id="@Id">@Message</p>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter] public string? Message { get; set; }
+}

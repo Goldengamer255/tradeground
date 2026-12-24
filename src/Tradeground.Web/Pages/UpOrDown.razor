@@ -16,7 +16,11 @@
     }
     else if (chart is null)
     {
-        <p class="waiting">Dealing a chart…</p>
+        <div class="chart-skeleton">
+            <div class="skeleton skeleton-title" aria-hidden="true"></div>
+            <div class="skeleton skeleton-plot" aria-hidden="true"></div>
+            <p class="waiting" role="status"><span class="loader" aria-hidden="true"><i></i><i></i><i></i></span>Dealing a chart…</p>
+        </div>
     }
     else
     {
@@ -36,7 +40,20 @@
                     </div>
                 </div>
 
-                <figure class="card">
+                @* Dims while another timeframe or a new chart loads; the ref lets a new chart deal in. *@
+                <figure class="card chart-card @(busy && pendingCall is null ? "loading" : "")" @ref="chartCard" aria-busy="@(busy ? "true" : "false")">
+                    <div class="chart-head">
+                        @if (chart.Reveal is { } shownReveal && !Replaying)
+                        {
+                            <span class="badge badge-sun anim-stamp" @key="shownReveal.Name">@shownReveal.Name</span>
+                            <span>@Format.When(shownReveal.Now)</span>
+                        }
+                        else
+                        {
+                            <span class="badge" @key="@("hidden")">Mystery market</span>
+                            <span>Each candle is @TimeframeLabel</span>
+                        }
+                    </div>
                     <CandleChart Candles="Visible" ScaleTo="chart.Candles" Slots="@(chart.HistoryCandles + chart.Horizon)"
                                  NowSlot="chart.HistoryCandles" ShowFuture="@(chart.Result is null)"
                                  CallLevel="@(chart.Result is null ? null : chart.Candles[chart.HistoryCandles - 1].Close)"
@@ -48,16 +65,16 @@
                 {
                     <p class="question">Where will the price be <mark>@Format.Duration(timeframe, chart.Horizon)</mark> from now?</p>
                     <div class="calls">
-                        <button class="call call-up" type="button" disabled="@busy" aria-keyshortcuts="ArrowUp" @onclick="() => Call(Direction.Up)">
-                            <svg viewBox="0 0 26 26" aria-hidden="true"><path d="M13 21V6M6 12l7-7 7 7" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                        <button class="call call-up @(pendingCall == Direction.Up ? "chosen" : "")" type="button" disabled="@busy" aria-keyshortcuts="ArrowUp" @onclick="() => Call(Direction.Up)">
+                            <svg viewBox="0 0 26 26" aria-hidden="true"><path d="M13 21V6M6 12l7-7 7 7" stroke="currentColor" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg>
                             Up
                         </button>
-                        <button class="call call-down" type="button" disabled="@busy" aria-keyshortcuts="ArrowDown" @onclick="() => Call(Direction.Down)">
-                            <svg viewBox="0 0 26 26" aria-hidden="true"><path d="M13 5v15M6 14l7 7 7-7" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                        <button class="call call-down @(pendingCall == Direction.Down ? "chosen" : "")" type="button" disabled="@busy" aria-keyshortcuts="ArrowDown" @onclick="() => Call(Direction.Down)">
+                            <svg viewBox="0 0 26 26" aria-hidden="true"><path d="M13 5v15M6 14l7 7 7-7" stroke="currentColor" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg>
                             Down
                         </button>
                     </div>
-                    <p class="keys-hint">Zoom in and out first if you like. The market and dates stay hidden until you call. Keyboard: ↑ or ↓.</p>
+                    <p class="keys-hint">Zoom in and out first if you like. The market and dates stay hidden until you call. Keyboard: <kbd>↑</kbd> or <kbd>↓</kbd>.</p>
                 }
                 else
                 {
@@ -66,13 +83,14 @@
             </section>
 
             <aside class="side" aria-label="Your run">
-                <div class="streak">
+                <div class="streak @(Stats.Streak >= 3 ? "hot" : "")">
                     <div class="streak-top">
                         <span class="flame" aria-hidden="true">
-                            <svg width="24" height="24" viewBox="0 0 24 24"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-8.5z" fill="#fff" /></svg>
+                            <svg width="24" height="24" viewBox="0 0 24 24"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-8.5z" /></svg>
                         </span>
                         <div>
-                            <span class="streak-count">@Stats.Streak</span>
+                            @* Keyed by the value, so the number pops when the streak changes. *@
+                            <span class="streak-count anim-pop" @key="Stats.Streak">@Stats.Streak</span>
                             <small>in a row. Best: @Stats.BestStreak</small>
                         </div>
                     </div>
@@ -81,22 +99,24 @@
                         {
                             var outcome = i < Recent.Count ? Recent[i] : (bool?)null;
                             var css = i >= Recent.Count ? "pip" : outcome switch { true => "pip win", false => "pip loss", _ => "pip flat" };
-                            <span class="@css"></span>
+                            @* The newest result is redrawn (new key) when a call lands, so it grows in. *@
+                            var pipKey = i == 0 ? $"newest-{Recent.Count}-{Stats.Right}-{Stats.Wrong}-{Stats.Flat}" : $"pip-{i}";
+                            <span class="@(i == 0 && Recent.Count > 0 ? css + " new" : css)" @key="pipKey"></span>
                         }
                     </div>
                 </div>
 
                 <dl class="tally">
-                    <div><dt>right</dt><dd>@Stats.Right</dd></div>
-                    <div><dt>wrong</dt><dd>@Stats.Wrong</dd></div>
+                    <div><dt>right</dt><dd><span class="anim-pop" @key="Stats.Right">@Stats.Right</span></dd></div>
+                    <div><dt>wrong</dt><dd><span class="anim-pop" @key="Stats.Wrong">@Stats.Wrong</span></dd></div>
                 </dl>
 
-                <div role="status" aria-live="polite">
+                <div class="side-status" role="status" aria-live="polite">
                     @if (chart.Result is { } result && chart.Reveal is { } reveal)
                     {
                         if (Replaying)
                         {
-                            <p class="waiting">Replaying what happened next…</p>
+                            <p class="waiting replaying"><span class="loader" aria-hidden="true"><i></i><i></i><i></i></span>Replaying what happened next…</p>
                         }
                         else
                         {
@@ -111,7 +131,25 @@
                                         }
                                     </div>
                                 }
-                                <h2 id="verdict-title">@Headline(result)</h2>
+                                <div class="verdict-top">
+                                    <span class="verdict-mark" aria-hidden="true">
+                                        <svg width="18" height="18" viewBox="0 0 18 18">
+                                            @switch (result.Correct)
+                                            {
+                                                case true:
+                                                    <path d="M4 9.5l3.2 3L14 5.5" />
+                                                    break;
+                                                case false:
+                                                    <path d="M5 5l8 8M13 5l-8 8" />
+                                                    break;
+                                                default:
+                                                    <path d="M4 9h10" />
+                                                    break;
+                                            }
+                                        </svg>
+                                    </span>
+                                    <h2 id="verdict-title">@Headline(result)</h2>
+                                </div>
                                 <p>
                                     You called @(result.Call == Direction.Up ? "up" : "down") on the @result.Timeframe chart.
                                     It was @reveal.Name, from @Format.When(reveal.Now) to @Format.When(reveal.DecidedAt):
@@ -119,6 +157,7 @@
                                 </p>
                                 <div class="verdict-actions">
                                     <button class="btn btn-dark" type="button" @onclick="Deal">Next chart</button>
+                                    <small>or press <kbd>Enter</kbd></small>
                                 </div>
                             </section>
                         }
@@ -151,6 +190,12 @@
     // This visit's last few outcomes, newest first, for the pips under the streak.
     private readonly List<bool?> recent = [];
 
+    // Motion and first-visit state (presentation only).
+    private ElementReference chartCard;
+    private Direction? pendingCall;
+    private bool dealPending;
+    private bool guideChecked;
+
     private DotNetObjectReference<UpOrDown>? self;
     private IJSObjectReference? keys;
 
@@ -158,6 +203,7 @@
     private IReadOnlyList<CandleView> Visible => chart is null ? [] : chart.Candles.Take(shown).ToList();
     private RunStats Stats => (Replaying ? statsBefore : null) ?? chart!.Stats;
     private IReadOnlyList<bool?> Recent => Replaying ? recent.Skip(1).ToList() : recent;
+    private string TimeframeLabel => timeframes.FirstOrDefault(t => t.Id == timeframe)?.Label ?? timeframe;
 
     protected override async Task OnInitializedAsync()
     {
@@ -195,6 +241,7 @@
         }
 
         shown = chart.Candles.Count;
+        dealPending = true;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -204,10 +251,21 @@
             reducedMotion = await JS.InvokeAsync<bool>("tradeground.prefersReducedMotion");
             self = DotNetObjectReference.Create(this);
             keys = await JS.InvokeAsync<IJSObjectReference>("tradeground.listenForKeys", self, new[] { "ArrowUp", "ArrowDown", "Enter" });
-            if (chart is not null)
-            {
-                await HowTo.ShowFirstTime(HowTo.UpOrDown);
-            }
+        }
+
+        // The first chart usually arrives after the first render (it waits for the API), so the
+        // first-visit guide is shown once a chart is actually on screen, not on the first render.
+        if (chart is not null && !guideChecked)
+        {
+            guideChecked = true;
+            await HowTo.ShowFirstTime(HowTo.UpOrDown);
+        }
+
+        // A newly dealt chart prints in left to right.
+        if (dealPending && chart is not null)
+        {
+            dealPending = false;
+            await JS.InvokeVoidAsync("tradeground.revealCandles", chartCard);
         }
     }
 
@@ -259,8 +317,10 @@
         }
 
         busy = true;
+        pendingCall = direction;
         var response = await Api.CallChart(key, direction, timeframe);
         busy = false;
+        pendingCall = null;
         if (response is not { Ok: true, Data: { } called })
         {
             error = response.Error;
@@ -313,6 +373,7 @@
         {
             chart = data;
             shown = data.Candles.Count;
+            dealPending = true;
         }
     }
 

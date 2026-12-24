@@ -13,7 +13,12 @@ builder.Services.AddScoped(_ => new HttpClient { BaseAddress = new Uri(builder.H
 builder.Services.AddScoped<TradegroundApi>();
 builder.Services.AddScoped<BrowserStorage>();
 builder.Services.AddScoped<Seats>();
+builder.Services.AddScoped<HistorySeats>();
 builder.Services.AddScoped<Toasts>();
 builder.Services.AddScoped<HowTo>();
+
+// Optional accounts: who is signed in, and the calls behind the account pages and leaderboards.
+builder.Services.AddScoped<AccountApi>();
+builder.Services.AddScoped<AccountSession>();
 
 await builder.Build().RunAsync();
