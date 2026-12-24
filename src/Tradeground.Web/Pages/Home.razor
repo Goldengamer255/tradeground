@@ -74,8 +74,11 @@
             <span class="tag"><span class="meter meter-2" aria-hidden="true"><i></i><i></i><i></i></span>Medium</span>
             <h3 id="g-history">Trade Through History</h3>
             <p>Pretend money in a real market moment. Solo, against computer traders, or with friends. Set the timer and go.</p>
-            <div class="game-meta"><span>2 to 10 minutes</span><span>Solo, bots or friends</span></div>
-            <span class="soon">Coming soon</span>
+            <div class="game-meta"><span>2 to 6 minutes</span><span>Solo, bots or friends</span></div>
+            <div class="game-actions">
+                <a class="btn btn-dark" href="history">Play now</a>
+                <button class="btn btn-ghost" type="button" @onclick="() => HowTo.Show(HowTo.TradeHistory)">How to play</button>
+            </div>
         </article>
 
         <article class="game game-lilac" id="market-maker" aria-labelledby="g-maker">
