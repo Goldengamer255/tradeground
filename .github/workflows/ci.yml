@@ -36,9 +36,11 @@ jobs:
       - name: Build (warnings are errors)
         run: dotnet build Tradeground.sln --no-restore --configuration Release
 
+      # The browser tests run in their own job below.
       - name: Unit, property and integration tests
         run: >
           dotnet test Tradeground.sln --no-build --configuration Release
+          --filter "Category!=E2E"
           --logger trx --results-directory TestResults
           --collect:"XPlat Code Coverage"
 
@@ -48,6 +50,28 @@ jobs:
         with:
           name: test-results
           path: TestResults
+
+  e2e:
+    name: End-to-end tests (real browser)
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build
+        run: dotnet build tests/Tradeground.E2E --configuration Release
+
+      # Chromium plus the Linux libraries it needs; the tests would download the browser
+      # themselves, but not the system libraries.
+      - name: Install Chromium
+        run: pwsh tests/Tradeground.E2E/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
+
+      - name: Play the games in a browser
+        run: dotnet test tests/Tradeground.E2E --no-build --configuration Release
 
   docker:
     name: Docker image
@@ -81,7 +105,7 @@ jobs:
 
   deploy:
     name: Deploy to Azure
-    needs: docker
+    needs: [docker, e2e]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment:

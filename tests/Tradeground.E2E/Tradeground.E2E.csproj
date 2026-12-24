@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    End-to-end tests: the real app on a real port, driven by a real browser (Playwright + Chromium).
+    They catch what unit and API tests can't: the Blazor app loading, buttons wired to the API,
+    live SignalR updates arriving in another player's browser. Slower, so CI runs them in their own job.
+  -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.Playwright" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Tradeground.Api\Tradeground.Api.csproj" />
+  </ItemGroup>
+</Project>
