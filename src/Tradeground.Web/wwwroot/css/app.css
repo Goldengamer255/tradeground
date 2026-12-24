@@ -3060,6 +3060,17 @@ dialog.howto.closing::backdrop {
 }
 
 @media (max-width: 400px) {
+  /* The logo mark, two links and the account pill don't fit beside the word "Tradeground" on the
+     narrowest phones, so the word hides; the link keeps its name for screen readers. */
+  .logo-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   .hero-stats div {
     border-right: 0;
     margin-right: 0;
