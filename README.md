@@ -45,6 +45,8 @@ zoom level.
 
 ### Trade Through History
 
+![The end of a Trade Through History game](docs/screenshots/history-finish.png)
+
 A real market from the past plays out one candle at a time. You don't know which market or which year.
 Buy and sell through a live order book, set stop-losses, and race the clock (2, 4 or 6 minutes) with
 10,000, 100,000 or 1,000,000 pretend credits. At the end the market, dates and story are revealed, and you
@@ -229,6 +231,10 @@ Seat keys travel in headers (`X-Trader-Key`, `X-Host-Key`, `X-Chart-Key`, `X-His
 Invariants checked on random sessions: the book is never crossed; every order is accounted for; trades
 respect both prices; no self-trades; total cash and units are constant; nobody's cash or units go negative
 in Trade Through History; settlement P&L sums to zero.
+
+**Matching engine speed** (BenchmarkDotNet, .NET 10, one core of a laptop): 100,000 realistic orders
+(limit and market, 16 traders, crossing prices) match in **24 ms**, about **4 million orders a second**;
+10,000 in 1.7 ms. About 540 bytes allocated per order.
 
 ```bash
 dotnet run -c Release --project benchmarks/Tradeground.Benchmarks
