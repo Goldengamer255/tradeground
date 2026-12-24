@@ -4,13 +4,17 @@
 <div role="status" aria-live="polite">
     @if (message is not null)
     {
-        @* The key makes a new message replay the slide-in animation. *@
-        <div class="toast" @key="version">@message</div>
+        @* The key makes a new message replay the rise-in animation; "leaving" plays the exit first. *@
+        <div class="toast @(leaving ? "leaving" : "")" @key="version">@message</div>
     }
 </div>
 
 @code {
+    private const int ShowMs = 3500;
+    private const int ExitMs = 180; // Matches --dur-exit in app.css.
+
     private string? message;
+    private bool leaving;
     private int version;
     private CancellationTokenSource? hide;
 
@@ -19,6 +23,7 @@
     private void Show(string text) => _ = InvokeAsync(async () =>
     {
         message = text;
+        leaving = false;
         version++;
         StateHasChanged();
 
@@ -26,8 +31,12 @@
         hide = new CancellationTokenSource();
         try
         {
-            await Task.Delay(3500, hide.Token);
+            await Task.Delay(ShowMs, hide.Token);
+            leaving = true;
+            StateHasChanged();
+            await Task.Delay(ExitMs, hide.Token);
             message = null;
+            leaving = false;
             StateHasChanged();
         }
         catch (TaskCanceledException)

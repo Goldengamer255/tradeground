@@ -2,37 +2,90 @@
 @inject IJSRuntime JS
 
 @*
-    The home page's moving chart: a new candle prints every second, so the page feels alive.
-    It's a generated example (labelled as one), not real market data.
+    The home page's live chart, and a ten-second taste of Up or Down: a new candle prints every second up
+    to a dashed "now", the future is hatched, and a visitor can call it. The next ten candles then print
+    into the future and the card says whether the call was right. It's a generated example (labelled as
+    one), not real market data; the real game is one click away.
 *@
-<figure class="live-card">
+<figure class="live-card" @ref="card">
     <div class="live-head">
         <span class="pill"><span class="pulse" aria-hidden="true"></span>Example chart</span>
-        <span>
-            <span class="live-price">@Format.Index(candles[^1].Close)</span>
-            <span class="@(change >= 0 ? "up" : "down")">@Format.Percent(change)</span>
+        <span class="live-quote">
+            <span class="live-price @(lastMove >= 0 ? "tick-up" : "tick-down")" @key="candles[^1]">@Format.Index(candles[^1].Close)</span>
+            <span class="live-change @(change >= 0 ? "up" : "down")">@Format.Percent(change)</span>
         </span>
     </div>
-    <CandleChart Candles="candles" Slots="Window" NowSlot="Window" ShowNowLine="false" Compact="true" FreshIndex="@(candles.Count - 1)" />
+
+    <CandleChart Candles="candles" ScaleTo="scaleTo" Slots="Window" NowSlot="History" ShowFuture="@(phase == Phase.Live)"
+                 CallLevel="callLevel" FreshIndex="@(phase == Phase.Revealing ? candles.Count - 1 : null)" Compact="true" />
+
     <figcaption class="live-foot">
-        <strong>Up or down next?</strong>
-        <span>Every candle is one slice of time</span>
+        <div aria-live="polite">
+            <div class="live-msg @(phase == Phase.Result ? $"live-result {(won ? "win" : "loss")}" : "")" @key="phase">
+                @switch (phase)
+                {
+                    case Phase.Live:
+                        <strong>Up or down next?</strong>
+                        <small>Call it: the next 10 candles decide.</small>
+                        break;
+                    case Phase.Revealing:
+                        <strong>You said @(called == Direction.Up ? "up" : "down").</strong>
+                        <small>Watching the next 10 candles…</small>
+                        break;
+                    default:
+                        <strong>@(moved == 0 ? "Flat: no change." : $"{(won ? "Right!" : "Not this time.")} {(moved > 0 ? "Up" : "Down")} {Format.PercentSize(moved)}")</strong>
+                        <small>That one was made up. The game uses real charts.</small>
+                        break;
+                }
+            </div>
+        </div>
+        <div class="live-actions">
+            @if (phase == Phase.Result)
+            {
+                <a class="btn btn-primary" href="chart">Play a real chart</a>
+                <button class="btn btn-light" type="button" @onclick="Again">Again</button>
+            }
+            else
+            {
+                <button class="btn btn-primary" type="button" aria-label="Up, on the example chart"
+                        disabled="@(phase != Phase.Live)" @onclick="() => Call(Direction.Up)">Up</button>
+                <button class="btn btn-sell" type="button" aria-label="Down, on the example chart"
+                        disabled="@(phase != Phase.Live)" @onclick="() => Call(Direction.Down)">Down</button>
+            }
+        </div>
     </figcaption>
 </figure>
 
 @code {
-    private const int Window = 40;
+    private enum Phase { Live, Revealing, Result }
+
+    private const int History = 30;
+    private const int Future = 10;
+    private const int Window = History + Future;
+    private const int RevealMs = 140;
+
     private readonly Random random = new(7);
     private readonly List<CandleView> candles = [];
+    private ElementReference card;
     private Timer? timer;
+    private bool reducedMotion = true;
+    private bool printPending;
+
+    private Phase phase = Phase.Live;
+    private Direction called;
+    private long? callLevel;
+    private IReadOnlyList<CandleView>? scaleTo;
+    private bool won;
+    private decimal moved;
     private decimal change;
+    private long lastMove;
 
     protected override void OnInitialized()
     {
         var price = 10_000L;
-        for (var i = 0; i < Window - 6; i++)
+        for (var i = 0; i < History; i++)
         {
-            price = AddCandle(price);
+            price = AddCandle(price, candles);
         }
 
         UpdateChange();
@@ -40,36 +93,100 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender && !await JS.InvokeAsync<bool>("tradeground.prefersReducedMotion"))
+        if (firstRender)
         {
-            timer = new Timer(_ => InvokeAsync(Tick), null, 1000, 1000);
+            reducedMotion = await JS.InvokeAsync<bool>("tradeground.prefersReducedMotion");
+            if (!reducedMotion)
+            {
+                // Deal the opening chart left to right, then keep printing a candle a second.
+                await JS.InvokeVoidAsync("tradeground.revealCandles", card);
+                timer = new Timer(_ => InvokeAsync(Tick), null, 1600, 1000);
+            }
+        }
+        else if (printPending)
+        {
+            printPending = false;
+            await JS.InvokeVoidAsync("tradeground.printLastCandle", card);
         }
     }
 
     private void Tick()
     {
-        AddCandle(candles[^1].Close);
-        if (candles.Count > Window)
+        if (phase != Phase.Live)
+        {
+            return;
+        }
+
+        AddCandle(candles[^1].Close, candles);
+        if (candles.Count > History)
         {
             candles.RemoveAt(0);
         }
 
         UpdateChange();
+        printPending = true;
         StateHasChanged();
     }
 
+    private async Task Call(Direction direction)
+    {
+        if (phase != Phase.Live)
+        {
+            return;
+        }
+
+        called = direction;
+        callLevel = candles[^1].Close;
+        var future = new List<CandleView>();
+        var price = candles[^1].Close;
+        for (var i = 0; i < Future; i++)
+        {
+            price = AddCandle(price, future);
+        }
+
+        scaleTo = [.. candles, .. future];
+        phase = Phase.Revealing;
+
+        foreach (var candle in future)
+        {
+            if (!reducedMotion)
+            {
+                StateHasChanged();
+                await Task.Delay(RevealMs);
+            }
+
+            candles.Add(candle);
+            UpdateChange();
+        }
+
+        moved = Math.Round((candles[^1].Close - callLevel.Value) * 100m / callLevel.Value, 2);
+        won = moved != 0 && (moved > 0) == (direction == Direction.Up);
+        phase = Phase.Result;
+    }
+
+    /// <summary>Back to live: what was the future becomes history, and the chart carries on.</summary>
+    private void Again()
+    {
+        candles.RemoveRange(0, candles.Count - History);
+        (callLevel, scaleTo, phase) = (null, null, Phase.Live);
+        UpdateChange();
+    }
+
     /// <summary>A small random walk with a slight upward drift.</summary>
-    private long AddCandle(long open)
+    private long AddCandle(long open, List<CandleView> into)
     {
         var close = open + (long)((random.NextDouble() - 0.47) * 60);
         var high = Math.Max(open, close) + (long)(random.NextDouble() * 30);
         var low = Math.Min(open, close) - (long)(random.NextDouble() * 30);
-        candles.Add(new CandleView(open, high, low, close));
+        into.Add(new CandleView(open, high, low, close));
         return close;
     }
 
-    private void UpdateChange() =>
+    private void UpdateChange()
+    {
         change = Math.Round((candles[^1].Close - candles[0].Open) * 100m / candles[0].Open, 2);
+        lastMove = candles[^1].Close - candles[^1].Open;
+    }
 
     public void Dispose() => timer?.Dispose();
 }

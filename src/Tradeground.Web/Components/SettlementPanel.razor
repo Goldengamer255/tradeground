@@ -3,28 +3,39 @@
     <h2 id="results-title">Round over</h2>
     <p class="results-value">Settled at @Format.Number(Settlement.TrueValue)</p>
     <p class="muted">@Explanation</p>
-    <table>
-        <thead>
-            <tr><th>Rank</th><th>Player</th><th>@Words.Position</th><th>@Words.Cash</th><th>Profit</th></tr>
-        </thead>
-        <tbody>
-            @if (Settlement.Results.Count == 0)
-            {
-                <tr><td colspan="5">Nobody joined this round.</td></tr>
-            }
-            @foreach (var r in Settlement.Results)
-            {
-                var me = r.DisplayName == MyName;
-                <tr class="@(me ? "me" : "")">
-                    <td>@r.Rank</td>
-                    <td>@r.DisplayName@(me ? " (you)" : "")</td>
-                    <td>@Format.Signed(r.Position)</td>
-                    <td>@Format.Number(r.Cash)</td>
-                    <td class="@(r.ProfitAndLoss > 0 ? "up" : r.ProfitAndLoss < 0 ? "down" : "")">@Format.Signed(r.ProfitAndLoss)</td>
-                </tr>
-            }
-        </tbody>
-    </table>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>Rank</th><th>Player</th><th>@Words.Position</th><th>@Words.Cash</th><th>Profit</th></tr>
+            </thead>
+            <tbody>
+                @if (Settlement.Results.Count == 0)
+                {
+                    <tr><td colspan="5">Nobody joined this round.</td></tr>
+                }
+                @foreach (var r in Settlement.Results)
+                {
+                    var me = r.DisplayName == MyName;
+                    <tr class="@(me ? "me" : "")">
+                        <td>
+                            @if (r.Rank == 1)
+                            {
+                                <span class="badge badge-sun">1st</span>
+                            }
+                            else
+                            {
+                                @r.Rank
+                            }
+                        </td>
+                        <td>@r.DisplayName@(me ? " (you)" : "")</td>
+                        <td>@Format.Signed(r.Position)</td>
+                        <td>@Format.Number(r.Cash)</td>
+                        <td class="@(r.ProfitAndLoss > 0 ? "up" : r.ProfitAndLoss < 0 ? "down" : "")">@Format.Signed(r.ProfitAndLoss)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
 </section>
 
 @code {

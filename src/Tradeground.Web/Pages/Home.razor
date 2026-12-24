@@ -13,7 +13,7 @@
 <main class="page">
     <section class="hero">
         <div>
-            <h1>Learn to trade<br />by <span class="chip">playing.</span></h1>
+            <h1><span class="hero-line">Learn to trade</span> <span class="hero-line">by <span class="chip">playing.</span></span></h1>
             <p class="lede">
                 Real charts from real markets. Pretend money. Three games that take you from your first
                 candle to how trading firms think.
@@ -21,7 +21,7 @@
             <div class="cta">
                 <a class="btn btn-primary" href="chart">
                     Play Up or Down
-                    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 9h10M10 5l4 4-4 4" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                    <svg class="icon-nudge" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 9h10M10 5l4 4-4 4" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg>
                 </a>
                 <a class="btn btn-light" href="#join">Got a room code?</a>
             </div>
@@ -51,7 +51,7 @@
                     <text class="art-q art-sun" x="150" y="58" text-anchor="middle">?</text>
                 </svg>
             </div>
-            <span class="tag">Easy</span>
+            <span class="tag"><span class="meter meter-1" aria-hidden="true"><i></i><i></i><i></i></span>Easy</span>
             <h3 id="g-updown">Up or Down</h3>
             <p>A real chart stopped at "now". Zoom from 1-minute to 4-hour candles, call it, and watch what happened.</p>
             <div class="game-meta"><span>About 1 minute</span><span>Solo</span></div>
@@ -71,7 +71,7 @@
                     <text class="art-letter" x="134" y="34" text-anchor="middle">S</text>
                 </svg>
             </div>
-            <span class="tag">Medium</span>
+            <span class="tag"><span class="meter meter-2" aria-hidden="true"><i></i><i></i><i></i></span>Medium</span>
             <h3 id="g-history">Trade Through History</h3>
             <p>Pretend money in a real market moment. Solo, against computer traders, or with friends. Set the timer and go.</p>
             <div class="game-meta"><span>2 to 10 minutes</span><span>Solo, bots or friends</span></div>
@@ -88,14 +88,14 @@
                     <text class="art-hidden-q" x="122" y="62" text-anchor="middle">?</text>
                 </svg>
             </div>
-            <span class="tag">Advanced</span>
+            <span class="tag"><span class="meter meter-3" aria-hidden="true"><i></i><i></i><i></i></span>Advanced</span>
             <h3 id="g-maker">Market Maker</h3>
             <p>Be the currency booth: set buy and sell prices on hidden dice and earn the gap. How trading firms think.</p>
             <div class="game-meta"><span>10 to 15 minutes</span><span>2 or more players</span></div>
             <div class="game-actions">
                 @if (modes is null)
                 {
-                    <span class="empty">Loading…</span>
+                    <span class="waiting"><span class="loader" aria-hidden="true"><i></i><i></i><i></i></span>Loading the games…</span>
                 }
                 else
                 {
@@ -111,7 +111,7 @@
             </div>
             @if (hostError is not null)
             {
-                <p class="form-error">@hostError</p>
+                <p class="form-error" role="alert">@hostError</p>
             }
         </article>
     </section>
@@ -132,7 +132,6 @@
 
     <p class="footnote">
         No sign-up, no email, no real names: players get a random name like Calm Otter 81.
-        Educational only: no real money and not financial advice.
     </p>
 </main>
 

@@ -7,6 +7,14 @@
 <div class="chart">
     <div class="chart-plot @(Compact ? "compact" : "")">
         <svg viewBox="0 0 @Width @Height" preserveAspectRatio="none" role="img" aria-label="@Description">
+            @* Diagonal hatching for the unknown future (colours come from app.css). *@
+            <defs>
+                <pattern id="tg-hatch" width="16" height="44" patternUnits="userSpaceOnUse">
+                    <rect class="hatch-bg" width="16" height="44" />
+                    <line class="hatch-line" x1="-2" y1="49.5" x2="18" y2="-5.5" />
+                </pattern>
+            </defs>
+
             @foreach (var fraction in GridFractions)
             {
                 <line class="grid-line" x1="0" x2="@Width" y1="@F(fraction * Height)" y2="@F(fraction * Height)" />

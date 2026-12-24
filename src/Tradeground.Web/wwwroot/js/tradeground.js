@@ -72,4 +72,69 @@ window.tradeground = {
       return false;
     }
   },
+
+  // ---------- Motion ----------
+  // Short animations that CSS can't time on its own. They use the Web Animations API (allowed by the
+  // security policy, unlike inline styles) and do nothing when the player prefers reduced motion.
+
+  // Deals a chart: its candles print left to right in about half a second.
+  revealCandles(root) {
+    if (!root || window.tradeground.prefersReducedMotion()) return;
+    const candles = root.querySelectorAll(".candle");
+    const step = Math.min(14, 520 / Math.max(candles.length, 1));
+    candles.forEach((candle, i) => {
+      candle.animate(
+        [{ opacity: 0, transform: "scaleY(0.15)" }, { opacity: 1, transform: "none" }],
+        { duration: 320, delay: i * step, easing: "cubic-bezier(0.23, 1, 0.32, 1)", fill: "backwards" },
+      );
+    });
+  },
+
+  // The newest candle on a live chart grows into place (Blazor reuses the element, so CSS can't replay it).
+  printLastCandle(root) {
+    if (!root || window.tradeground.prefersReducedMotion()) return;
+    const candles = root.querySelectorAll(".candle");
+    candles[candles.length - 1]?.animate(
+      [{ opacity: 0, transform: "scaleY(0.15)" }, { opacity: 1, transform: "none" }],
+      { duration: 280, easing: "cubic-bezier(0.23, 1, 0.32, 1)" },
+    );
+  },
+
+  // The native <dialog>, with an entrance (CSS) and an exit: Escape and the close button both
+  // fade it out before it really closes.
+  showDialogAnimated(dialog) {
+    if (!dialog) return;
+    if (!dialog.dataset.animated) {
+      dialog.dataset.animated = "1";
+      dialog.addEventListener("cancel", (event) => {
+        event.preventDefault();
+        window.tradeground.closeDialogAnimated(dialog);
+      });
+    }
+    dialog.classList.remove("closing");
+    if (!dialog.open) dialog.showModal();
+  },
+
+  closeDialogAnimated(dialog) {
+    if (!dialog?.open) return Promise.resolve();
+    if (window.tradeground.prefersReducedMotion()) {
+      dialog.close();
+      return Promise.resolve();
+    }
+    return new Promise((resolve) => {
+      let finished = false;
+      const done = () => {
+        if (finished) return;
+        finished = true;
+        dialog.removeEventListener("animationend", onEnd);
+        dialog.classList.remove("closing");
+        dialog.close();
+        resolve();
+      };
+      const onEnd = (event) => event.target === dialog && done();
+      dialog.classList.add("closing");
+      dialog.addEventListener("animationend", onEnd);
+      setTimeout(done, 300); // In case the animation never runs (hidden tab, unsupported).
+    });
+  },
 };
