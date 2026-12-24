@@ -1,9 +1,9 @@
 # Local development stack:  docker compose up --build
 # API on http://localhost:8080 (try http://localhost:8080/health)
 #
-# Postgres and Redis are started now but only used from phase 2:
-#   Postgres = saved rounds, replays, leaderboards
-#   Redis    = SignalR backplane so several API containers can share live updates
+# Postgres switches on optional accounts (sign in, saved stats, leaderboards); the app creates its
+# tables at startup. The password below is for this local stack only; in Azure there is no password.
+# Redis is started but not used yet: a SignalR backplane so several API containers can share live updates.
 
 services:
   api:
@@ -14,7 +14,7 @@ services:
       - "8080:8080"
     environment:
       ASPNETCORE_ENVIRONMENT: Development
-      ConnectionStrings__Postgres: Host=postgres;Database=tradeground;Username=tradeground;Password=local_dev_only
+      ConnectionStrings__Tradeground: Host=postgres;Database=tradeground;Username=tradeground;Password=local_dev_only
       ConnectionStrings__Redis: redis:6379
     depends_on:
       postgres:
