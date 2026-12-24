@@ -17,6 +17,7 @@ public sealed record Timeframe(string Id, string Label, TimeSpan Length)
     public static readonly Timeframe M30 = new("30m", "30 minutes", TimeSpan.FromMinutes(30));
     public static readonly Timeframe H1 = new("1h", "1 hour", TimeSpan.FromHours(1));
     public static readonly Timeframe H4 = new("4h", "4 hours", TimeSpan.FromHours(4));
+    public static readonly Timeframe D1 = new("1d", "1 day", TimeSpan.FromDays(1));
     public static readonly Timeframe W1 = new("1w", "1 week", TimeSpan.FromDays(7));
 
     /// <summary>The zoom levels every Up or Down chart has, shortest first.</summary>
