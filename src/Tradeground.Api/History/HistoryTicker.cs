@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.SignalR;
 using Tradeground.Api.Endpoints;
 using Tradeground.Api.Hubs;
 using Tradeground.Api.Records;
+using Tradeground.Api.Rooms;
 using Tradeground.Contracts;
 using Tradeground.Game.History;
 using GamePhase = Tradeground.Game.History.HistoryPhase;
@@ -43,7 +44,7 @@ public sealed partial class HistoryTicker(
                     await Task.Delay(wait, time, room.Stopping);
                 }
 
-                var tick = await room.Ask(r =>
+                var tick = await AskWithRetry(room, r =>
                 {
                     if (r.Phase != GamePhase.Running)
                     {
@@ -92,6 +93,25 @@ public sealed partial class HistoryTicker(
         {
             // A bug here must not take the server down; the room just stops ticking.
             LogTickerFailed(ex, room.Code);
+        }
+    }
+
+    /// <summary>
+    /// The clock must never give up on a game. If the room's mailbox is full for a moment (a burst of
+    /// requests), the candle waits a little and tries again instead of stopping the game for good.
+    /// </summary>
+    private async Task<T> AskWithRetry<T>(HistoryRoomActor room, Func<HistoryRoom, T> work)
+    {
+        while (true)
+        {
+            try
+            {
+                return await room.Ask(work);
+            }
+            catch (RoomBusyException)
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(50), time, room.Stopping);
+            }
         }
     }
 

@@ -150,6 +150,13 @@ public static class AccountEndpoints
         // lockoutOnFailure counts wrong passwords and pauses the account after five in a row. A locked
         // account gets the same message as a wrong password, so the answer never confirms an account exists.
         var result = await signIn.PasswordSignInAsync(user, password, isPersistent: true, lockoutOnFailure: true);
+        if (result.IsLockedOut)
+        {
+            // A locked account is refused before its password is checked, which would make this answer
+            // much faster than the others and give away that the email has an account. Do the same work.
+            hasher.VerifyHashedPassword(new AppUser(), DecoyHash, password);
+        }
+
         return result.Succeeded
             ? Results.Ok(ToView(user))
             : Results.Problem(title: "Sign-in failed", detail: SignInFailed, statusCode: StatusCodes.Status401Unauthorized);

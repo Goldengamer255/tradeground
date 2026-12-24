@@ -1,4 +1,3 @@
-using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
 using Tradeground.Api.Records;
 
@@ -70,8 +69,11 @@ public sealed class EfGameRecords(IDbContextFactory<AppDbContext> contexts, ILog
             db.Add(row);
             await db.SaveChangesAsync(cancellationToken);
         }
-        catch (Exception e) when (e is DbException or DbUpdateException or TimeoutException)
+        catch (Exception e) when (e is not OperationCanceledException)
         {
+            // Any failure, not just database errors: with retries on, EF reports a lasting outage as
+            // RetryLimitExceededException, and a failed managed-identity token comes from Azure.Identity.
+            // Saving is best effort, so none of them may turn a finished game into an error page.
             // Also covers a user deleted a moment ago (the foreign key refuses the row): nothing to keep.
             logger.LogWarning(e, "Couldn't save a {Kind} for a signed-in player; the game carries on.", typeof(T).Name);
         }
