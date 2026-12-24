@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http.Json;
 using Tradeground.Api.Charts;
 using Tradeground.Api.Endpoints;
 using Tradeground.Api.Hubs;
+using Tradeground.Api.Records;
 using Tradeground.Api.Rooms;
 using Tradeground.Contracts;
 using Tradeground.Game;
@@ -22,6 +23,7 @@ builder.Services.AddSingleton<RoomRegistry>();
 builder.Services.AddSingleton(_ => ChartLibrary.LoadBuiltIn());
 builder.Services.AddSingleton<ChartRunStore>();
 builder.Services.AddSingleton<ChartHighlights>();
+builder.Services.AddSingleton<IGameRecords, NoGameRecords>();
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
 
