@@ -52,6 +52,8 @@
         {
             <div class="future-q" aria-hidden="true">?</div>
         }
+        @* Optional extras drawn over the candles (Trade Through History's trade marks and price lines). *@
+        @Overlay?.Invoke(new ChartScale(Slots, min, max))
     </div>
     <div class="chart-axis" aria-hidden="true">
         @for (var i = 0; i < GridFractions.Length; i++)
@@ -88,6 +90,15 @@
 
     [Parameter] public bool Compact { get; set; }
 
+    /// <summary>
+    /// Drawn on top of the plot, given the chart's scale so it can line up with the candles. It should
+    /// be an unstretched SVG positioned with <see cref="ChartScale"/> percentages.
+    /// </summary>
+    [Parameter] public RenderFragment<ChartScale>? Overlay { get; set; }
+
+    /// <summary>Extra prices the scale must include, so a line drawn at one (a stop-loss, say) stays on the chart.</summary>
+    [Parameter] public IReadOnlyList<long>? AlsoFit { get; set; }
+
     private const double Width = 800;
     private const double Height = 1000;
 
@@ -112,6 +123,11 @@
 
         min = scale.Min(c => c.Low);
         max = scale.Max(c => c.High);
+        foreach (var price in AlsoFit ?? [])
+        {
+            (min, max) = (Math.Min(min, price), Math.Max(max, price));
+        }
+
         if (max - min < 1)
         {
             (min, max) = (min - 50, max + 50);

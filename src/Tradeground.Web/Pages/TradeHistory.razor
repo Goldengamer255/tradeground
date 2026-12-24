@@ -7,14 +7,16 @@
 @*
     Trade Through History's front door: choose how to play (alone, against the computer traders, or
     with friends), the time limit and the starting money, or join a friend's room with its code.
+    First-time players get the "How to play" guide here, before any clock is running.
 *@
 
 <PageTitle>Trade Through History · Tradeground</PageTitle>
 
-<main class="page history-setup">
-    <header class="history-intro">
-        <p class="history-kicker">Trade Through History</p>
-        <h1>Trade a real market. Find out which one at the end.</h1>
+<main class="page h-setup">
+    <header class="h-intro">
+        <div class="title-row">
+            <h1>Trade a real market. Find out which one at the end.</h1>
+        </div>
         <p class="lede">
             A real chart from the past plays out one candle at a time. You don't know the market or the year.
             Buy, sell and set stop-losses through a real order book, then see if you beat simply buying and holding.
@@ -24,64 +26,75 @@
 
     @if (loadError is not null)
     {
-        <p class="form-error" role="alert">@loadError</p>
+        <Notice Title="Couldn't load the game" Body="@loadError">
+            <a class="btn btn-primary" href="history">Try again</a>
+        </Notice>
     }
     else if (options is null)
     {
-        <p class="waiting">Loading…</p>
+        <div class="h-setup-grid" aria-hidden="true">
+            <div class="skeleton h-skeleton-new"></div>
+            <div class="skeleton h-skeleton-side"></div>
+        </div>
+        <p class="waiting" role="status"><span class="loader" aria-hidden="true"><i></i><i></i><i></i></span>Loading the markets…</p>
     }
     else
     {
-        <div class="history-setup-grid">
-            <section class="panel history-new" aria-labelledby="new-title">
+        <div class="h-setup-grid">
+            <section class="panel panel-raised" aria-labelledby="new-title">
                 <h2 id="new-title">New game</h2>
 
-                <fieldset class="history-choice">
+                <fieldset class="h-choice">
                     <legend>How do you want to play?</legend>
-                    <div class="history-modes">
+                    <div class="h-modes">
                         @foreach (var (m, title, text) in Modes)
                         {
-                            <button type="button" class="history-mode" aria-pressed="@Pressed(mode == m)" @onclick="() => mode = m">
+                            <button type="button" class="h-mode" aria-pressed="@Pressed(mode == m)" @onclick="() => mode = m">
+                                <span class="h-mode-art" aria-hidden="true">@ModeArt(m)</span>
                                 <strong>@title</strong>
-                                <span>@text</span>
+                                <span class="h-mode-text">@text</span>
                             </button>
                         }
                     </div>
                 </fieldset>
 
-                <fieldset class="history-choice">
-                    <legend>Time limit</legend>
-                    <div class="segmented">
-                        @foreach (var m in options.Minutes)
-                        {
-                            <button type="button" aria-pressed="@Pressed(minutes == m)" @onclick="() => minutes = m">@m minutes</button>
-                        }
-                    </div>
-                </fieldset>
+                <div class="h-settings">
+                    <fieldset class="h-choice">
+                        <legend>Time limit</legend>
+                        <div class="segmented">
+                            @foreach (var m in options.Minutes)
+                            {
+                                <button type="button" aria-pressed="@Pressed(minutes == m)" @onclick="() => minutes = m">@m minutes</button>
+                            }
+                        </div>
+                    </fieldset>
 
-                <fieldset class="history-choice">
-                    <legend>Starting money (credits)</legend>
-                    <div class="segmented">
-                        @foreach (var c in options.StartingCash)
-                        {
-                            <button type="button" aria-pressed="@Pressed(cash == c)" @onclick="() => cash = c">@Format.Number(c / 100)</button>
-                        }
-                    </div>
-                </fieldset>
+                    <fieldset class="h-choice">
+                        <legend>Starting money (credits)</legend>
+                        <div class="segmented">
+                            @foreach (var c in options.StartingCash)
+                            {
+                                <button type="button" aria-pressed="@Pressed(cash == c)" @onclick="() => cash = c">@Format.Number(c / 100)</button>
+                            }
+                        </div>
+                    </fieldset>
+                </div>
 
                 @if (mode == HistoryMode.Friends)
                 {
-                    <label class="history-check">
-                        <input type="checkbox" @bind="friendsWithBots" />
-                        Add the computer traders too
-                    </label>
-                    <div class="field">
-                        <label for="host-name">Your name (optional; leave it empty for a made-up one)</label>
-                        <input id="host-name" maxlength="20" autocomplete="off" @bind="hostName" />
+                    <div class="h-friends anim-enter">
+                        <label class="h-check">
+                            <input type="checkbox" @bind="friendsWithBots" />
+                            Add the computer traders too
+                        </label>
+                        <div class="field">
+                            <label for="host-name">Your name (optional; leave it empty for a made-up one)</label>
+                            <input id="host-name" maxlength="20" autocomplete="off" @bind="hostName" />
+                        </div>
                     </div>
                 }
 
-                <button class="btn btn-primary history-go" type="button" disabled="@busy" @onclick="Create">@CreateLabel</button>
+                <button class="btn btn-primary btn-lg btn-block" type="button" disabled="@busy" @onclick="Create">@CreateLabel</button>
                 <p class="form-error" role="alert">@createError</p>
             </section>
 
@@ -91,8 +104,9 @@
                     <form class="ticket" @onsubmit="Join" novalidate>
                         <div class="field">
                             <label for="join-code">Room code</label>
-                            <input id="join-code" class="history-code-input" maxlength="6" autocomplete="off" autocapitalize="characters"
-                                   spellcheck="false" placeholder="ABC123" @bind="joinCode" @bind:event="oninput" />
+                            <input id="join-code" class="h-code-input" maxlength="6" autocomplete="off" autocapitalize="characters"
+                                   spellcheck="false" placeholder="ABC123" aria-invalid="@(joinError is null ? "false" : "true")"
+                                   @bind="joinCode" @bind:event="oninput" />
                         </div>
                         <div class="field">
                             <label for="join-name">Your name (optional)</label>
@@ -106,7 +120,7 @@
                 <section class="panel" aria-labelledby="bots-title">
                     <h2 id="bots-title">The computer traders</h2>
                     <p class="muted">Each follows one simple rule. Who wins changes with the market.</p>
-                    <ul class="history-bots">
+                    <ul class="h-bots">
                         @foreach (var bot in options.Bots)
                         {
                             <li><strong>@bot.Name</strong> <span>@bot.Style</span></li>
@@ -138,10 +152,34 @@
     private bool busy;
     private string? createError;
     private string? joinError;
+    private bool guideChecked;
 
     private string CreateLabel => mode == HistoryMode.Friends ? "Create a room" : "Start trading";
 
     private static string Pressed(bool on) => on ? "true" : "false";
+
+    /// <summary>A tiny picture per mode: one candle for solo, a row of four for the robots, two for friends.</summary>
+    private static RenderFragment ModeArt(HistoryMode m) => __builder =>
+    {
+        <svg viewBox="0 0 48 28" width="48" height="28">
+            @switch (m)
+            {
+                case HistoryMode.Solo:
+                    <rect class="h-art-up" x="20" y="4" width="8" height="20" rx="2" />
+                    break;
+                case HistoryMode.Bots:
+                    <rect class="h-art-up" x="4" y="10" width="7" height="14" rx="2" />
+                    <rect class="h-art-down" x="15" y="6" width="7" height="16" rx="2" />
+                    <rect class="h-art-up" x="26" y="2" width="7" height="18" rx="2" />
+                    <rect class="h-art-down" x="37" y="8" width="7" height="12" rx="2" />
+                    break;
+                default:
+                    <rect class="h-art-up" x="12" y="6" width="8" height="18" rx="2" />
+                    <rect class="h-art-sun" x="28" y="2" width="8" height="20" rx="2" />
+                    break;
+            }
+        </svg>
+    };
 
     protected override async Task OnInitializedAsync()
     {
@@ -155,6 +193,17 @@
         options = data;
         minutes = data.Minutes[0];
         cash = data.StartingCash[0];
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // A first-time player reads the guide here, before starting, while no clock is running.
+        // Waiting for the options means the page behind the dialog is already the real one.
+        if (!guideChecked && options is not null && HistoryGuide.OpensByItself(phase: null))
+        {
+            guideChecked = true;
+            await HowTo.ShowFirstTime(HowTo.TradeHistory);
+        }
     }
 
     private async Task Create()

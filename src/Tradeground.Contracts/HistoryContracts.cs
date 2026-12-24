@@ -96,8 +96,16 @@ public sealed record HistoryStopResponse(HistoryStopView? Stop, string? RejectRe
 public sealed record HistoryActivityView(long Sequence, string Text);
 
 /// <summary>
+/// One of the player's own orders trading: <see cref="Candle"/> is the index of the candle it happened
+/// on in <see cref="HistoryRoomView.Candles"/> (always one already shown), and <see cref="Price"/> the
+/// average price of the order's trades. The chart marks it with a B or an S.
+/// </summary>
+public sealed record HistoryFillView(long Sequence, int Candle, Side Side, long Quantity, long Price, bool ByStop);
+
+/// <summary>
 /// A player's own account. <see cref="MaxBuy"/> is how many units their free cash buys right now;
 /// <see cref="FreeUnits"/> is how many they can still sell (owned minus those set aside for orders and stops).
+/// <see cref="AverageCost"/> is the average price paid for the units still held (null when holding none).
 /// </summary>
 public sealed record HistoryMeView(
     string Name,
@@ -111,7 +119,9 @@ public sealed record HistoryMeView(
     long MaxBuy,
     IReadOnlyList<OpenOrderView> Orders,
     IReadOnlyList<HistoryStopView> Stops,
-    IReadOnlyList<HistoryActivityView> Activity);
+    IReadOnlyList<HistoryActivityView> Activity,
+    long? AverageCost,
+    IReadOnlyList<HistoryFillView> Fills);
 
 /// <summary>Pushed on every new candle: the candle, the new price, the house's fresh prices and the time left.</summary>
 public sealed record HistoryCandleEvent(int Played, CandleView Candle, long Price, BookSnapshot Book, long MillisecondsLeft);

@@ -193,4 +193,58 @@ window.tradeground = {
     };
     requestAnimationFrame(step);
   },
+
+  // ---------- Trade Through History ----------
+
+  // Whether a CSS media query matches now, e.g. to start the order book folded away on a phone.
+  matchesMedia(query) {
+    return window.matchMedia(query).matches;
+  },
+
+  // The time-left bar: shrinks smoothly from "now" to empty over the time that is left. Called again
+  // whenever the server tells us the time (every candle), so it never drifts from the real clock.
+  // The bar is scaled with transform (no layout work). Under reduced motion it just jumps to the
+  // right length on each call.
+  runTimeBar(bar, leftMs, totalMs) {
+    if (!bar) return;
+    const from = Math.max(0, Math.min(1, totalMs > 0 ? leftMs / totalMs : 0));
+    bar.getAnimations().forEach((animation) => animation.cancel());
+    const start = { transform: `scaleX(${from})` };
+    if (leftMs <= 0 || window.tradeground.prefersReducedMotion()) {
+      bar.animate([start, start], { duration: 1, fill: "forwards" });
+      return;
+    }
+    bar.animate([start, { transform: "scaleX(0)" }], { duration: leftMs, easing: "linear", fill: "forwards" });
+  },
+
+  // A list whose items change order (live standings): each item glides from where it was to where it
+  // is now, so you can follow a trader overtaking another. Items need a data-key. This is the "FLIP"
+  // technique: remember the First positions, the browser lays out the Last ones, Invert the
+  // difference with a transform, then Play it back to zero.
+  flipList(list) {
+    if (!list) return;
+    const before = window.tradeground._flipPositions.get(list) ?? new Map();
+    const after = new Map();
+    const reduced = window.tradeground.prefersReducedMotion();
+    for (const item of list.children) {
+      const key = item.dataset.key;
+      if (!key) continue;
+      // Offsets inside the list (which is position: relative), so scrolling the page doesn't count as moving.
+      const box = { left: item.offsetLeft, top: item.offsetTop };
+      after.set(key, box);
+      const was = before.get(key);
+      if (!was || reduced) continue;
+      const dx = was.left - box.left;
+      const dy = was.top - box.top;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
+      item.animate(
+        [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }],
+        { duration: 420, easing: "cubic-bezier(0.65, 0, 0.35, 1)" },
+      );
+    }
+    window.tradeground._flipPositions.set(list, after);
+  },
+
+  // Positions remembered between flipList calls; a WeakMap forgets a list once it leaves the page.
+  _flipPositions: new WeakMap(),
 };

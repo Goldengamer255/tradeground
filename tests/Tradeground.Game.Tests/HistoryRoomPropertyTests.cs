@@ -34,6 +34,20 @@ public sealed class HistoryRoomPropertyTests
     }
 
     [Property(MaxTest = 150)]
+    public void Players_have_an_average_price_exactly_when_they_hold_units_and_marks_are_never_in_the_future(int[] ops, ulong seed)
+    {
+        Play(ops, seed, bots: false, room =>
+        {
+            foreach (var player in Players)
+            {
+                var account = room.Account(player);
+                (account.AverageCost is not null).ShouldBe(account.Units > 0);
+                account.Fills.ShouldAllBe(f => f.CandleIndex < room.Revealed.Count && f.Quantity > 0);
+            }
+        });
+    }
+
+    [Property(MaxTest = 150)]
     public void The_book_is_never_crossed(int[] ops, ulong seed, bool bots)
     {
         Play(ops, seed, bots, room =>

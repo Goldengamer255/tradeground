@@ -26,6 +26,13 @@ public sealed record Activity(long Sequence, string Text);
 
 public sealed record StopResult(StopOrder? Stop, string? RejectReason);
 
+/// <summary>
+/// One of a player's orders trading: which side, how many, at what average price, and on which candle
+/// (an index into <see cref="HistoryRoom.Revealed"/>). The chart marks these with B and S, so players
+/// can see where they bought and sold. <see cref="ByStop"/> is true when a stop-loss sold for them.
+/// </summary>
+public sealed record Fill(long Sequence, int CandleIndex, Side Side, long Quantity, long AveragePrice, bool ByStop);
+
 /// <summary>One player's money, as they see it. Value and profit use the latest close.</summary>
 public sealed record HistoryAccount(
     HistorySeat Seat,
@@ -37,7 +44,9 @@ public sealed record HistoryAccount(
     long MaxBuy,
     IReadOnlyList<Order> Orders,
     IReadOnlyList<StopOrder> Stops,
-    IReadOnlyList<Activity> Activity);
+    IReadOnlyList<Activity> Activity,
+    IReadOnlyList<Fill> Fills,
+    long? AverageCost);
 
 public sealed record HistoryStanding(HistorySeat Seat, long Cash, long Units, long Value);
 
@@ -88,6 +97,9 @@ public sealed class HistoryRoom
 
     private const int ActivityKept = 20;
 
+    /// <summary>Plenty for one game's chart marks, and it stops one player growing the room's memory without limit.</summary>
+    private const int FillsKept = 400;
+
     private readonly HistoryScenario _scenario;
     private readonly IReadOnlyList<Candle> _candles;
     private readonly OrderBook _book;
@@ -98,8 +110,11 @@ public sealed class HistoryRoom
     private readonly List<StopOrder> _stops = [];
     private readonly Dictionary<string, List<Activity>> _activity = [];
     private readonly List<Trade> _tape = [];
+    private readonly Dictionary<string, List<Fill>> _fills = [];
+    private readonly Dictionary<string, CostBasis> _costs = [];
     private long _nextStopId = 1;
     private long _nextActivity = 1;
+    private long _nextFill = 1;
 
     public HistoryRoom(HistoryScenario scenario, long startingCash)
     {
@@ -351,7 +366,9 @@ public sealed class HistoryRoom
             Phase == HistoryPhase.Running ? AffordableBuy(traderId) : 0,
             orders,
             _stops.Where(s => s.TraderId == traderId).ToList(),
-            _activity.TryGetValue(traderId, out var log) ? log.ToList() : []);
+            _activity.TryGetValue(traderId, out var log) ? log.ToList() : [],
+            _fills.TryGetValue(traderId, out var fills) ? fills.ToList() : [],
+            _costs.GetValueOrDefault(traderId).AveragePrice);
     }
 
     /// <summary>
@@ -424,7 +441,7 @@ public sealed class HistoryRoom
         {
             // Removed first, which releases its units so the market sell below passes the risk check.
             _stops.Remove(stop);
-            var result = Execute(OrderRequest.Market(stop.TraderId, Side.Sell, stop.Quantity));
+            var result = Execute(OrderRequest.Market(stop.TraderId, Side.Sell, stop.Quantity), byStop: true);
             var sold = result.FilledQuantity;
             var text = sold == 0
                 ? $"Stop-loss at {PriceIndex.Format(stop.StopPrice)} triggered, but there were no buyers, so nothing was sold."
@@ -577,14 +594,20 @@ public sealed class HistoryRoom
         _stops.Where(s => s.TraderId == traderId).Sum(s => s.Quantity);
 
     /// <summary>Sends an order to the book and books every trade in the ledger. No risk checks: callers do those.</summary>
-    private OrderResult Execute(OrderRequest request)
+    private OrderResult Execute(OrderRequest request, bool byStop = false)
     {
         var result = _book.Submit(request);
+
+        // Each person's share of this order's trades, per side, so one order that sweeps three prices
+        // becomes one chart mark at its average price rather than three.
+        var filled = new Dictionary<(string TraderId, Side Side), (long Quantity, long Notional)>();
         foreach (var trade in result.Trades)
         {
             _ledger.Apply(trade);
             _tape.Add(trade);
             ReduceOpenOrder(trade.MakerOrderId, trade.Quantity);
+            TrackCost(trade.BuyerId, Side.Buy, trade, filled);
+            TrackCost(trade.SellerId, Side.Sell, trade, filled);
 
             // The aggressor sees their fill in the reply; a person whose RESTING order filled gets told here.
             var makerId = trade.AggressorSide == Side.Buy ? trade.SellerId : trade.BuyerId;
@@ -605,7 +628,49 @@ public sealed class HistoryRoom
             _openOrders[result.OrderId] = new OpenOrder(request.TraderId, request.Side, request.LimitPrice!.Value, result.RestingQuantity);
         }
 
+        foreach (var ((traderId, side), (quantity, notional)) in filled)
+        {
+            RecordFill(traderId, new Fill(
+                _nextFill++,
+                WarmupCandles + Played - 1,
+                side,
+                quantity,
+                notional / quantity,
+                byStop && traderId == request.TraderId));
+        }
+
         return result;
+    }
+
+    /// <summary>Keeps a person's average cost up to date and adds the trade to their share of this order.</summary>
+    private void TrackCost(string traderId, Side side, Trade trade, Dictionary<(string, Side), (long Quantity, long Notional)> filled)
+    {
+        // Only people get chart marks and an average price; the house and the computer traders don't need them.
+        if (!IsPerson(traderId))
+        {
+            return;
+        }
+
+        var cost = _costs.GetValueOrDefault(traderId);
+        _costs[traderId] = side == Side.Buy ? cost.Buy(trade.Quantity, trade.Price) : cost.Sell(trade.Quantity);
+
+        var (quantity, notional) = filled.GetValueOrDefault((traderId, side));
+        filled[(traderId, side)] = (quantity + trade.Quantity, checked(notional + (trade.Quantity * trade.Price)));
+    }
+
+    private void RecordFill(string traderId, Fill fill)
+    {
+        if (!_fills.TryGetValue(traderId, out var fills))
+        {
+            fills = [];
+            _fills[traderId] = fills;
+        }
+
+        fills.Add(fill);
+        if (fills.Count > FillsKept)
+        {
+            fills.RemoveAt(0);
+        }
     }
 
     private void ReduceOpenOrder(long orderId, long filled)

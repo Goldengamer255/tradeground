@@ -198,6 +198,24 @@ public sealed class HistoryApiTests(HistoryAppFactory factory) : IClassFixture<H
     }
 
     [Fact]
+    public async Task A_players_own_view_carries_their_fills_and_average_price_for_the_chart()
+    {
+        using var client = factory.CreateClient();
+        var seat = await CreateAsync(client, HistoryMode.Solo);
+        var room = await GetRoomAsync(client, seat.Code);
+        var bought = await SendAsync<PlaceOrderResponse>(client, HttpMethod.Post, $"/api/history/rooms/{seat.Code}/orders",
+            new PlaceOrderRequest(Side.Buy, OrderType.Market, 10, null), seat.PlayerKey);
+
+        var me = await SendAsync<HistoryMeView>(client, HttpMethod.Get, $"/api/history/rooms/{seat.Code}/me", playerKey: seat.PlayerKey);
+
+        var fill = me.Fills.ShouldHaveSingleItem();
+        (fill.Side, fill.Quantity, fill.ByStop).ShouldBe((Side.Buy, 10L, false));
+        fill.Price.ShouldBe(bought.Fills.Sum(f => f.Price * f.Quantity) / 10);
+        fill.Candle.ShouldBe(room.Candles.Count - 1, "a trade before the first candle is marked on the last warm-up candle, which the player can already see");
+        me.AverageCost.ShouldBe(fill.Price);
+    }
+
+    [Fact]
     public async Task A_player_can_add_and_cancel_a_stop_loss_and_a_resting_order()
     {
         using var client = factory.CreateClient();
