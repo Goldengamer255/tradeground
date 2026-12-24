@@ -1,0 +1,139 @@
+@page "/leaderboard"
+@implements IDisposable
+@inject AccountSession Account
+@inject AccountApi Api
+
+<PageTitle>Leaderboards · Tradeground</PageTitle>
+
+@if (!loaded)
+{
+    <main class="page"><p class="waiting">Loading the leaderboards…</p></main>
+}
+else if (!Account.Enabled)
+{
+    <Notice Title="Leaderboards are switched off here" Body="This server has no database, so no scores are saved. Every game works without an account.">
+        <a class="btn btn-primary" href="">Back to the games</a>
+    </Notice>
+}
+else
+{
+    <main class="page leaderboards">
+        <header class="leaderboard-head">
+            <h1>Leaderboards</h1>
+            <p class="account-lede">
+                Players with an account. Only display names are shown, never emails.
+                @if (!Account.SignedIn)
+                {
+                    <span><a href="account?create=true">Create an account</a> to join them.</span>
+                }
+            </p>
+        </header>
+
+        @if (error is not null)
+        {
+            <p class="account-error" role="alert">@error</p>
+        }
+
+        <div class="leaderboard-grid">
+            <section class="panel" aria-labelledby="uod-board">
+                <div class="panel-head">
+                    <h2 id="uod-board">Up or Down: most accurate</h2>
+                    <small>at least @(upOrDown?.MinimumCalls ?? 20) calls</small>
+                </div>
+                <p class="field-hint">Anyone can be lucky a few times in a row. Being right more than half the time over many calls is the real test.</p>
+                @if (upOrDown is null)
+                {
+                    <p class="waiting">Loading…</p>
+                }
+                else if (upOrDown.Entries.Count == 0)
+                {
+                    <p class="empty">Nobody has made @upOrDown.MinimumCalls calls yet. <a href="chart">Be the first</a>.</p>
+                }
+                else
+                {
+                    <table class="board">
+                        <caption class="visually-hidden">Up or Down players ranked by the share of calls they got right</caption>
+                        <thead><tr><th scope="col">#</th><th scope="col">Player</th><th scope="col">Right</th><th scope="col">Accuracy</th></tr></thead>
+                        <tbody>
+                            @foreach (var row in upOrDown.Entries)
+                            {
+                                <tr class="@(IsMe(row.DisplayName) ? "me" : null)">
+                                    <td>@row.Rank</td>
+                                    <th scope="row">@row.DisplayName</th>
+                                    <td>@row.Right of @row.Decided</td>
+                                    <td>@Format.PercentSize(row.AccuracyPercent)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </section>
+
+            <section class="panel" aria-labelledby="tth-board">
+                <div class="panel-head">
+                    <h2 id="tth-board">Trade Through History: best return</h2>
+                    <small>best single game</small>
+                </div>
+                <p class="field-hint">Each player's best return on their starting cash, in any scenario.</p>
+                @if (history is null)
+                {
+                    <p class="waiting">Loading…</p>
+                }
+                else if (history.Entries.Count == 0)
+                {
+                    <p class="empty">No games saved yet.</p>
+                }
+                else
+                {
+                    <table class="board">
+                        <caption class="visually-hidden">Trade Through History players ranked by their best return</caption>
+                        <thead><tr><th scope="col">#</th><th scope="col">Player</th><th scope="col">Games</th><th scope="col">Best</th></tr></thead>
+                        <tbody>
+                            @foreach (var row in history.Entries)
+                            {
+                                <tr class="@(IsMe(row.DisplayName) ? "me" : null)">
+                                    <td>@row.Rank</td>
+                                    <th scope="row">@row.DisplayName</th>
+                                    <td>@row.Games</td>
+                                    <td class="@(row.BestReturnPercent >= 0 ? "up" : "down")">@Format.Percent(row.BestReturnPercent)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </section>
+        </div>
+    </main>
+}
+
+@code {
+    private bool loaded;
+    private UpOrDownLeaderboard? upOrDown;
+    private HistoryLeaderboard? history;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Account.Changed += Redraw;
+        await Account.EnsureLoaded();
+        loaded = true;
+        if (!Account.Enabled)
+        {
+            return;
+        }
+
+        // Both boards at once: neither waits for the other.
+        var upOrDownTask = Api.GetUpOrDownLeaderboard();
+        var historyTask = Api.GetHistoryLeaderboard();
+        var (u, h) = (await upOrDownTask, await historyTask);
+        upOrDown = u.Data;
+        history = h.Data;
+        error = !u.Ok ? u.Error : !h.Ok ? h.Error : null;
+    }
+
+    private bool IsMe(string displayName) => Account.User?.DisplayName == displayName;
+
+    private void Redraw() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Account.Changed -= Redraw;
+}

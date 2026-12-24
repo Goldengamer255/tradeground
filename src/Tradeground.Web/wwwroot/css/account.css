@@ -1,0 +1,396 @@
+/* Optional accounts: sign-in and sign-up, the profile page, leaderboards and the account menu.
+   Builds on app.css: its colour and type variables, .btn, .panel, .field, .segmented and .notice.
+   Kept in its own file so the account screens can change without touching the games' styles. */
+
+/* ---------- Account menu (top bar) ---------- */
+
+.account-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0.3rem 0.9rem;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: var(--step--1);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: border-color 120ms ease, transform 80ms ease;
+}
+
+.account-link:hover {
+  border-color: var(--cobalt);
+}
+
+.account-link:active {
+  transform: translateY(1px);
+}
+
+.account-link.signed-in {
+  padding-left: 0.3rem;
+}
+
+.account-avatar,
+.profile-avatar {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--sun);
+  color: #18203a;
+  font-family: var(--display);
+  font-weight: 800;
+}
+
+.account-avatar {
+  width: 1.8rem;
+  height: 1.8rem;
+}
+
+.account-name {
+  max-width: 10rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- Sign in / create account ---------- */
+
+.account-page {
+  display: grid;
+  justify-items: center;
+}
+
+.account-card {
+  display: grid;
+  gap: 1.1rem;
+  width: min(30rem, 100%);
+  padding: 1.75rem;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  box-shadow: 0 6px 0 var(--line);
+  animation: account-rise 240ms ease-out;
+}
+
+.account-card h1,
+.leaderboard-head h1,
+.profile-head h1 {
+  font-size: var(--step-3);
+  font-weight: 800;
+}
+
+.account-lede {
+  margin: 0;
+  color: var(--muted);
+}
+
+.account-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.account-form .field input,
+.danger-form .field input {
+  font: 600 var(--step-0) var(--ui);
+  color: var(--ink);
+}
+
+.account-form .field input:focus-visible,
+.danger-form .field input:focus-visible {
+  border-color: var(--focus);
+}
+
+.field input[aria-invalid="true"] {
+  border-color: var(--bad);
+}
+
+.field-hint {
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+.field-error {
+  margin: 0;
+  color: var(--bad);
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+
+.account-error {
+  margin: 0;
+  padding: 0.7rem 0.9rem;
+  border-radius: var(--radius);
+  background: var(--tangerine-soft);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.account-submit {
+  width: 100%;
+  margin-top: 0.25rem;
+}
+
+.account-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+/* ---------- Profile ---------- */
+
+.profile {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.profile-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+
+.profile-head p {
+  margin: 0.35rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.profile-avatar {
+  width: 3.5rem;
+  height: 3.5rem;
+  font-size: var(--step-2);
+  box-shadow: 0 4px 0 #c9a21e;
+}
+
+.profile-actions {
+  display: flex;
+  gap: 0.6rem;
+  margin-left: auto;
+}
+
+.profile-grid,
+.leaderboard-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.profile-panel {
+  animation: account-rise 240ms ease-out;
+}
+
+.profile-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.profile-stats div {
+  display: flex;
+  flex-direction: column-reverse;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+
+.profile-stats dt {
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+.profile-stats dd {
+  margin: 0;
+  font: 800 var(--step-2) var(--display);
+}
+
+.profile-subhead {
+  font-size: var(--step-0);
+  font-weight: 800;
+}
+
+.saved-list {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.saved-row {
+  display: grid;
+  grid-template-columns: 4.75rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.15rem 0.75rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: var(--step--1);
+}
+
+.saved-row time {
+  grid-column: 2;
+}
+
+.saved-badge {
+  grid-row: span 2;
+  padding: 0.2rem 0.4rem;
+  border-radius: 8px;
+  text-align: center;
+  font-weight: 700;
+}
+
+.saved-badge.win {
+  background: var(--mint);
+  color: var(--mint-ink);
+}
+
+.saved-badge.loss {
+  background: var(--tangerine-soft);
+  color: var(--ink);
+}
+
+.saved-badge.flat {
+  background: var(--line-soft);
+  color: var(--muted);
+}
+
+.danger-zone {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  padding: 1.25rem;
+  border: 2px dashed var(--line);
+  border-radius: var(--radius-lg);
+}
+
+.danger-zone h2 {
+  font-size: var(--step-1);
+  font-weight: 800;
+}
+
+.danger-zone p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.danger-form {
+  display: grid;
+  gap: 0.9rem;
+  width: min(26rem, 100%);
+  animation: account-rise 180ms ease-out;
+}
+
+.danger-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.danger-confirm {
+  background: var(--bad);
+  color: #fff;
+  box-shadow: 0 5px 0 #8f2410;
+}
+
+.danger-confirm:active:not(:disabled) {
+  box-shadow: 0 2px 0 #8f2410;
+}
+
+/* ---------- Leaderboards ---------- */
+
+.leaderboards {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.leaderboard-head {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.board {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--step--1);
+}
+
+.board th,
+.board td {
+  padding: 0.55rem 0.5rem;
+  border-bottom: 1px solid var(--line-soft);
+  text-align: right;
+}
+
+.board thead th {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.board th:nth-child(2),
+.board td:nth-child(2) {
+  text-align: left;
+}
+
+.board tbody th {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.board tbody td:first-child {
+  font-family: var(--display);
+  font-weight: 800;
+}
+
+/* Gold, silver and bronze for the top three. */
+.board tbody tr:nth-child(1) td:first-child { color: #c9a21e; }
+.board tbody tr:nth-child(2) td:first-child { color: #8b93ad; }
+.board tbody tr:nth-child(3) td:first-child { color: #b8733a; }
+
+.board tr.me th,
+.board tr.me td {
+  background: var(--sun-soft);
+}
+
+@keyframes account-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* ---------- Phones ---------- */
+
+@media (max-width: 720px) {
+  .profile-grid,
+  .leaderboard-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .profile-actions {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .account-card {
+    padding: 1.25rem;
+  }
+
+  .profile-stats dd {
+    font-size: var(--step-1);
+  }
+
+  .account-name {
+    max-width: 6rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .account-card,
+  .profile-panel,
+  .danger-form {
+    animation: none;
+  }
+}

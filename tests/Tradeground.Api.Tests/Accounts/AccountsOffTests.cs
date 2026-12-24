@@ -24,6 +24,20 @@ public sealed class AccountsOffTests(WebApplicationFactory<Program> factory) : I
     }
 
     [Theory]
+    [InlineData("/account")]
+    [InlineData("/me")]
+    [InlineData("/leaderboard")]
+    public async Task The_account_pages_load_the_app_so_they_can_explain_themselves(string path)
+    {
+        using var client = factory.CreateClient();
+
+        var html = await client.GetStringAsync(new Uri(path, UriKind.Relative));
+
+        html.ShouldContain("_framework/blazor.webassembly.js");
+        html.ShouldContain("css/account.css");
+    }
+
+    [Theory]
     [InlineData("GET", "/api/account/me")]
     [InlineData("GET", "/api/account/stats")]
     [InlineData("POST", "/api/account/login")]

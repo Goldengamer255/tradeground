@@ -1,0 +1,249 @@
+@page "/me"
+@implements IDisposable
+@inject AccountSession Account
+@inject AccountApi Api
+@inject NavigationManager Navigation
+@inject Toasts Toasts
+
+<PageTitle>Your stats · Tradeground</PageTitle>
+
+@if (!loaded)
+{
+    <main class="page"><p class="waiting">Loading your stats…</p></main>
+}
+else if (!Account.Enabled)
+{
+    <Notice Title="Accounts are switched off here" Body="This server has no database, so nothing is saved. Every game works without an account.">
+        <a class="btn btn-primary" href="">Back to the games</a>
+    </Notice>
+}
+else if (Account.User is not { } user)
+{
+    <Notice Title="Sign in to see your stats" Body="With an account, your Up or Down calls and Trade Through History games are saved here.">
+        <a class="btn btn-primary" href="account">Sign in</a>
+        <a class="btn btn-light" href="account?create=true">Create an account</a>
+    </Notice>
+}
+else
+{
+    <main class="page profile">
+        <header class="profile-head">
+            <span class="profile-avatar" aria-hidden="true">@user.DisplayName[..1].ToUpperInvariant()</span>
+            <div>
+                <h1>@user.DisplayName</h1>
+                <p class="muted">@user.Email · playing since @user.CreatedAt.UtcDateTime.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)</p>
+            </div>
+            <div class="profile-actions">
+                <a class="btn btn-light btn-sm" href="leaderboard">Leaderboards</a>
+                <button class="btn btn-light btn-sm" type="button" disabled="@busy" @onclick="SignOut">Sign out</button>
+            </div>
+        </header>
+
+        @if (error is not null)
+        {
+            <p class="account-error" role="alert">@error</p>
+        }
+        else if (stats is null)
+        {
+            <p class="waiting">Loading your stats…</p>
+        }
+        else
+        {
+            var calls = stats.UpOrDown;
+            var games = stats.TradeThroughHistory;
+            var decided = calls.Right + calls.Wrong;
+
+            <div class="profile-grid">
+                <section class="panel profile-panel" aria-labelledby="uod-title">
+                    <div class="panel-head">
+                        <h2 id="uod-title">Up or Down</h2>
+                        <a class="btn btn-light btn-sm" href="chart">Play</a>
+                    </div>
+                    <dl class="profile-stats">
+                        <div><dt>right</dt><dd>@calls.Right</dd></div>
+                        <div><dt>wrong</dt><dd>@calls.Wrong</dd></div>
+                        <div><dt>flat</dt><dd>@calls.Flat</dd></div>
+                        <div><dt>accuracy</dt><dd>@(decided == 0 ? "–" : Format.PercentSize(calls.Right * 100m / decided))</dd></div>
+                        <div><dt>best streak</dt><dd>@calls.BestStreak</dd></div>
+                        <div><dt>current streak</dt><dd>@calls.CurrentStreak</dd></div>
+                    </dl>
+
+                    @if (calls.Recent.Count == 0)
+                    {
+                        <p class="empty">No calls saved yet. Every call you make while signed in counts.</p>
+                    }
+                    else
+                    {
+                        <h3 class="profile-subhead">Recent calls</h3>
+                        <ol class="saved-list">
+                            @foreach (var call in calls.Recent)
+                            {
+                                var outcome = call.Correct switch { true => "win", false => "loss", _ => "flat" };
+                                <li class="saved-row">
+                                    <span class="saved-badge @outcome">@(call.Correct switch { true => "Right", false => "Wrong", _ => "Flat" })</span>
+                                    <span>Called <strong>@(call.Call == Direction.Up ? "up" : "down")</strong> on @call.Symbol, @call.Timeframe</span>
+                                    <time class="muted" datetime="@call.At.ToString("o", System.Globalization.CultureInfo.InvariantCulture)">@Format.When(call.At)</time>
+                                </li>
+                            }
+                        </ol>
+                    }
+                </section>
+
+                <section class="panel profile-panel" aria-labelledby="tth-title">
+                    <div class="panel-head">
+                        <h2 id="tth-title">Trade Through History</h2>
+                    </div>
+                    <dl class="profile-stats">
+                        <div><dt>games</dt><dd>@games.Games</dd></div>
+                        <div><dt>best return</dt><dd>@(games.BestReturnPercent is { } best ? Format.Percent(best) : "–")</dd></div>
+                        <div><dt>vs buy and hold</dt><dd>@(games.AverageVsBuyAndHoldPercent is { } edge ? Format.Percent(edge) : "–")</dd></div>
+                    </dl>
+                    <p class="field-hint">"vs buy and hold" is your average return minus what simply buying at the start and holding would have made.</p>
+
+                    @if (games.Recent.Count == 0)
+                    {
+                        <p class="empty">No games saved yet.</p>
+                    }
+                    else
+                    {
+                        <h3 class="profile-subhead">Recent games</h3>
+                        <ol class="saved-list">
+                            @foreach (var game in games.Recent)
+                            {
+                                <li class="saved-row">
+                                    <span class="saved-badge @(game.ReturnPercent > 0 ? "win" : game.ReturnPercent < 0 ? "loss" : "flat")">@Format.Percent(game.ReturnPercent)</span>
+                                    <span>@game.ScenarioTitle <span class="muted">· @game.Mode@(game.Players > 1 ? $" · {Ordinal(game.Rank)} of {game.Players}" : "")</span></span>
+                                    <time class="muted" datetime="@game.FinishedAt.ToString("o", System.Globalization.CultureInfo.InvariantCulture)">@Format.When(game.FinishedAt)</time>
+                                </li>
+                            }
+                        </ol>
+                    }
+                </section>
+            </div>
+        }
+
+        <section class="danger-zone" aria-labelledby="delete-title">
+            <h2 id="delete-title">Delete your account</h2>
+            <p>Deletes your account and every saved call and game, straight away. This can't be undone.</p>
+            @if (!confirming)
+            {
+                <button class="btn btn-light danger-start" type="button" @onclick="StartDelete">Delete my account…</button>
+            }
+            else
+            {
+                <form class="danger-form" @onsubmit="Delete" @onsubmit:preventDefault>
+                    <div class="field">
+                        <label for="delete-password">Type your password to confirm</label>
+                        <input id="delete-password" type="password" required autocomplete="current-password" maxlength="128"
+                               aria-invalid="@(deleteError is null ? "false" : "true")" aria-describedby="@(deleteError is null ? null : "delete-error")"
+                               @ref="deletePasswordBox" @bind="deletePassword" @bind:event="oninput" />
+                        <FieldError Id="delete-error" Message="@deleteError" />
+                    </div>
+                    <div class="danger-actions">
+                        <button class="btn danger-confirm" type="submit" disabled="@busy">@(busy ? "Deleting…" : "Delete forever")</button>
+                        <button class="btn btn-light" type="button" @onclick="CancelDelete">Cancel</button>
+                    </div>
+                </form>
+            }
+        </section>
+    </main>
+}
+
+@code {
+    private bool loaded;
+    private bool busy;
+    private AccountStats? stats;
+    private string? error;
+
+    private bool confirming;
+    private string deletePassword = "";
+    private string? deleteError;
+    private ElementReference deletePasswordBox;
+    private bool focusDeleteBox;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Account.Changed += Redraw;
+        await Account.EnsureLoaded();
+        loaded = true;
+        if (Account.SignedIn)
+        {
+            await LoadStats();
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Move keyboard focus into the confirmation as soon as it appears.
+        if (focusDeleteBox)
+        {
+            focusDeleteBox = false;
+            await deletePasswordBox.FocusAsync();
+        }
+    }
+
+    private async Task LoadStats()
+    {
+        var result = await Api.GetStats();
+        if (result.Status == System.Net.HttpStatusCode.Unauthorized)
+        {
+            Account.Forget(); // The cookie expired, or the account was deleted in another browser.
+            return;
+        }
+
+        stats = result.Data;
+        error = result.Ok ? null : result.Error;
+    }
+
+    private async Task SignOut()
+    {
+        busy = true;
+        await Account.SignOut();
+        busy = false;
+        Toasts.Show("Signed out. Your games are still saved.");
+        Navigation.NavigateTo("");
+    }
+
+    private void StartDelete()
+    {
+        confirming = true;
+        focusDeleteBox = true;
+    }
+
+    private void CancelDelete()
+    {
+        confirming = false;
+        deletePassword = "";
+        deleteError = null;
+    }
+
+    private async Task Delete()
+    {
+        busy = true;
+        var result = await Account.DeleteAccount(deletePassword);
+        busy = false;
+        deletePassword = "";
+        if (result.Ok)
+        {
+            Toasts.Show("Your account and everything saved with it are deleted.");
+            Navigation.NavigateTo("");
+            return;
+        }
+
+        deleteError = result.ErrorFor("Password") ?? result.Error;
+        focusDeleteBox = true;
+    }
+
+    /// <summary>1st, 2nd, 3rd, 4th ... 11th, 12th, 13th ... 21st.</summary>
+    private static string Ordinal(int n) => n + ((n % 100) is 11 or 12 or 13 ? "th" : (n % 10) switch
+    {
+        1 => "st",
+        2 => "nd",
+        3 => "rd",
+        _ => "th",
+    });
+
+    private void Redraw() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Account.Changed -= Redraw;
+}
