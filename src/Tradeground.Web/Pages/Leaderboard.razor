@@ -18,24 +18,28 @@ else if (!Account.Enabled)
 else
 {
     <main class="page leaderboards">
-        <header class="leaderboard-head">
-            <h1>Leaderboards</h1>
-            <p class="account-lede">
-                Players with an account. Only display names are shown, never emails.
-                @if (!Account.SignedIn)
-                {
-                    <span><a href="account?create=true">Create an account</a> to join them.</span>
-                }
-            </p>
+        <header class="page-head leaderboard-head">
+            <div>
+                <h1>Leaderboards</h1>
+                <p class="account-lede">Players with an account. Only display names are shown, never emails.</p>
+            </div>
+            @if (Account.SignedIn)
+            {
+                <a class="btn btn-light btn-sm" href="me">Your dashboard</a>
+            }
+            else
+            {
+                <a class="btn btn-primary btn-sm" href="account?create=true">Create an account to join</a>
+            }
         </header>
 
         @if (error is not null)
         {
-            <p class="account-error" role="alert">@error</p>
+            <p class="account-alert" role="alert">@error</p>
         }
 
         <div class="leaderboard-grid">
-            <section class="panel" aria-labelledby="uod-board">
+            <section class="panel board-panel" aria-labelledby="uod-board">
                 <div class="panel-head">
                     <h2 id="uod-board">Up or Down: most accurate</h2>
                     <small>at least @(upOrDown?.MinimumCalls ?? 20) calls</small>
@@ -43,7 +47,7 @@ else
                 <p class="field-hint">Anyone can be lucky a few times in a row. Being right more than half the time over many calls is the real test.</p>
                 @if (upOrDown is null)
                 {
-                    <p class="waiting">Loading…</p>
+                    <p class="waiting"><span class="loader" aria-hidden="true"><i></i><i></i><i></i></span> Loading…</p>
                 }
                 else if (upOrDown.Entries.Count == 0)
                 {
@@ -51,25 +55,25 @@ else
                 }
                 else
                 {
-                    <table class="board">
+                    <div class="table-wrap"><table class="table board">
                         <caption class="visually-hidden">Up or Down players ranked by the share of calls they got right</caption>
-                        <thead><tr><th scope="col">#</th><th scope="col">Player</th><th scope="col">Right</th><th scope="col">Accuracy</th></tr></thead>
+                        <thead><tr><th scope="col"><span class="visually-hidden">Rank</span></th><th scope="col">Player</th><th scope="col">Right</th><th scope="col">Accuracy</th></tr></thead>
                         <tbody>
                             @foreach (var row in upOrDown.Entries)
                             {
                                 <tr class="@(IsMe(row.DisplayName) ? "me" : null)">
-                                    <td>@row.Rank</td>
+                                    <td><span class="board-rank rank-@Math.Min(row.Rank, 4)">@row.Rank</span></td>
                                     <th scope="row">@row.DisplayName</th>
                                     <td>@row.Right of @row.Decided</td>
                                     <td>@Format.PercentSize(row.AccuracyPercent)</td>
                                 </tr>
                             }
                         </tbody>
-                    </table>
+                    </table></div>
                 }
             </section>
 
-            <section class="panel" aria-labelledby="tth-board">
+            <section class="panel board-panel" aria-labelledby="tth-board">
                 <div class="panel-head">
                     <h2 id="tth-board">Trade Through History: best return</h2>
                     <small>best single game</small>
@@ -77,7 +81,7 @@ else
                 <p class="field-hint">Each player's best return on their starting cash, in any scenario.</p>
                 @if (history is null)
                 {
-                    <p class="waiting">Loading…</p>
+                    <p class="waiting"><span class="loader" aria-hidden="true"><i></i><i></i><i></i></span> Loading…</p>
                 }
                 else if (history.Entries.Count == 0)
                 {
@@ -85,21 +89,21 @@ else
                 }
                 else
                 {
-                    <table class="board">
+                    <div class="table-wrap"><table class="table board">
                         <caption class="visually-hidden">Trade Through History players ranked by their best return</caption>
-                        <thead><tr><th scope="col">#</th><th scope="col">Player</th><th scope="col">Games</th><th scope="col">Best</th></tr></thead>
+                        <thead><tr><th scope="col"><span class="visually-hidden">Rank</span></th><th scope="col">Player</th><th scope="col">Games</th><th scope="col">Best</th></tr></thead>
                         <tbody>
                             @foreach (var row in history.Entries)
                             {
                                 <tr class="@(IsMe(row.DisplayName) ? "me" : null)">
-                                    <td>@row.Rank</td>
+                                    <td><span class="board-rank rank-@Math.Min(row.Rank, 4)">@row.Rank</span></td>
                                     <th scope="row">@row.DisplayName</th>
                                     <td>@row.Games</td>
                                     <td class="@(row.BestReturnPercent >= 0 ? "up" : "down")">@Format.Percent(row.BestReturnPercent)</td>
                                 </tr>
                             }
                         </tbody>
-                    </table>
+                    </table></div>
                 }
             </section>
         </div>

@@ -1,0 +1,404 @@
+@page "/me"
+@implements IDisposable
+@inject AccountSession Account
+@inject AccountApi Api
+@inject NavigationManager Navigation
+@inject Toasts Toasts
+@inject IJSRuntime JS
+
+<PageTitle>Your dashboard · Tradeground</PageTitle>
+
+@if (!loaded)
+{
+    <main class="page"><p class="waiting"><span class="loader" aria-hidden="true"><i></i><i></i><i></i></span> Loading your dashboard…</p></main>
+}
+else if (!Account.Enabled)
+{
+    <Notice Title="Accounts are switched off here" Body="This server has no database, so nothing is saved. Every game works without an account.">
+        <a class="btn btn-primary" href="">Back to the games</a>
+    </Notice>
+}
+else if (Account.User is not { } user)
+{
+    <Notice Title="Sign in to see your dashboard" Body="With an account, your Up or Down calls and Trade Through History games are saved here: streaks, accuracy and every past game.">
+        <a class="btn btn-primary" href="account">Sign in</a>
+        <a class="btn btn-light" href="account?create=true">Create an account</a>
+    </Notice>
+}
+else
+{
+    <main class="page dash" @ref="root">
+        <header class="dash-head">
+            <span class="dash-avatar" aria-hidden="true">@user.DisplayName[..1].ToUpperInvariant()</span>
+            <div class="dash-who">
+                <h1>@user.DisplayName</h1>
+                <p class="muted">Playing since @user.CreatedAt.UtcDateTime.ToString("d MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture). Signed in as @user.Email.</p>
+            </div>
+            <div class="dash-actions">
+                <a class="btn btn-light btn-sm" href="leaderboard">Leaderboards</a>
+                <button class="btn btn-light btn-sm" type="button" disabled="@busy" @onclick="SignOut">Sign out</button>
+            </div>
+        </header>
+
+        @if (error is not null)
+        {
+            <p class="account-alert" role="alert">@error</p>
+        }
+        else if (dashboard is null)
+        {
+            <p class="waiting"><span class="loader" aria-hidden="true"><i></i><i></i><i></i></span> Adding up your games…</p>
+        }
+        else if (dashboard.UpOrDown.Calls == 0 && dashboard.TradeThroughHistory.Games == 0)
+        {
+            @* A brand-new account: nothing to chart yet, so the whole page is an invitation to play. *@
+            <section class="dash-welcome" aria-labelledby="welcome-title">
+                <div class="dash-welcome-text">
+                    <h2 id="welcome-title">Your dashboard fills up as you play</h2>
+                    <p>
+                        Every Up or Down call and every Trade Through History game you finish while signed in lands
+                        here: your streaks, how often you're right on each timeframe, a calendar of the days you
+                        played and every past game against simply buying and holding.
+                    </p>
+                    <div class="cta">
+                        <a class="btn btn-primary btn-lg" href="chart">Make your first call</a>
+                        <a class="btn btn-light btn-lg" href="history">Trade Through History</a>
+                    </div>
+                </div>
+                @* An empty calendar, so the promise has a shape. *@
+                <div class="dash-welcome-art" aria-hidden="true">
+                    <ActivityCalendar From="dashboard.UpOrDown.ActivityFrom" To="dashboard.UpOrDown.ActivityTo" Days="dashboard.UpOrDown.Activity" />
+                </div>
+            </section>
+        }
+        else
+        {
+            var calls = dashboard.UpOrDown;
+            var games = dashboard.TradeThroughHistory;
+            var standing = dashboard.Standing;
+
+            @* ---------- The headline: streak screen and stat tiles ---------- *@
+            <section class="dash-hero" aria-label="Your numbers">
+                <div class="streak dash-streak @(calls.CurrentStreak >= 3 ? "hot" : null)">
+                    <div class="streak-top">
+                        <span class="flame" aria-hidden="true">
+                            <svg width="28" height="28" viewBox="0 0 24 24"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-8.5z" /></svg>
+                        </span>
+                        <div>
+                            <span class="streak-count" data-count-up>@calls.CurrentStreak</span>
+                            <small>@(calls.CurrentStreak == 1 ? "right call" : "right calls") in a row</small>
+                        </div>
+                    </div>
+                    <dl class="dash-streak-facts">
+                        <div><dt>Best streak</dt><dd>@calls.BestStreak</dd></div>
+                        <div><dt>Days in a row</dt><dd>@calls.CurrentDayStreak</dd></div>
+                        <div><dt>Most days in a row</dt><dd>@calls.BestDayStreak</dd></div>
+                    </dl>
+                    @if (calls.Recent.Count > 0)
+                    {
+                        var last = calls.Recent.Take(10).ToList();
+                        <div class="pips" role="img" aria-label="@PipsLabel(last)">
+                            @foreach (var call in last)
+                            {
+                                <span class="pip @(call.Correct switch { true => "win", false => "loss", _ => "flat" })"></span>
+                            }
+                            @for (var i = last.Count; i < 10; i++)
+                            {
+                                <span class="pip"></span>
+                            }
+                        </div>
+                        <small class="dash-pips-note">Your last @last.Count calls, newest first</small>
+                    }
+                </div>
+
+                <dl class="stat-tiles dash-tiles">
+                    <div><dt>Up or Down calls</dt><dd><span data-count-up>@calls.Calls.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)</span></dd></div>
+                    <div><dt>Right, of decided calls</dt><dd><span data-count-up>@(calls.AccuracyPercent is { } a ? Whole(a) : "–")</span></dd></div>
+                    <div><dt>Right / wrong / flat</dt><dd class="dash-rwf">@calls.Right<span>/</span>@calls.Wrong<span>/</span>@calls.Flat</dd></div>
+                    <div><dt>History games</dt><dd><span data-count-up>@games.Games</span></dd></div>
+                    <div><dt>Best return</dt><dd class="@ReturnClass(games.BestReturnPercent)"><span data-count-up>@(games.BestReturnPercent is { } best ? Format.Percent(best) : "–")</span></dd></div>
+                    <div><dt>Beat buy and hold</dt><dd>@(games.Games == 0 ? "–" : $"{games.BeatBuyAndHold} of {games.Games}")</dd></div>
+                </dl>
+            </section>
+
+            @* ---------- Up or Down ---------- *@
+            <section class="dash-section" aria-labelledby="uod-title">
+                <div class="section-head">
+                    <div class="dash-section-title">
+                        <h2 id="uod-title">Up or Down</h2>
+                        @if (standing.UpOrDownRank is { } upOrDownRank)
+                        {
+                            <a class="badge badge-sun" href="leaderboard">@HistoryFormat.Ordinal(upOrDownRank) of @standing.UpOrDownPlayers on the leaderboard</a>
+                        }
+                        else if (calls.Calls > 0)
+                        {
+                            <span class="badge badge-quiet">@Format.Plural(standing.UpOrDownCallsNeeded, "more decided call") to join the leaderboard</span>
+                        }
+                    </div>
+                    <a class="btn btn-primary btn-sm" href="chart">Play Up or Down</a>
+                </div>
+
+                @if (calls.Calls == 0)
+                {
+                    <div class="dash-empty">
+                        <p><strong>No calls yet.</strong> Look at a real chart, say whether the price went up or down next, and your streaks, accuracy and calendar start here.</p>
+                        <a class="btn btn-primary" href="chart">Make your first call</a>
+                    </div>
+                }
+                else
+                {
+                    <div class="dash-grid">
+                        <section class="panel" aria-labelledby="activity-title">
+                            <div class="panel-head">
+                                <h3 id="activity-title">Activity</h3>
+                                <small>last @CalendarWeeks weeks</small>
+                            </div>
+                            <div class="activity-body">
+                                <ActivityCalendar From="calls.ActivityFrom" To="calls.ActivityTo" Days="calls.Activity" />
+                                @{ var busiest = calls.Activity.MaxBy(d => d.Calls); }
+                                <dl class="activity-facts">
+                                    <div><dt>Days played</dt><dd>@calls.Activity.Count</dd></div>
+                                    <div><dt>Calls</dt><dd>@calls.Activity.Sum(d => d.Calls)</dd></div>
+                                    <div><dt>Busiest day</dt><dd>@(busiest is null ? "–" : busiest.Day.ToString("d MMM", System.Globalization.CultureInfo.InvariantCulture))</dd><dd class="activity-sub">@(busiest is null ? "" : Format.Plural(busiest.Calls, "call"))</dd></div>
+                                </dl>
+                            </div>
+                            <p class="dash-note">
+                                @(calls.CurrentDayStreak > 1 ? $"You've played {calls.CurrentDayStreak} days running. Play today to keep the run going." : "Play on a few days in a row to start a run.")
+                            </p>
+                        </section>
+
+                        <section class="panel" aria-labelledby="timeframe-title">
+                            <div class="panel-head">
+                                <h3 id="timeframe-title">Right by timeframe</h3>
+                                <small class="dash-coin-key"><svg width="10" height="12" aria-hidden="true"><line class="acc-coin" x1="5" x2="5" y1="0" y2="12" /></svg> 50%, a coin flip</small>
+                            </div>
+                            <AccuracyBars Groups="calls.ByTimeframe" Label="Share of decided calls right, by timeframe" Name="DashboardCharts.TimeframeLabel" />
+                            @if (calls.ByMarket.Count > 0)
+                            {
+                                <h4 class="dash-subhead">By market</h4>
+                                <AccuracyBars Groups="calls.ByMarket" Label="Share of decided calls right, by market" />
+                            }
+                        </section>
+
+                        <section class="panel dash-wide" aria-labelledby="rolling-title">
+                            <div class="panel-head">
+                                <h3 id="rolling-title">Right over time</h3>
+                                <small>each point is @calls.BlockSize decided calls</small>
+                            </div>
+                            @if (calls.Rolling.Count == 0)
+                            {
+                                var decided = calls.Right + calls.Wrong;
+                                <div class="dash-empty dash-empty-quiet">
+                                    <p>@Format.Plural(calls.BlockSize - decided % calls.BlockSize, "more decided call") and this line starts: one point for every @calls.BlockSize calls, so you can see whether you're getting better.</p>
+                                </div>
+                            }
+                            else
+                            {
+                                <RollingAccuracy Blocks="calls.Rolling" BlockSize="calls.BlockSize" />
+                            }
+                            <p class="dash-note">
+                                Over minutes and hours, prices move close to randomly, so guessing lands near 50% in the long run.
+                                A few lucky blocks above the line prove little; staying above it over hundreds of calls is the real test.
+                            </p>
+                        </section>
+
+                        <section class="panel dash-wide" aria-labelledby="recent-title">
+                            <div class="panel-head">
+                                <h3 id="recent-title">Recent calls</h3>
+                                <small>newest first</small>
+                            </div>
+                            <ol class="dash-calls">
+                                @foreach (var call in calls.Recent)
+                                {
+                                    <li>
+                                        <span class="badge @(call.Correct switch { true => "badge-mint", false => "badge-down", _ => "badge-quiet" })">@(call.Correct switch { true => "Right", false => "Wrong", _ => "Flat" })</span>
+                                        <span class="dash-call-what">Called <strong>@(call.Call == Direction.Up ? "up" : "down")</strong> on @call.Symbol, @DashboardCharts.TimeframeLabel(call.Timeframe)</span>
+                                        <time class="muted" datetime="@call.At.ToString("o", System.Globalization.CultureInfo.InvariantCulture)">@DashboardCharts.Short(call.At)</time>
+                                    </li>
+                                }
+                            </ol>
+                        </section>
+                    </div>
+                }
+            </section>
+
+            @* ---------- Trade Through History ---------- *@
+            <section class="dash-section" aria-labelledby="tth-title">
+                <div class="section-head">
+                    <div class="dash-section-title">
+                        <h2 id="tth-title">Trade Through History</h2>
+                        @if (standing.HistoryRank is { } historyRank)
+                        {
+                            <a class="badge badge-sun" href="leaderboard">@HistoryFormat.Ordinal(historyRank) of @standing.HistoryPlayers on the leaderboard</a>
+                        }
+                    </div>
+                    <a class="btn btn-primary btn-sm" href="history">Play Trade Through History</a>
+                </div>
+
+                @if (games.Games == 0)
+                {
+                    <div class="dash-empty">
+                        <p><strong>No games yet.</strong> Trade a mystery market from the past with pretend money, then see whether your trading beat simply buying at the start and holding.</p>
+                        <a class="btn btn-primary" href="history">Play your first game</a>
+                    </div>
+                }
+                else
+                {
+                    <dl class="stat-tiles dash-history-tiles">
+                        <div><dt>Games played</dt><dd>@games.Games</dd></div>
+                        <div><dt>Average return</dt><dd class="@ReturnClass(games.AverageReturnPercent)">@(games.AverageReturnPercent is { } avg ? Format.Percent(avg) : "–")</dd></div>
+                        <div><dt>Beat buy and hold</dt><dd>@games.BeatBuyAndHold of @games.Games</dd></div>
+                        <div><dt>Best finish with others</dt><dd>@(games.BestRank is { } bestRank ? HistoryFormat.Ordinal(bestRank) : "–")</dd></div>
+                    </dl>
+                    <section class="panel" aria-labelledby="games-title">
+                        <div class="panel-head">
+                            <h3 id="games-title">Previous games</h3>
+                            <small>@(games.Previous.Count < games.Games ? $"newest {games.Previous.Count} of {games.Games}" : "newest first")</small>
+                        </div>
+                        <GameReturns Games="games.Previous" />
+                    </section>
+                }
+            </section>
+        }
+
+        @* ---------- Danger zone ---------- *@
+        <section class="danger-zone" aria-labelledby="delete-title">
+            <div>
+                <h2 id="delete-title">Danger zone</h2>
+                <p>Deleting your account removes it and every saved call and game, straight away. This can't be undone.</p>
+            </div>
+            @if (!confirming)
+            {
+                <button class="btn btn-light danger-start" type="button" @onclick="StartDelete">Delete my account…</button>
+            }
+            else
+            {
+                <form class="danger-form" @onsubmit="Delete" @onsubmit:preventDefault>
+                    <div class="field">
+                        <label for="delete-password">Type your password to confirm</label>
+                        <input id="delete-password" type="password" required autocomplete="current-password" maxlength="128"
+                               aria-invalid="@(deleteError is null ? "false" : "true")" aria-describedby="@(deleteError is null ? null : "delete-error")"
+                               @ref="deletePasswordBox" @bind="deletePassword" @bind:event="oninput" />
+                        <FieldError Id="delete-error" Message="@deleteError" />
+                    </div>
+                    <div class="cta">
+                        <button class="btn danger-confirm" type="submit" disabled="@busy">@(busy ? "Deleting…" : "Delete forever")</button>
+                        <button class="btn btn-light" type="button" @onclick="CancelDelete">Cancel</button>
+                    </div>
+                </form>
+            }
+        </section>
+    </main>
+}
+
+@code {
+    /// <summary>The calendar's width in weeks, as the server sends it (12).</summary>
+    private int CalendarWeeks => dashboard is null ? 12 : (dashboard.UpOrDown.ActivityTo.DayNumber - dashboard.UpOrDown.ActivityFrom.DayNumber) / 7 + 1;
+
+    private bool loaded;
+    private bool busy;
+    private PlayerDashboard? dashboard;
+    private string? error;
+    private ElementReference root;
+    private bool playIntro;
+
+    private bool confirming;
+    private string deletePassword = "";
+    private string? deleteError;
+    private ElementReference deletePasswordBox;
+    private bool focusDeleteBox;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Account.Changed += Redraw;
+        await Account.EnsureLoaded();
+        loaded = true;
+        if (Account.SignedIn)
+        {
+            await LoadDashboard();
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // The one big moment on this page: once the numbers first arrive, they count up and the
+        // calendar deals in. Only once per visit, and the script does nothing under reduced motion.
+        if (playIntro)
+        {
+            playIntro = false;
+            await JS.InvokeVoidAsync("tradeground.dashboardIntro", root);
+        }
+
+        // Move keyboard focus into the confirmation as soon as it appears.
+        if (focusDeleteBox)
+        {
+            focusDeleteBox = false;
+            await deletePasswordBox.FocusAsync();
+        }
+    }
+
+    private async Task LoadDashboard()
+    {
+        var result = await Api.GetDashboard();
+        if (result.Status == System.Net.HttpStatusCode.Unauthorized)
+        {
+            Account.Forget(); // The cookie expired, or the account was deleted in another browser.
+            return;
+        }
+
+        dashboard = result.Data;
+        error = result.Ok ? null : result.Error;
+        playIntro = dashboard is not null;
+    }
+
+    private async Task SignOut()
+    {
+        busy = true;
+        await Account.SignOut();
+        busy = false;
+        Toasts.Show("Signed out. Your games are still saved.");
+        Navigation.NavigateTo("");
+    }
+
+    private void StartDelete()
+    {
+        confirming = true;
+        focusDeleteBox = true;
+    }
+
+    private void CancelDelete()
+    {
+        confirming = false;
+        deletePassword = "";
+        deleteError = null;
+    }
+
+    private async Task Delete()
+    {
+        busy = true;
+        var result = await Account.DeleteAccount(deletePassword);
+        busy = false;
+        deletePassword = "";
+        if (result.Ok)
+        {
+            Toasts.Show("Your account and everything saved with it are deleted.");
+            Navigation.NavigateTo("");
+            return;
+        }
+
+        deleteError = result.ErrorFor("Password") ?? result.Error;
+        focusDeleteBox = true;
+    }
+
+    /// <summary>62.5 -> "62.5%"; 60 -> "60%". One decimal is plenty for a headline number.</summary>
+    private static string Whole(decimal percent) =>
+        Math.Round(percent, 1).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "%";
+
+    private static string? ReturnClass(decimal? percent) => percent > 0 ? "up" : percent < 0 ? "down" : null;
+
+    private static string PipsLabel(IReadOnlyList<SavedCall> calls) =>
+        "Your last calls, newest first: " + string.Join(", ", calls.Select(c => c.Correct switch { true => "right", false => "wrong", _ => "flat" }));
+
+    private void Redraw() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Account.Changed -= Redraw;
+}

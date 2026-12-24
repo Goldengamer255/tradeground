@@ -137,4 +137,60 @@ window.tradeground = {
       setTimeout(done, 300); // In case the animation never runs (hidden tab, unsupported).
     });
   },
+
+  // ---------- Dashboard ----------
+
+  // The dashboard's one big moment, once, when the numbers arrive: the stat values count up from zero,
+  // the activity calendar deals in a week at a time and the accuracy bars grow from the left.
+  // Blazor has already written the final values; this only animates towards them, so with reduced
+  // motion (or no JavaScript) the page simply shows the numbers.
+  dashboardIntro(root) {
+    if (!root || window.tradeground.prefersReducedMotion()) return;
+    const easeOut = "cubic-bezier(0.23, 1, 0.32, 1)";
+
+    root.querySelectorAll("[data-count-up]").forEach((element) => window.tradeground.countUp(element, 900));
+
+    root.querySelectorAll(".calendar-chart .calendar-day").forEach((cell) => {
+      const week = Number(cell.dataset.week ?? 0);
+      cell.animate(
+        [{ opacity: 0, transform: "scale(0.4)" }, { opacity: 1, transform: "none" }],
+        { duration: 320, delay: 120 + week * 40, easing: easeOut, fill: "backwards" },
+      );
+    });
+
+    root.querySelectorAll(".acc-fill").forEach((bar, i) => {
+      bar.animate(
+        [{ transform: "scaleX(0)" }, { transform: "none" }],
+        { duration: 600, delay: 200 + i * 50, easing: easeOut, fill: "backwards" },
+      );
+    });
+  },
+
+  // Counts a number up from zero to the text already in the element ("1,234", "62.5%", "+12.40%"),
+  // keeping its sign, separators, decimals and suffix. Only the text node's value changes, never the
+  // node itself, so Blazor still owns it and its later updates land normally.
+  countUp(element, duration) {
+    const node = element.firstChild;
+    if (!node || node.nodeType !== Node.TEXT_NODE) return;
+    const finalText = node.nodeValue;
+    const match = /^([^0-9]*)([0-9][0-9,]*(?:\.([0-9]+))?)(.*)$/.exec(finalText);
+    if (!match) return;
+    const [, prefix, digits, decimals = "", suffix] = match;
+    const target = Number(digits.replaceAll(",", ""));
+    if (!Number.isFinite(target) || target === 0) return;
+    const format = new Intl.NumberFormat("en-US", {
+      minimumFractionDigits: decimals.length,
+      maximumFractionDigits: decimals.length,
+      useGrouping: digits.includes(","),
+    });
+
+    const start = performance.now();
+    const step = (now) => {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3); // ease-out: fast at first, settling on the value
+      node.nodeValue = t < 1 ? prefix + format.format(target * eased) + suffix : finalText;
+      if (t < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  },
 };

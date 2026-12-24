@@ -1,4 +1,4 @@
-@* The account link for the top bar: "Sign in", or the player's display name linking to their profile.
+@* The account link for the top bar: "Sign in", or the player's display name linking to their dashboard.
    Shows nothing at all when the server has no accounts, so guests never see a dead end. *@
 @implements IDisposable
 @inject AccountSession Account
@@ -7,7 +7,7 @@
 {
     if (Account.User is { } user)
     {
-        <a class="account-link signed-in" href="me" title="Your profile and stats">
+        <a class="account-link signed-in" href="me" title="Your dashboard">
             <span class="account-avatar" aria-hidden="true">@Initial(user.DisplayName)</span>
             <span class="account-name">@user.DisplayName</span>
         </a>

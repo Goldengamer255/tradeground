@@ -10,7 +10,7 @@ using static Tradeground.Api.Tests.Accounts.AccountsApp;
 
 namespace Tradeground.Api.Tests.Accounts;
 
-/// <summary>Saving games for signed-in players, their stats, and the leaderboards, against a real PostgreSQL.</summary>
+/// <summary>Saving games for signed-in players and the leaderboards, against a real PostgreSQL. The dashboard has its own tests.</summary>
 [Collection(PostgresCollection.Name)]
 public sealed class SavedGamesTests(PostgresFixture postgres)
 {
@@ -34,58 +34,10 @@ public sealed class SavedGamesTests(PostgresFixture postgres)
         call.Timeframe.ShouldBe("1h");
         call.Symbol.ShouldEndWith("USDT");
 
-        var stats = await player.GetFromJsonAsync<AccountStats>("/api/account/stats", Json);
-        var upOrDown = stats.ShouldNotBeNull().UpOrDown;
-        (upOrDown.Right + upOrDown.Wrong + upOrDown.Flat).ShouldBe(1);
+        var dashboard = await player.GetFromJsonAsync<PlayerDashboard>("/api/account/dashboard", Json);
+        var upOrDown = dashboard.ShouldNotBeNull().UpOrDown;
+        upOrDown.Calls.ShouldBe(1);
         upOrDown.Recent.ShouldHaveSingleItem().Call.ShouldBe(Direction.Up);
-    }
-
-    [DockerFact]
-    public async Task Stats_count_every_call_find_the_best_streak_and_sum_up_history_games()
-    {
-        await using var app = await postgres.StartAppAsync();
-        using var player = app.Browser();
-        (await RegisterAsync(player, "jo@example.com", "Joe")).Dispose();
-        var userId = await UserIdAsync(app, "jo@example.com");
-        var records = app.Services.GetRequiredService<IGameRecords>();
-
-        // Right, right, flat, right, wrong, right: best streak 3 (flat doesn't break it), current 1.
-        bool?[] calls = [true, true, null, true, false, true];
-        for (var i = 0; i < calls.Length; i++)
-        {
-            await records.RecordChartCallAsync(userId, ChartCall(calls[i], i));
-        }
-
-        // Up 10% (buy and hold was up 5%), then down 20% (buy and hold down 10%).
-        await records.RecordHistoryResultAsync(userId, HistoryGame("rally", 1_000_000, 1_100_000, 1_050_000, minute: 1));
-        await records.RecordHistoryResultAsync(userId, HistoryGame("crash", 1_000_000, 800_000, 900_000, minute: 2));
-
-        var stats = (await player.GetFromJsonAsync<AccountStats>("/api/account/stats", Json)).ShouldNotBeNull();
-
-        stats.UpOrDown.ShouldBe(stats.UpOrDown with { Right = 4, Wrong = 1, Flat = 1, CurrentStreak = 1, BestStreak = 3 });
-        stats.UpOrDown.Recent.Count.ShouldBe(6);
-        stats.UpOrDown.Recent[0].At.ShouldBeGreaterThan(stats.UpOrDown.Recent[^1].At, "newest first");
-        var history = stats.TradeThroughHistory;
-        history.Games.ShouldBe(2);
-        history.BestReturnPercent.ShouldBe(10.00m);
-        history.AverageVsBuyAndHoldPercent.ShouldBe(-2.50m, "(+5 and -10) / 2 percentage points against buying and holding");
-        history.Recent.Select(r => r.ScenarioId).ShouldBe(["crash", "rally"]);
-        history.Recent[0].ReturnPercent.ShouldBe(-20.00m);
-    }
-
-    [DockerFact]
-    public async Task A_new_player_has_empty_stats()
-    {
-        await using var app = await postgres.StartAppAsync();
-        using var player = app.Browser();
-        (await RegisterAsync(player, "kai@example.com", "Kai")).Dispose();
-
-        var stats = (await player.GetFromJsonAsync<AccountStats>("/api/account/stats", Json)).ShouldNotBeNull();
-
-        stats.UpOrDown.ShouldBe(stats.UpOrDown with { Right = 0, Wrong = 0, Flat = 0, CurrentStreak = 0, BestStreak = 0 });
-        stats.TradeThroughHistory.Games.ShouldBe(0);
-        stats.TradeThroughHistory.BestReturnPercent.ShouldBeNull();
-        stats.TradeThroughHistory.AverageVsBuyAndHoldPercent.ShouldBeNull();
     }
 
     [DockerFact]
