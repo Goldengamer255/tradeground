@@ -2,6 +2,10 @@
     Trade Through History's order book: sellers on top, buyers below, best prices nearest the middle.
     The same ladder as Market Maker's book (and the same styles), but prices are shown as credits with
     two decimals. Picking a level fills in a limit order at that price: a seller's price becomes a buy.
+
+    A level that someone traded against or added to flashes once, so a player sees their own order
+    land. When a new candle arrives the house moves every price at once; flashing the whole ladder then
+    would say nothing, so that case only fades the gap line.
 *@
 <div class="ladder history-ladder">
     <div class="ladder-head" aria-hidden="true"><span>Buyers want</span><span>Price</span><span>Sellers offer</span></div>
@@ -11,7 +15,7 @@
         @Level(level, isAsk: true)
     }
 
-    <div class="spread">@Middle</div>
+    <div class="spread"><span @key="Middle">@Middle</span></div>
 
     @foreach (var level in Bids)
     {
@@ -22,12 +26,45 @@
 @code {
     [Parameter, EditorRequired] public BookSnapshot Book { get; set; } = default!;
 
-    /// <summary>How many prices to show on each side. Fewer on phones keeps the page short.</summary>
+    /// <summary>How many prices to show on each side.</summary>
     [Parameter] public int Depth { get; set; } = 6;
 
     [Parameter] public bool Clickable { get; set; }
 
     [Parameter] public EventCallback<(Side Side, long Price)> OnPick { get; set; }
+
+    // Levels (side and price) that are new or changed size since the previous snapshot.
+    private HashSet<(bool IsAsk, long Price)> changed = [];
+    private Dictionary<(bool IsAsk, long Price), long>? previous;
+    private long seenSequence = long.MinValue;
+
+    protected override void OnParametersSet()
+    {
+        if (Book.LastSequence == seenSequence)
+        {
+            return;
+        }
+
+        seenSequence = Book.LastSequence;
+        var now = Asks.Select(l => ((true, l.Price), l.Quantity))
+            .Concat(Bids.Select(l => ((false, l.Price), l.Quantity)))
+            .ToDictionary(x => x.Item1, x => x.Quantity);
+
+        if (previous is null)
+        {
+            changed = [];
+        }
+        else
+        {
+            var different = now.Where(kv => !previous.TryGetValue(kv.Key, out var q) || q != kv.Value).Select(kv => kv.Key).ToHashSet();
+
+            // Most prices brand new means the house re-quoted around a new candle: not worth a flash.
+            var brandNew = now.Keys.Count(k => !previous.ContainsKey(k));
+            changed = brandNew * 2 > now.Count ? [] : different;
+        }
+
+        previous = now;
+    }
 
     private IEnumerable<DepthLevel> Asks => Book.Asks.Take(Depth);
     private IEnumerable<DepthLevel> Bids => Book.Bids.Take(Depth);
@@ -45,19 +82,24 @@
     {
         var width = Math.Round(level.Quantity * 100m / Biggest);
         var price = HistoryFormat.Money(level.Price);
+        var side = isAsk ? "ask" : "bid";
+        var css = changed.Contains((isAsk, level.Price)) ? $"level {side} changed" : $"level {side}";
+
+        // A new key whenever the size changes, so a changed level is a fresh element and its flash replays.
+        var key = $"{side}{level.Price}x{level.Quantity}";
         var label = $"{(isAsk ? "Selling" : "Buying")} {level.Quantity} at {price}."
             + (Clickable ? $" Select to {(isAsk ? "buy" : "sell")} at {price}." : "");
 
         if (Clickable)
         {
-            <button type="button" class="level @(isAsk ? "ask" : "bid")" aria-label="@label"
+            <button type="button" class="@css" aria-label="@label" @key="key"
                     @onclick="() => OnPick.InvokeAsync((isAsk ? Side.Buy : Side.Sell, level.Price))">
                 @Row(level, isAsk, width, price)
             </button>
         }
         else
         {
-            <div class="level @(isAsk ? "ask" : "bid")" aria-label="@label">@Row(level, isAsk, width, price)</div>
+            <div class="@css" aria-label="@label" @key="key">@Row(level, isAsk, width, price)</div>
         }
     };
 
