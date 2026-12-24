@@ -172,16 +172,16 @@ public sealed class AccountApiTests(PostgresFixture postgres)
     }
 
     [DockerFact]
-    public async Task Profile_pages_need_a_signed_in_player()
+    public async Task The_dashboard_and_deleting_need_a_signed_in_player()
     {
         await using var app = await postgres.StartAppAsync();
         using var guest = app.Browser();
 
-        using var stats = await guest.GetAsync(new Uri("/api/account/stats", UriKind.Relative));
+        using var dashboard = await guest.GetAsync(new Uri("/api/account/dashboard", UriKind.Relative));
         using var delete = await DeleteAsync(guest, "anything at all");
         var status = await guest.GetFromJsonAsync<AccountStatus>("/api/account/status", Json);
 
-        stats.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        dashboard.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         delete.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         status.ShouldNotBeNull().ShouldBe(new AccountStatus(true, null));
     }

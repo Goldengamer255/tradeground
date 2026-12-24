@@ -1,0 +1,50 @@
+@* Accuracy per group (timeframe or market) as thin horizontal bars on a 0 to 100% track, with a dashed
+   tick at 50%: the coin flip. The numbers sit beside each bar in text, so the bars are decoration for
+   screen readers (aria-hidden) and the list itself carries the information. *@
+
+<ul class="acc-bars" aria-label="@Label">
+    @foreach (var group in Groups)
+    {
+        var decided = group.Right + group.Wrong;
+        <li class="acc-row">
+            <span class="acc-name">@NameFor(group.Key)</span>
+            <svg class="acc-bar" height="12" aria-hidden="true">
+                <rect class="acc-track" width="100%" height="12" rx="6" />
+                @if (group.AccuracyPercent is { } accuracy && accuracy > 0)
+                {
+                    <rect class="acc-fill" width="@DashboardCharts.Pct(accuracy)" height="12" rx="4" />
+                }
+                <line class="acc-coin" x1="50%" x2="50%" y1="-3" y2="15" />
+                <title>@Describe(group)</title>
+            </svg>
+            <span class="acc-value">
+                @if (group.AccuracyPercent is { } shown)
+                {
+                    <strong>@Math.Round(shown, 0)%</strong>
+                    <small>@group.Right of @decided</small>
+                }
+                else
+                {
+                    <small>@(group.Calls == 0 ? "not played" : "only flat")</small>
+                }
+            </span>
+        </li>
+    }
+</ul>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<AccuracyGroup> Groups { get; set; } = [];
+
+    /// <summary>What the list is, for screen readers ("Accuracy by timeframe").</summary>
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+
+    /// <summary>Turns a key ("1h") into a name ("1 hour"). Shows the key itself if not given.</summary>
+    [Parameter] public Func<string, string>? Name { get; set; }
+
+    private string NameFor(string key) => Name?.Invoke(key) ?? key;
+
+    private string Describe(AccuracyGroup group) =>
+        group.AccuracyPercent is { } accuracy
+            ? $"{NameFor(group.Key)}: {Format.PercentSize(accuracy)} right ({group.Right} of {group.Right + group.Wrong} decided calls)"
+            : $"{NameFor(group.Key)}: no decided calls yet";
+}

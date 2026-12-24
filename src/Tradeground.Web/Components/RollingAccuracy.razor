@@ -1,0 +1,101 @@
+@* Accuracy over time: one point per block of decided calls (calls 1 to 10, 11 to 20 ...), joined by a
+   line, against a dashed line at 50%, which is what calling at random scores in the long run. The
+   y axis always runs 0 to 100% so a good run isn't made to look bigger than it is.
+   The line is drawn as separate segments because SVG polylines can't use percentages; segments can,
+   which is what lets the chart stretch to any width (see DashboardCharts). *@
+
+<figure class="rolling">
+    <svg class="rolling-chart" height="@DashboardCharts.LineHeight" role="img" aria-label="@Summary">
+        @* Hairline grid at 0% and 100%, labels sitting on their lines. *@
+        <line class="rolling-grid" x1="0" x2="100%" y1="@Y(100)" y2="@Y(100)" />
+        <line class="rolling-grid" x1="0" x2="100%" y1="@Y(0)" y2="@Y(0)" />
+
+        @* The reference: a coin flip. Dashed and grey, never a data colour, named where it starts. *@
+        <line class="rolling-coin" x1="0" x2="100%" y1="@Y(50)" y2="@Y(50)" />
+
+        @for (var i = 1; i < Blocks.Count; i++)
+        {
+            <line class="rolling-line" x1="@X(i - 1)" y1="@Y(Blocks[i - 1].AccuracyPercent)" x2="@X(i)" y2="@Y(Blocks[i].AccuracyPercent)" />
+        }
+
+        @* The axis labels come after the line so they are drawn on top of it; a halo in the surface
+           colour (see account.css) keeps them readable where the line passes behind. *@
+        <text class="rolling-label" x="0" y="@Px(DashboardCharts.LineY(100) - 6)">100%</text>
+        <text class="rolling-label" x="0" y="@Px(DashboardCharts.LineY(50) - 6)">50%, a coin flip</text>
+        <text class="rolling-label" x="0" y="@Px(DashboardCharts.LineY(0) - 6)">0%</text>
+
+        @* Each point gets a large invisible hit circle with a tooltip; only the latest is drawn as a dot. *@
+        @for (var i = 0; i < Blocks.Count; i++)
+        {
+            var block = Blocks[i];
+            <circle class="rolling-hit" cx="@X(i)" cy="@Y(block.AccuracyPercent)" r="12">
+                <title>Calls @block.FirstCall to @block.LastCall: @block.Right right (@Format.PercentSize(block.AccuracyPercent))</title>
+            </circle>
+        }
+
+        @if (Blocks.Count > 0)
+        {
+            var last = Blocks[^1];
+            var lastX = X(Blocks.Count - 1);
+            <circle class="rolling-dot" cx="@lastX" cy="@Y(last.AccuracyPercent)" r="5" />
+            @* The end label goes on the side of the dot away from the coin-flip line, so they never cross,
+               unless that would push it off the chart (near 0% or 100%). *@
+            var below = last.AccuracyPercent < 50 ? last.AccuracyPercent >= 12 : last.AccuracyPercent > 88;
+            var labelY = DashboardCharts.LineY(last.AccuracyPercent) + (below ? 22 : -12);
+            <g><text class="rolling-value" x="@lastX" y="@Px(labelY)" text-anchor="@(Blocks.Count == 1 ? "middle" : "end")">@Math.Round(last.AccuracyPercent, 0)%</text></g>
+        }
+
+        <text class="rolling-label" x="0" y="@Px(DashboardCharts.LineHeight - 8)">@FirstLabel</text>
+        @if (Blocks.Count > 1)
+        {
+            <g><text class="rolling-label" x="100%" y="@Px(DashboardCharts.LineHeight - 8)" text-anchor="end">calls @Blocks[^1].FirstCall–@Blocks[^1].LastCall</text></g>
+        }
+    </svg>
+
+    @* The same numbers as a table, for anyone who would rather read than look. *@
+    <details class="chart-table">
+        <summary>Show as a table</summary>
+        <div class="table-wrap">
+            <table class="table">
+                <caption class="visually-hidden">Accuracy for each block of @BlockSize decided calls, oldest first</caption>
+                <thead><tr><th scope="col">Calls</th><th scope="col">Right</th><th scope="col">Accuracy</th></tr></thead>
+                <tbody>
+                    @foreach (var block in Blocks)
+                    {
+                        <tr><td>@block.FirstCall to @block.LastCall</td><td>@block.Right of @BlockSize</td><td>@Format.PercentSize(block.AccuracyPercent)</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </details>
+</figure>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<AccuracyBlock> Blocks { get; set; } = [];
+
+    [Parameter, EditorRequired] public int BlockSize { get; set; }
+
+    private string X(int index) => DashboardCharts.Pct(DashboardCharts.LineX(index, Blocks.Count));
+
+    private static string Y(decimal accuracy) => DashboardCharts.Px(DashboardCharts.LineY(accuracy));
+
+    private static string Px(decimal value) => DashboardCharts.Px(value);
+
+    private string FirstLabel => Blocks.Count == 0 ? "" : $"calls {Blocks[0].FirstCall}–{Blocks[0].LastCall}";
+
+    private string Summary
+    {
+        get
+        {
+            if (Blocks.Count == 0)
+            {
+                return "Accuracy over time: not enough calls yet.";
+            }
+
+            var above = Blocks.Count(b => b.AccuracyPercent > 50);
+            return $"Accuracy for each block of {BlockSize} decided calls, {Blocks.Count} blocks: " +
+                   $"from {Format.PercentSize(Blocks[0].AccuracyPercent)} at first to {Format.PercentSize(Blocks[^1].AccuracyPercent)} lately. " +
+                   $"{above} of {Blocks.Count} blocks beat a coin flip.";
+        }
+    }
+}

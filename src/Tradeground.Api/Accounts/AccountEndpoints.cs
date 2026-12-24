@@ -9,7 +9,7 @@ using Tradeground.Contracts;
 namespace Tradeground.Api.Accounts;
 
 /// <summary>
-/// Optional accounts: sign up, sign in, sign out, profile stats and deleting everything.
+/// Optional accounts: sign up, sign in, sign out, the player's dashboard and deleting everything.
 /// </summary>
 /// <remarks>
 /// Written as plain minimal API endpoints rather than Identity's ready-made MapIdentityApi, so every rule
@@ -27,8 +27,6 @@ public static class AccountEndpoints
 
     /// <summary>The longest email address the email standards allow.</summary>
     public const int MaxEmailLength = 254;
-
-    public const int RecentCount = 20;
 
     /// <summary>The same answer for an unknown email, a wrong password and a locked account.</summary>
     public const string SignInFailed =
@@ -58,7 +56,7 @@ public static class AccountEndpoints
         account.MapPost("/login", Login).RequireRateLimiting(AccountSetup.PasswordAttemptsPolicy);
         account.MapPost("/logout", Logout);
         account.MapGet("/me", Me).RequireAuthorization();
-        account.MapGet("/stats", Stats).RequireAuthorization();
+        account.MapGet("/dashboard", DashboardEndpoint.Get).RequireAuthorization();
         account.MapDelete("/", Delete).RequireAuthorization().RequireRateLimiting(AccountSetup.PasswordAttemptsPolicy);
 
         app.MapLeaderboardEndpoints();
@@ -174,62 +172,6 @@ public static class AccountEndpoints
         }
 
         return Results.Ok(ToView(user));
-    }
-
-    private static async Task<IResult> Stats(ClaimsPrincipal principal, UserManager<AppUser> users, AppDbContext db, CancellationToken cancellationToken)
-    {
-        var userId = users.GetUserId(principal);
-        if (userId is null)
-        {
-            return Results.Unauthorized();
-        }
-
-        // Streaks depend on order, so every call's outcome is read oldest first and counted here. That is
-        // one small column per call: thousands of calls are still only a few kilobytes.
-        var outcomes = await db.ChartCalls
-            .Where(c => c.UserId == userId)
-            .OrderBy(c => c.At).ThenBy(c => c.Id)
-            .Select(c => c.Correct)
-            .ToListAsync(cancellationToken);
-        var (current, best) = StatsMath.Streaks(outcomes);
-
-        var recentCalls = await db.ChartCalls
-            .Where(c => c.UserId == userId)
-            .OrderByDescending(c => c.At).ThenByDescending(c => c.Id)
-            .Take(RecentCount)
-            .ToListAsync(cancellationToken);
-
-        var games = await db.HistoryResults
-            .Where(r => r.UserId == userId)
-            .OrderByDescending(r => r.FinishedAt).ThenByDescending(r => r.Id)
-            .ToListAsync(cancellationToken);
-
-        var upOrDown = new UpOrDownStats(
-            outcomes.Count(c => c == true),
-            outcomes.Count(c => c == false),
-            outcomes.Count(c => c is null),
-            current,
-            best,
-            recentCalls.Select(c => new SavedCall(
-                c.Symbol, c.Timeframe, c.Call == nameof(Direction.Down) ? Direction.Down : Direction.Up, c.Correct, c.At)).ToList());
-
-        var history = new HistoryStats(
-            games.Count,
-            games.Count == 0 ? null : games.Max(r => StatsMath.Percent(r.FinalValue - r.StartingCash, r.StartingCash)),
-            games.Count == 0 ? null : Math.Round(games.Average(r => StatsMath.Percent(r.FinalValue - r.BuyAndHoldValue, r.StartingCash)), 2),
-            games.Take(RecentCount).Select(r => new SavedHistoryResult(
-                r.ScenarioId,
-                r.ScenarioTitle,
-                r.Mode,
-                r.StartingCash,
-                r.FinalValue,
-                r.BuyAndHoldValue,
-                StatsMath.Percent(r.FinalValue - r.StartingCash, r.StartingCash),
-                r.Rank,
-                r.Players,
-                r.FinishedAt)).ToList());
-
-        return Results.Ok(new AccountStats(upOrDown, history));
     }
 
     /// <summary>

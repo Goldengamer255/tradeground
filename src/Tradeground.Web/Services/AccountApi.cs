@@ -34,7 +34,7 @@ public sealed class AccountApi(HttpClient http)
 
     public Task<AccountResult<string>> Logout() => Send(HttpMethod.Post, "api/account/logout", Json.String);
 
-    public Task<AccountResult<AccountStats>> GetStats() => Send(HttpMethod.Get, "api/account/stats", Json.AccountStats);
+    public Task<AccountResult<PlayerDashboard>> GetDashboard() => Send(HttpMethod.Get, "api/account/dashboard", Json.PlayerDashboard);
 
     public Task<AccountResult<string>> Delete(string password) =>
         Send(HttpMethod.Delete, "api/account", Json.String, JsonContent.Create(new DeleteAccountRequest(password), Json.DeleteAccountRequest));

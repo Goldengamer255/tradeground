@@ -39,7 +39,7 @@ namespace Tradeground.Contracts;
 [JsonSerializable(typeof(RegisterRequest))]
 [JsonSerializable(typeof(LoginRequest))]
 [JsonSerializable(typeof(DeleteAccountRequest))]
-[JsonSerializable(typeof(AccountStats))]
+[JsonSerializable(typeof(PlayerDashboard))]
 [JsonSerializable(typeof(HistoryLeaderboard))]
 [JsonSerializable(typeof(UpOrDownLeaderboard))]
 [JsonSerializable(typeof(HistoryOptions))]

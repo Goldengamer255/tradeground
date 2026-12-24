@@ -1,0 +1,100 @@
+@* The Up or Down activity calendar: one square per day for the last 12 weeks, darker on busier days,
+   like a contribution graph. Columns are weeks (oldest on the left), rows are days (Monday on top).
+   Drawn at a fixed pixel size: 12 weeks of 16px squares fit a 360px phone without scaling. *@
+
+<figure class="calendar">
+    <svg class="calendar-chart" width="@Px(Width)" height="@Px(Height)" role="img" aria-label="@Summary">
+        @* Month names over the first week that starts in each month. *@
+        @foreach (var (week, label) in monthLabels)
+        {
+            @* Wrapped in <g>: inside a C# block Razor reads a bare <text> tag as its own keyword. *@
+            <g><text class="calendar-label" x="@Px(Left + week * Step)" y="11">@label</text></g>
+        }
+
+        @* Every other weekday name, as most calendars do: enough to find your way, not crowded. *@
+        <text class="calendar-label" x="0" y="@Px(Top + 0 * Step + 12)">Mon</text>
+        <text class="calendar-label" x="0" y="@Px(Top + 2 * Step + 12)">Wed</text>
+        <text class="calendar-label" x="0" y="@Px(Top + 4 * Step + 12)">Fri</text>
+
+        @foreach (var cell in cells.Where(c => !c.Future))
+        {
+            @* data-week lets the intro animation deal the calendar in one week at a time. *@
+            <rect class="calendar-day level-@cell.Level @(cell.Day == To ? "today" : null)" data-week="@cell.Week"
+                  x="@Px(Left + cell.Week * Step)" y="@Px(Top + cell.Weekday * Step)" width="@Size" height="@Size" rx="4">
+                <title>@Describe(cell)</title>
+            </rect>
+        }
+    </svg>
+    <figcaption class="calendar-key">
+        <span>Less</span>
+        <svg width="84" height="12" aria-hidden="true">
+            @for (var level = 0; level <= 4; level++)
+            {
+                <rect class="calendar-day level-@level" x="@(level * 18)" y="0" width="12" height="12" rx="3" />
+            }
+        </svg>
+        <span>More</span>
+        <span class="calendar-utc">Days in UTC</span>
+    </figcaption>
+</figure>
+
+@code {
+    [Parameter, EditorRequired] public DateOnly From { get; set; }
+
+    [Parameter, EditorRequired] public DateOnly To { get; set; }
+
+    [Parameter, EditorRequired] public IReadOnlyList<ActivityDay> Days { get; set; } = [];
+
+    private const int Size = 16;
+    private const int Step = 20; // A square plus a 4px gap.
+    private const int Left = 32; // Room for the weekday names.
+    private const int Top = 18; // Room for the month names.
+
+    private IReadOnlyList<DashboardCharts.CalendarCell> cells = [];
+    private List<(int Week, string Label)> monthLabels = [];
+
+    private int Weeks => cells.Count / 7;
+
+    private decimal Width => Left + (Weeks * Step) - (Step - Size);
+
+    private decimal Height => Top + (7 * Step) - (Step - Size);
+
+    protected override void OnParametersSet()
+    {
+        cells = DashboardCharts.Calendar(From, To, Days);
+        monthLabels = cells
+            .Where(c => c.Weekday == 0 && (c.Week == 0 || c.Day.Day <= 7))
+            .Select(c => (c.Week, c.Day.ToString("MMM", System.Globalization.CultureInfo.InvariantCulture)))
+            .ToList();
+
+        // Two labels a week apart would overlap: if the first month only has its last few days showing, drop its name.
+        if (monthLabels.Count > 1 && monthLabels[1].Week - monthLabels[0].Week < 2)
+        {
+            monthLabels.RemoveAt(0);
+        }
+    }
+
+    private string Summary
+    {
+        get
+        {
+            var played = Days.Count;
+            if (played == 0)
+            {
+                return $"Calls per day from {DashboardCharts.Day(From)} to {DashboardCharts.Day(To)}: none yet.";
+            }
+
+            var busiest = Days.MaxBy(d => d.Calls)!;
+            return $"Calls per day from {DashboardCharts.Day(From)} to {DashboardCharts.Day(To)}: " +
+                   $"{Format.Plural(Days.Sum(d => d.Calls), "call")} on {Format.Plural(played, "day")}, " +
+                   $"the busiest {DashboardCharts.Day(busiest.Day)} with {Format.Plural(busiest.Calls, "call")}.";
+        }
+    }
+
+    private static string Describe(DashboardCharts.CalendarCell cell) =>
+        cell.Calls == 0
+            ? $"{DashboardCharts.Day(cell.Day)}: no calls"
+            : $"{DashboardCharts.Day(cell.Day)}: {Format.Plural(cell.Calls, "call")}, {cell.Right} right";
+
+    private static string Px(decimal value) => DashboardCharts.Px(value);
+}

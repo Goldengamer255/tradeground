@@ -39,7 +39,7 @@ public sealed class AccountsOffTests(WebApplicationFactory<Program> factory) : I
 
     [Theory]
     [InlineData("GET", "/api/account/me")]
-    [InlineData("GET", "/api/account/stats")]
+    [InlineData("GET", "/api/account/dashboard")]
     [InlineData("POST", "/api/account/login")]
     [InlineData("POST", "/api/account/register")]
     [InlineData("DELETE", "/api/account")]
