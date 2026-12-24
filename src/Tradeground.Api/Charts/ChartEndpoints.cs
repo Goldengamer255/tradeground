@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Security.Claims;
+using Tradeground.Api.Records;
 using Tradeground.Contracts;
 using Tradeground.Game.Charts;
 using Direction = Tradeground.Contracts.Direction;
@@ -72,7 +74,13 @@ public static class ChartEndpoints
         return view is null ? Results.Unauthorized() : Results.Ok(view);
     }
 
-    private static IResult Call(CallRequest request, HttpRequest http, ChartRunStore store)
+    private static async Task<IResult> Call(
+        CallRequest request,
+        HttpRequest http,
+        ChartRunStore store,
+        ClaimsPrincipal user,
+        IGameRecords records,
+        TimeProvider time)
     {
         if (Timeframe.Find(request.Timeframe) is not { } timeframe)
         {
@@ -92,12 +100,22 @@ public static class ChartEndpoints
         {
             if (run.Current is not { IsCalled: false })
             {
-                return new CallOutcome(null);
+                return new CallOutcome(null, null);
             }
 
-            run.Call(request.Direction == Direction.Up ? GameDirection.Up : GameDirection.Down, timeframe);
-            return new CallOutcome(ChartMapping.ToView(run, timeframe));
+            var result = run.Call(request.Direction == Direction.Up ? GameDirection.Up : GameDirection.Down, timeframe);
+            var record = new ChartCallRecord(
+                run.Current.Moment.Symbol, run.Current.Moment.Now, timeframe.Id, request.Direction.ToString(), result.Correct, time.GetUtcNow());
+            return new CallOutcome(ChartMapping.ToView(run, timeframe), record);
         });
+
+        // Signed-in players get the call saved to their stats; guests have no user id and nothing is saved.
+        // Saved after the lock is released, so a slow database never holds up the run. No cancellation
+        // token on purpose: the call has happened, so it is saved even if the player closes the tab now.
+        if (outcome is { Record: { } call } && user.FindFirstValue(ClaimTypes.NameIdentifier) is { } userId)
+        {
+            await records.RecordChartCallAsync(userId, call, CancellationToken.None);
+        }
 
         return outcome switch
         {
@@ -112,8 +130,8 @@ public static class ChartEndpoints
         ["Timeframe"] = [$"Choose one of: {string.Join(", ", ChartLibrary.Timeframes.Select(t => t.Id))}."],
     });
 
-    /// <summary>View is null when the chart was already called.</summary>
-    private sealed record CallOutcome(ChartView? View);
+    /// <summary>View is null when the chart was already called. Record is what gets saved for a signed-in player.</summary>
+    private sealed record CallOutcome(ChartView? View, ChartCallRecord? Record);
 }
 
 /// <summary>Turns a run's current chart into what the player is allowed to see.</summary>
