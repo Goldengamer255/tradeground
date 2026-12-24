@@ -48,7 +48,9 @@ public static class HistoryMapping
             account.MaxBuy,
             account.Orders.Select(o => o.ToView()).ToList(),
             account.Stops.Select(ToView).ToList(),
-            account.Activity.Select(a => new HistoryActivityView(a.Sequence, a.Text)).ToList());
+            account.Activity.Select(a => new HistoryActivityView(a.Sequence, a.Text)).ToList(),
+            account.AverageCost,
+            account.Fills.Select(f => new HistoryFillView(f.Sequence, f.CandleIndex, f.Side, f.Quantity, f.AveragePrice, f.ByStop)).ToList());
     }
 
     public static HistoryCandleEvent ToEvent(this HistoryRoom room, CandleStep step, HistoryRoomActor actor, DateTimeOffset now) =>
