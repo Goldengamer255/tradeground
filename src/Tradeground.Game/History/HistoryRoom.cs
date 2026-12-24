@@ -354,7 +354,10 @@ public sealed class HistoryRoom
             _activity.TryGetValue(traderId, out var log) ? log.ToList() : []);
     }
 
-    /// <summary>Everyone's value right now, best first. Shown live so players can see how the bots are doing.</summary>
+    /// <summary>
+    /// Everyone's value right now, best first. Shown live so players can see how the bots are doing.
+    /// On a tie (everyone, in the lobby) people come before computer traders.
+    /// </summary>
     public IReadOnlyList<HistoryStanding> Standings() =>
         _seats.Values
             .Select(seat =>
@@ -363,6 +366,7 @@ public sealed class HistoryRoom
                 return new HistoryStanding(seat, account.Cash, account.Position, ValueOf(account, Price));
             })
             .OrderByDescending(s => s.Value)
+            .ThenBy(s => s.Seat.IsBot)
             .ThenBy(s => s.Seat.Name, StringComparer.Ordinal)
             .ToList();
 

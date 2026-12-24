@@ -1,0 +1,82 @@
+@*
+    Trade Through History's order book: sellers on top, buyers below, best prices nearest the middle.
+    The same ladder as Market Maker's book (and the same styles), but prices are shown as credits with
+    two decimals. Picking a level fills in a limit order at that price: a seller's price becomes a buy.
+*@
+<div class="ladder history-ladder">
+    <div class="ladder-head" aria-hidden="true"><span>Buyers want</span><span>Price</span><span>Sellers offer</span></div>
+
+    @foreach (var level in Asks.Reverse())
+    {
+        @Level(level, isAsk: true)
+    }
+
+    <div class="spread">@Middle</div>
+
+    @foreach (var level in Bids)
+    {
+        @Level(level, isAsk: false)
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public BookSnapshot Book { get; set; } = default!;
+
+    /// <summary>How many prices to show on each side. Fewer on phones keeps the page short.</summary>
+    [Parameter] public int Depth { get; set; } = 6;
+
+    [Parameter] public bool Clickable { get; set; }
+
+    [Parameter] public EventCallback<(Side Side, long Price)> OnPick { get; set; }
+
+    private IEnumerable<DepthLevel> Asks => Book.Asks.Take(Depth);
+    private IEnumerable<DepthLevel> Bids => Book.Bids.Take(Depth);
+    private long Biggest => Math.Max(1, Asks.Concat(Bids).Select(l => l.Quantity).DefaultIfEmpty(1).Max());
+
+    private string Middle => (Book.Asks.Count, Book.Bids.Count) switch
+    {
+        (0, 0) => "The market is closed.",
+        (0, _) => "Nobody is selling right now",
+        (_, 0) => "Nobody is buying right now",
+        _ => $"Gap between buyers and sellers: {HistoryFormat.Money(Book.Asks[0].Price - Book.Bids[0].Price)}",
+    };
+
+    private RenderFragment Level(DepthLevel level, bool isAsk) => __builder =>
+    {
+        var width = Math.Round(level.Quantity * 100m / Biggest);
+        var price = HistoryFormat.Money(level.Price);
+        var label = $"{(isAsk ? "Selling" : "Buying")} {level.Quantity} at {price}."
+            + (Clickable ? $" Select to {(isAsk ? "buy" : "sell")} at {price}." : "");
+
+        if (Clickable)
+        {
+            <button type="button" class="level @(isAsk ? "ask" : "bid")" aria-label="@label"
+                    @onclick="() => OnPick.InvokeAsync((isAsk ? Side.Buy : Side.Sell, level.Price))">
+                @Row(level, isAsk, width, price)
+            </button>
+        }
+        else
+        {
+            <div class="level @(isAsk ? "ask" : "bid")" aria-label="@label">@Row(level, isAsk, width, price)</div>
+        }
+    };
+
+    private static RenderFragment Row(DepthLevel level, bool isAsk, decimal width, string price) => __builder =>
+    {
+        @* The depth bar is SVG: its width is an attribute, which the security policy allows (inline styles it doesn't). *@
+        <svg class="bar" viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true">
+            <rect x="@(isAsk ? 100 - width : 0)" y="0" width="@width" height="1" />
+        </svg>
+        @if (isAsk)
+        {
+            <span></span>
+            <span class="price">@price</span>
+            <span class="qty-ask">@Format.Number(level.Quantity)</span>
+        }
+        else
+        {
+            <span>@Format.Number(level.Quantity)</span>
+            <span class="price">@price</span>
+        }
+    };
+}

@@ -69,9 +69,41 @@ public sealed class TradegroundApi(HttpClient http)
     public Task<ApiResult<ChartView>> CallChart(string key, Direction direction, string timeframe) =>
         Send(HttpMethod.Post, "api/charts/mine/call", Json.ChartView, Body(new CallRequest(direction, timeframe), Json.CallRequest), (ApiHeaders.ChartKey, key));
 
+    // ---------- Trade Through History ----------
+
+    public Task<ApiResult<HistoryOptions>> GetHistoryOptions() => Send(HttpMethod.Get, "api/history/options", Json.HistoryOptions);
+
+    public Task<ApiResult<HistorySeatView>> CreateHistory(CreateHistoryRequest request) =>
+        Send(HttpMethod.Post, "api/history/rooms", Json.HistorySeatView, Body(request, Json.CreateHistoryRequest));
+
+    public Task<ApiResult<HistorySeatView>> JoinHistory(string code, string? name) =>
+        Send(HttpMethod.Post, $"{History(code)}/players", Json.HistorySeatView, Body(new JoinHistoryRequest(name), Json.JoinHistoryRequest));
+
+    public Task<ApiResult<HistoryRoomView>> GetHistory(string code) => Send(HttpMethod.Get, History(code), Json.HistoryRoomView);
+
+    public Task<ApiResult<HistoryRoomView>> StartHistory(string code, string hostKey) =>
+        Send(HttpMethod.Post, $"{History(code)}/start", Json.HistoryRoomView, headers: (ApiHeaders.HistoryHostKey, hostKey));
+
+    public Task<ApiResult<HistoryMeView>> GetHistoryMe(string code, string playerKey) =>
+        Send(HttpMethod.Get, $"{History(code)}/me", Json.HistoryMeView, headers: (ApiHeaders.HistoryKey, playerKey));
+
+    public Task<ApiResult<PlaceOrderResponse>> PlaceHistoryOrder(string code, string playerKey, PlaceOrderRequest order) =>
+        Send(HttpMethod.Post, $"{History(code)}/orders", Json.PlaceOrderResponse, Body(order, Json.PlaceOrderRequest), (ApiHeaders.HistoryKey, playerKey));
+
+    public Task<ApiResult<string>> CancelHistoryOrder(string code, string playerKey, long orderId) =>
+        Send(HttpMethod.Delete, $"{History(code)}/orders/{orderId}", Json.String, headers: (ApiHeaders.HistoryKey, playerKey));
+
+    public Task<ApiResult<HistoryStopResponse>> AddHistoryStop(string code, string playerKey, HistoryStopRequest stop) =>
+        Send(HttpMethod.Post, $"{History(code)}/stops", Json.HistoryStopResponse, Body(stop, Json.HistoryStopRequest), (ApiHeaders.HistoryKey, playerKey));
+
+    public Task<ApiResult<string>> CancelHistoryStop(string code, string playerKey, long stopId) =>
+        Send(HttpMethod.Delete, $"{History(code)}/stops/{stopId}", Json.String, headers: (ApiHeaders.HistoryKey, playerKey));
+
     // ---------- Plumbing ----------
 
     private static string Room(string code) => $"api/rooms/{Uri.EscapeDataString(code)}";
+
+    private static string History(string code) => $"api/history/rooms/{Uri.EscapeDataString(code)}";
 
     private static JsonContent Body<T>(T value, JsonTypeInfo<T> type) => JsonContent.Create(value, type);
 

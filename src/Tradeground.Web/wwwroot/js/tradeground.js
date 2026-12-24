@@ -62,4 +62,14 @@ window.tradeground = {
   scrollToId(id) {
     document.getElementById(id)?.scrollIntoView({ block: "start" });
   },
+
+  // Copies text (a room link) to the clipboard. Returns false where the browser doesn't allow it.
+  async copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      return false;
+    }
+  },
 };
