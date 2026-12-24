@@ -34,4 +34,12 @@ namespace Tradeground.Contracts;
 [JsonSerializable(typeof(ChartStarted))]
 [JsonSerializable(typeof(ChartView))]
 [JsonSerializable(typeof(ChartHighlight[]))]
+[JsonSerializable(typeof(AccountStatus))]
+[JsonSerializable(typeof(AccountUser))]
+[JsonSerializable(typeof(RegisterRequest))]
+[JsonSerializable(typeof(LoginRequest))]
+[JsonSerializable(typeof(DeleteAccountRequest))]
+[JsonSerializable(typeof(AccountStats))]
+[JsonSerializable(typeof(HistoryLeaderboard))]
+[JsonSerializable(typeof(UpOrDownLeaderboard))]
 public sealed partial class TradegroundJsonContext : JsonSerializerContext;

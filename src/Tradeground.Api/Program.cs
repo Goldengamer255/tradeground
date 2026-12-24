@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Http.Json;
+using Tradeground.Api.Accounts;
 using Tradeground.Api.Charts;
 using Tradeground.Api.Endpoints;
 using Tradeground.Api.Hubs;
@@ -26,6 +27,11 @@ builder.Services.AddSingleton<ChartHighlights>();
 builder.Services.AddSingleton<IGameRecords, NoGameRecords>();
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
+
+// Optional accounts (Accounts/AccountSetup.cs). Switched on only when ConnectionStrings:Tradeground is
+// set: then Identity, the sign-in cookie and the database are added, and saved games replace
+// NoGameRecords. Without it, the app runs for guests exactly as before.
+builder.AddAccounts();
 
 var app = builder.Build();
 
@@ -72,10 +78,15 @@ app.UseStaticFiles(new StaticFileOptions
             context.Context.Request.Path.StartsWithSegments("/fonts") ? "public, max-age=604800" : "no-cache",
 });
 
+// Optional accounts: updates the database schema, then reads the sign-in cookie on every request
+// that reaches an endpoint. Does nothing when accounts are off.
+await app.UseAccountsAsync();
+
 app.MapHealthChecks("/health");
 app.MapHub<MarketHub>(MarketEvents.HubPath);
 app.MapRoomEndpoints();
 app.MapChartEndpoints();
+app.MapAccountEndpoints();
 
 // Unknown API addresses are a 404, never the web page. Every other unknown address loads the app,
 // whose router handles it (/chart, /play/ABC123 ...), so deep links and refreshes work.

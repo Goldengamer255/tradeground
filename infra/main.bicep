@@ -12,6 +12,28 @@ param location string = resourceGroup().location
 
 param name string = 'tradeground'
 
+// ---- Optional accounts: the app's identity and its database ----
+
+// The app's own identity in Microsoft Entra ID. The app signs in to PostgreSQL as this identity with a
+// short-lived token instead of a password, so there is no database secret to store, leak or rotate.
+// User-assigned (a resource of its own) rather than system-assigned, so it exists before the container
+// app does and the database can be told to trust it first.
+resource appIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
+  name: '${name}-app'
+  location: location
+}
+
+module database 'database.bicep' = {
+  name: 'database'
+  params: {
+    location: location
+    // Server names are global across Azure, so a short hash of the resource group keeps ours unique.
+    serverName: '${name}-db-${uniqueString(resourceGroup().id)}'
+    appIdentityName: appIdentity.name
+    appIdentityPrincipalId: appIdentity.properties.principalId
+  }
+}
+
 // The environment is the shared space container apps run in (networking, scaling).
 // No Log Analytics workspace is attached: it bills per GB of logs, and the free plan should stay free.
 resource environment 'Microsoft.App/managedEnvironments@2024-03-01' = {
@@ -23,6 +45,13 @@ resource environment 'Microsoft.App/managedEnvironments@2024-03-01' = {
 resource app 'Microsoft.App/containerApps@2024-03-01' = {
   name: name
   location: location
+  // The app runs as appIdentity, which is what lets it ask Azure for a database token.
+  identity: {
+    type: 'UserAssigned'
+    userAssignedIdentities: {
+      '${appIdentity.id}': {}
+    }
+  }
   properties: {
     managedEnvironmentId: environment.id
     configuration: {
@@ -42,6 +71,24 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
         {
           name: 'web'
           image: image
+          // Using the database module's outputs here also makes Azure create the app only after the
+          // database trusts its identity, which matters because the app applies migrations at startup.
+          // Accounts switch on because a connection string is set. It holds no password: with
+          // UseManagedIdentity the app fetches an Entra token for AZURE_CLIENT_ID and uses that instead.
+          env: [
+            {
+              name: 'ConnectionStrings__Tradeground'
+              value: 'Host=${database.outputs.host};Database=${database.outputs.databaseName};Username=${appIdentity.name};Ssl Mode=Require'
+            }
+            {
+              name: 'Database__UseManagedIdentity'
+              value: 'true'
+            }
+            {
+              name: 'AZURE_CLIENT_ID'
+              value: appIdentity.properties.clientId
+            }
+          ]
           // The smallest size Container Apps offers; plenty for a game server.
           resources: {
             cpu: json('0.25')
