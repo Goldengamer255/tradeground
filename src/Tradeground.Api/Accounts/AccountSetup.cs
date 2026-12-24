@@ -211,6 +211,12 @@ public static class AccountSetup
     private static NpgsqlDataSource BuildDataSource(string connectionString, bool useManagedIdentity, string? clientId)
     {
         var builder = new NpgsqlDataSourceBuilder(connectionString);
+
+        // Npgsql first offers Kerberos (GSS) encryption, which needs a system library the slim "chiseled"
+        // container doesn't have: it would log an error on every new connection before falling back to
+        // ordinary TLS. Nothing here uses Kerberos, so skip that step.
+        builder.ConnectionStringBuilder.GssEncryptionMode = GssEncryptionMode.Disable;
+
         if (useManagedIdentity)
         {
             if (string.IsNullOrWhiteSpace(clientId))
