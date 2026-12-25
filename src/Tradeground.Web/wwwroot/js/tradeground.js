@@ -45,6 +45,8 @@ window.tradeground = {
       if (event.target.closest?.("input, textarea, select")) return;
       if (document.querySelector("dialog[open]")) return;
       if (!keys.includes(event.key)) return;
+      // Arrow keys on a focused button, link or button group belong to that control (and to scrolling).
+      if (event.key.startsWith("Arrow") && event.target.closest?.("button, a, [role=group], summary")) return;
       if (event.key !== "Enter" || !event.target.closest?.("button, a")) {
         event.preventDefault();
         dotNetPage.invokeMethodAsync("OnShortcut", event.key);
@@ -55,7 +57,7 @@ window.tradeground = {
   },
 
   scrollIntoView(element) {
-    element?.scrollIntoView({ behavior: "smooth", block: "start" });
+    element?.scrollIntoView({ behavior: window.tradeground.prefersReducedMotion() ? "auto" : "smooth", block: "start" });
   },
 
   // After moving to another page, jump to the #section the link pointed at (Blazor doesn't).

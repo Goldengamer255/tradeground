@@ -46,7 +46,8 @@
   --ink: #1e1620;            /* text (aubergine): 16:1 on paper */
   --muted: #554c69;          /* secondary text (plum): 6.6:1 on paper-2 */
   --line: #2c3256;           /* thick outlines and the solid edge under things you press (navy) */
-  --line-soft: #d9c9ae;      /* hairlines: thin borders round panels, tables, fields */
+  --line-soft: #d9c9ae;      /* hairlines: thin borders round panels and tables */
+  --field-edge: #8f7f66;     /* text field borders: 3.8:1 on surface, so the field itself is visible */
   --line-faint: #e9dcc6;     /* the faintest dividers and the chart grid */
 
   /* The town's palette (illustration, dark bands, accents) */
@@ -193,8 +194,10 @@
     --surface: #2c2233;
     --ink: #f7efe0;
     --muted: #c4b6c6;          /* 8:1 on surface */
-    --line: #0e0a10;           /* outlines go darker than everything, so they read as a shadowed edge */
+    --line: #8a7b96;           /* outlines: 4.5:1 on paper so buttons and cards keep a visible edge */
+    --lift: 0 4px 0 #0e0a10;   /* the pressed edge stays a dark shadow */
     --line-soft: #4d4056;
+    --field-edge: #7d6c88;     /* 3.2:1 on surface */
     --line-faint: #392d41;
 
     --sun-soft: #4a3a14;
@@ -842,7 +845,7 @@ button {
   min-height: 3rem;
   width: 100%;
   padding: 0.5rem 0.8rem;
-  border: 2px solid var(--line-soft);
+  border: 2px solid var(--field-edge);
   border-radius: var(--r);
   background: var(--surface);
   font-weight: 600;
@@ -859,7 +862,8 @@ button {
 .field input:focus-visible,
 .field select:focus-visible,
 .input:focus-visible {
-  outline: 0;
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
   border-color: var(--line);
   box-shadow: var(--halo);
 }
@@ -897,12 +901,13 @@ button {
 }
 
 .code-input:focus-visible {
-  outline: 0;
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
   box-shadow: var(--halo);
 }
 
 .code-input::placeholder {
-  color: var(--line-soft);
+  color: var(--muted);
 }
 
 /* ---------- Tabs and segmented controls ----------
@@ -1606,7 +1611,7 @@ kbd {
 }
 
 .pip.win { background: var(--mint); }
-.pip.loss { background: var(--down); }
+.pip.loss { background: #ff7f61; } /* 5:1 on the navy screen */
 .pip.flat { background: #8b93ad; }
 
 .pip.new {
