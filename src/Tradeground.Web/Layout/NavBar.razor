@@ -37,7 +37,7 @@
                 <li>
                     <NavLink class="nav-link" href="chart">
                         <span class="nav-icon" aria-hidden="true"><Building Kind="BuildingKind.Tower" Size="20" /></span>
-                        <span class="nav-text">Up or Down<small>Easy: call a real chart</small></span>
+                        <span class="nav-text">Up or Down<small>Easy: guess where a real chart goes</small></span>
                     </NavLink>
                 </li>
                 <li>
@@ -55,7 +55,7 @@
                 <li>
                     <NavLink class="nav-link" href="leaderboard">
                         <span class="nav-icon" aria-hidden="true"><Building Kind="BuildingKind.Board" Size="30" /></span>
-                        <span class="nav-text">Leaderboard<small>Best callers and best returns</small></span>
+                        <span class="nav-text">Leaderboard<small>The best guessers and the best returns</small></span>
                     </NavLink>
                 </li>
             </ul>
@@ -77,7 +77,8 @@
                     <path class="mb-mid" d="M4 12 H20" />
                     <path class="mb-bot" d="M4 17 H20" />
                 </svg>
-                <span class="menu-btn-text">@(open ? "Close" : "Menu")</span>
+                @* The name stays "Menu" either way; aria-expanded tells screen readers whether it is open. *@
+                <span class="menu-btn-text">Menu</span>
             </button>
         </div>
     </div>

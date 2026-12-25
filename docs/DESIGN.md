@@ -61,57 +61,68 @@ navy (not black) ink, chunky outlines and the characters.
 
 ## Colour
 
-Light value first, dark second. All text is AA (4.5:1) or better on its intended surface; large display
-text and UI strokes are at least 3:1.
+These names are a **shared contract**: every page and stylesheet (including the game and account pages)
+uses exactly these names, so values can be tuned in one place. Light value first, dark second. All text
+is AA (4.5:1) or better on its intended surface; large display text and UI strokes are at least 3:1.
 
-### Base
+### Paper, ink and lines
 
 | Token | Light | Dark | Role |
 |---|---|---|---|
-| `--paper` | `#f7efe0` | `#1e1620` | Page background (cream paper / aubergine night). Has a faint paper grain |
-| `--surface` | `#fffaf1` | `#2a2030` | Cards, panels, dialogs, inputs |
-| `--surface-2` | `#f0e4cf` | `#33283b` | Wells inside a surface: inputs, notes, the hatched future |
-| `--ink` | `#2c3256` | `#f7efe0` | Text, navy buttons, chunky outlines in light mode |
-| `--muted` | `#615a70` | `#c2b4c4` | Secondary text (5.3:1 on surface-2 / 7.8:1) |
-| `--line` | `#d9c6a8` | `#4a3d52` | Thin borders (tan) |
-| `--line-soft` | `#e8dac2` | `#382c40` | Dividers, chart grid |
-| `--outline` | `#2c3256` | `#0e0a10` | Thick outlines and solid edges on things you press |
-| `--screen` / `--screen-2` | `#2c3256` / `#232847` | same | Navy "trading screens": hero chart, streak, toasts, footer band in light |
-| `--on-screen` / `--on-screen-muted` | `#f7efe0` / `#b9bcd6` | same | Text on screens |
+| `--paper` | `#fbf4e6` | `#1e1620` | Page background (cream paper / aubergine night). Has a faint paper grain |
+| `--paper-2` | `#f3e7d0` | `#271d2b` | Sunken wells and alternate bands: inputs, notes, the hatched future |
+| `--surface` | `#fffdf8` | `#2c2233` | Cards, panels, dialogs |
+| `--ink` | `#1e1620` | `#f7efe0` | Text (16:1 on paper) |
+| `--muted` | `#554c69` | `#c4b6c6` | Secondary text (6.6:1 on paper-2 / 8:1 on surface) |
+| `--line` | `#2c3256` | `#0e0a10` | **Thick** outlines and the solid edge under things you press (navy; in dark, darker than everything so it reads as a shadowed edge) |
+| `--line-soft` | `#d9c9ae` | `#4d4056` | Hairlines: thin borders round panels, tables, fields |
+| `--line-faint` | `#e9dcc6` | `#392d41` | The faintest dividers and the chart grid |
+| `--screen` / `--screen-2` | `#2c3256` / `#232847` | same | Navy "trading screens": hero chart, streak, toasts, ticker |
+| `--on-screen` / `--on-screen-muted` | `#fbf4e6` / `#b9bcd6` | same | Text on screens |
 
 ### Accents and market colours
 
 | Token | Light | Dark | Role |
 |---|---|---|---|
-| `--sun` / `--sun-edge` / `--sun-soft` | `#ffc54d` / `#c98f12` / `#ffebb8` | `--sun-soft` `#4a3a14` | Primary action fill, highlights, the halo, your own row. `--on-sun` (`#1e1620`) text only |
-| `--up` / `--up-edge` / `--up-soft` | `#13806a` / `#0b5e4d` / `#d5eedf` | `--up-soft` `#183a33` | Up, buy, gain fills. White text (`--on-up`, 4.8:1) |
+| `--sun` / `--sun-soft` / `--sun-edge` | `#ffc93c` / `#ffe9a8` / `#c98f12` | `--sun-soft` `#4a3a14` | Primary action fill, highlights, the halo, your own row. `--on-sun` (`#1e1620`) text only |
+| `--up` / `--up-soft` / `--up-edge` | `#13806a` / `#d6f0e2` / `#0b5e4d` | `--up-soft` `#183a33` | Right, rise, buy fills. White text (`--on-up`, 4.8:1) |
 | `--up-text` | `#106b59` | `#5ed3b2` | Up/buy/gain text on paper or surface |
-| `--down` / `--down-edge` / `--down-soft` | `#c4492d` / `#8e2f1b` / `#f8dcd0` | `--down-soft` `#4a2320` | Down, sell, loss fills. White text (`--on-down`, 4.9:1) |
+| `--down` / `--down-soft` / `--down-edge` | `#c4492d` / `#f9dcd2` / `#8e2f1b` | `--down-soft` `#4a2320` | Wrong, fall, sell fills. White text (`--on-down`, 4.9:1) |
 | `--down-text` | `#a93d24` | `#ff9277` | Down/sell/loss text on paper or surface |
 | `--mint` / `--mint-edge` / `--mint-ink` | `#5cc98a` / `#2e8f58` / `#0e3b22` | same | A right call, a win. Mint-ink text only |
 | `--lilac` / `--lilac-edge` / `--lilac-ink` | `#e9e0f2` / `#8e7bb0` / `#4a3d66` | `#2e2540` / `#7a68a0` / `#d7cbeb` | Market Maker's colour |
 | `--bad` | `#b3261e` | `#ff8a75` | Errors and rejections (not losses) |
-| `--focus` | `#2f6fe4` | `#8db4ff` | Keyboard focus ring (its own colour so it never blends into a button) |
+| `--focus` | `#2f6fe4` | `#8db4ff` | Keyboard focus ring. Tuned from the contract's navy so a ring never blends into a navy outline |
 | `--candle-up` / `--candle-down` | `#13806a` / `#d2553a` | `#3cc9a4` / `#ff7f61` | Candles (3:1+ on their surface) |
+
+`--up` and `--down` were tuned from the first draft of the contract (`#1f8a5b`, `#d9532f`): those
+two fail 4.5:1 with white text and sit too close together for red-green colour blindness. The tuned
+pair keeps white text readable and leans blue-green versus orange.
 
 ### Illustration
 
-`--navy #2c3256`, `--plum #554c69`, `--aubergine #1e1620`, `--maroon #572e2e`, `--rust #9b5945`,
-`--tan #b99681`, plus the town's own tokens (`--town-sky-top`, `--town-sky-bottom`, `--town-hill`,
-`--town-hill-2`, `--town-wall`, `--town-roof`, `--town-window`, `--town-street`). In dark mode the
-town turns to night: the sky goes navy, the sun becomes a moon and the windows glow sun yellow.
+`--navy #2c3256`, `--navy-2 #3a4572`, `--plum #554c69`, `--aubergine #1e1620`, `--maroon #572e2e`,
+`--rust #9b5945`, `--tan #b99681`, plus the town's own tokens (`--town-sky-top`, `--town-sky-bottom`,
+`--town-sun`, `--town-hill`, `--town-hill-2`, `--town-wall`, `--town-wall-2`, `--town-roof`,
+`--town-window`, `--town-street`, `--town-cloud`). In dark mode the town turns to night: the sky goes
+navy, the sun becomes a moon and the windows glow sun yellow.
+
+### Older names (aliases)
+
+`--surface-2` = `--paper-2`, `--outline` = `--line`, `--stroke` = `--edge`. They still resolve, so
+nothing breaks; new code uses the contract names.
 
 ### The townsfolk
 
 | Character | Colour token | Look | Strategy (from the game) |
 |---|---|---|---|
-| Holly Holder | `--holly #5fb36b` | Round, calm, a holly sprig on top, sleepy content eyes | Buys with all her money at the start and never sells |
+| Holly Holder | `--holly #5fb36b` | Round, calm, a holly sprig on top, content closed eyes | Buys with all her money at the start and never sells |
 | Trend Tom | `--tom #4f86d9` | Tall, a cap with an up-arrow, eyes looking right (following the line) | Owns the market while the price is above its 10-candle average |
 | Panic Pete | `--pete #f2973a` | Spiky tufts, big round eyes, a sweat drop when worried | Buys after three rises, panics out after an 8% drop |
 | Dip Dana | `--dana #a07ccb` | Swimming goggles on her forehead (she "dips") | Buys after a 5% fall, sells once 5% up |
 
 Characters are inline SVG (`Components/BotAvatar.razor`), drawn from circles, rounded rectangles and a
-few paths with the shared `--outline` stroke. Moods: `Idle`, `Happy`, `Worried`, `Celebrating`.
+few paths with the shared `--line` stroke. Moods: `Idle`, `Happy`, `Worried`, `Celebrating`.
 
 ## Typography
 
@@ -138,13 +149,15 @@ Both are vendored in `wwwroot/fonts` (SIL OFL 1.1). Bricolage Grotesque was reti
 
 - **Space** (4px base): `--s-1` 4, `--s-2` 8, `--s-3` 12, `--s-4` 16, `--s-5` 24, `--s-6` 32, `--s-7` 48,
   `--s-8` 64, `--s-9` 96 (between home sections). Content width `--content` 1180px, prose `--measure`
-  68ch. Page padding 24px (16px under 720px).
-- **Radius**: `--r-xs` 6 (tiny tags), `--r-sm` 12 (items inside a 4px-padded control), `--r` 16
-  (buttons, inputs), `--r-lg` 26 (cards, panels, dialogs), `--r-xl` 36 (the town postcard, page heroes),
-  `--r-pill`. Nested corners are concentric.
-- **Depth**: `--edge` (4px; 3px on small buttons) is a solid offset in `--outline` under things you
-  press. `--halo` is the sun ring around a picked choice card. `--lift` is the one soft shadow, for
-  overlays only.
+  68ch. Page padding 24px (16px under 760px).
+- **Radius**: `--r-xs` 6 (tiny tags), `--r-sm` 10 (items inside a 4px-padded control), `--r` 14
+  (buttons, inputs), `--r-lg` 22 (cards, panels, dialogs), `--r-xl` 32 (the town postcard, the house
+  panel), `--r-pill`. Nested corners are concentric.
+- **Depth**: `--edge` (2.5px) is the width of the thick `--line` outline on things you press.
+  `--lift` (`0 4px 0 var(--line)`) is the solid edge underneath them and `--lift-pressed`
+  (`0 1px 0 var(--line)`) is the same edge pressed flat; `--press` (4px) is how far it drops, for
+  components that build their own shadow. `--halo` is the sun ring around a picked choice card.
+  `--float` is the one soft shadow, for overlays only (dialog, toast, phone menu).
 - **Layers**: `--z-nav` 50, `--z-menu` 60, `--z-toast` 80, `--z-dialog` 90.
 
 ## Motion
@@ -158,6 +171,7 @@ reactions with a small **ease-back** overshoot, constant loops (ticker, clouds) 
 | `--ease-out` | `cubic-bezier(0.23, 1, 0.32, 1)` | Anything arriving: rows, toasts, dialogs, candles, the menu |
 | `--ease-in-out` | `cubic-bezier(0.65, 0, 0.35, 1)` | Sliding indicators, the weathervane swing, idling |
 | `--ease-back` | `cubic-bezier(0.34, 1.56, 0.64, 1)` | Stamps, verdicts, dice, character bounces |
+| `--dur-fast` / `--dur` / `--dur-slow` | 120ms / 220ms / 480ms | The contract's three speeds: presses, most arrivals, results landing |
 | `--dur-press` | 100ms | Button press |
 | `--dur-hover` | 160ms | Hover and colour |
 | `--dur-exit` | 180ms | Toast, dialog and menu leaving |
@@ -174,7 +188,7 @@ What moves, and why:
 | Town idle | Bunting sways, chimney smoke rises, the weathervane swings, the clock's hands run backwards, one window blinks, clouds drift, townsfolk blink | `.town *` keyframes |
 | Visiting a building | Hover or focus lifts the building and lights its sign | `.town:has(...)` |
 | Townsfolk reacting | In the "have a go" chart, Pete winces when a candle falls, everyone cheers a right call and looks worried at a wrong one | `HeroChart` mood, `.bot.mood-*` |
-| Level path | The footpath between the three games draws itself once when scrolled into view, then the stops pop in | `.levels`, `tradeground.revealOnScroll` |
+| Level path | The footpath between the three games draws itself once when scrolled into view, then the stops pop in | `.trail`, `tradeground.revealOnScroll` |
 | Phone menu | The menu drops in under the bar; Escape or a link closes it | `.nav.open` |
 | Buttons | Press flattens the edge (100ms) | `.btn:active` |
 | Choice cards | Picking one draws the sun halo | `.choice-card` |
@@ -194,7 +208,7 @@ that changes with the value: `<span class="anim-pop" @key="cash">@cash</span>`.
 | Class | What it is |
 |---|---|
 | `.page`, `.page-head`, `.title-row`, `.section-head`, `.stack`, `.cta`, `.lede` | Page frame, title rows (title left, actions right), vertical stacks, button rows, the intro paragraph |
-| `.btn` + `.btn-primary` (sun) / `.btn-dark` (navy) / `.btn-light` (cream) / `.btn-ghost` / `.btn-buy` / `.btn-sell` | Chunky buttons: outline and edge. Sizes `.btn-sm` (44px hit area kept), `.btn-lg`, `.btn-block`. `disabled` dims |
+| `.btn` + `.btn-primary` (sun) / `.btn-secondary` (cream; `.btn-light` is the older name) / `.btn-dark` (navy) / `.btn-ghost` / `.btn-buy` / `.btn-sell` | Chunky buttons: `--edge` outline and `--lift` edge, flattening on press. Sizes `.btn-sm` (44px hit area kept), `.btn-lg`, `.btn-block`. `disabled` dims |
 | `.card`, `.panel`, `.panel-head`, `.card-raised`, `.panel-raised` | Surfaces. `.panel` is a grid with an `h2`; `-raised` adds the chunky outline and edge |
 | `.choice-card` | A selectable card (`button` with `aria-pressed`, or a card containing the chosen radio): thick outline, halo when picked, edge on hover |
 | `.stitched` | Adds a dashed "stitched" line inside a surface's edge |
@@ -214,12 +228,12 @@ that changes with the value: `<span class="anim-pop" @key="cash">@cash</span>`.
 
 | Class | What it is |
 |---|---|
-| `.topbar`, `.logo`, `.nav`, `.nav-link`, `.menu-btn` | The sticky top bar (`Layout/NavBar.razor`). Under 1080px the nav becomes a disclosure menu |
+| `.topbar`, `.logo`, `.nav`, `.nav-link`, `.menu-btn` | The sticky top bar (`Layout/NavBar.razor`). Under 1080px the nav becomes a disclosure menu; `AccountMenu` (`.account-link`) sits at the right |
 | `.site-foot` and children | The footer: skyline edge, four link columns, disclaimer, credits |
 | `.ticker` | The tape of real moves (`TickerTape`) |
 | `.home-hero`, `.town`, `.town-sign` | The hero and the town panorama (`Components/Town.razor`) |
 | `.tryit` | The "have a go" strip: `HeroChart` plus reacting townsfolk |
-| `.levels`, `.level` | The level path and its three stops |
+| `.trail`, `.trail-stop`, `.trail-marker`, `.trail-card` | The level path ("trail") and its three stops. Not `.level`: that name is the order book's price level |
 | `.steps` | A numbered sequence of stitched steps (only for real sequences) |
 | `.folk`, `.folk-card` | Meet the townsfolk |
 | `.page-hero` | Header for content pages: title, lede, illustration (`Components/PageHero.razor`) |
@@ -231,7 +245,7 @@ that changes with the value: `<span class="anim-pop" @key="cash">@cash</span>`.
 
 ```razor
 <BotAvatar Kind="BotKind.PanicPete" Mood="BotMood.Worried" Size="64" />
-<BotAvatar Kind="@BotAvatar.FromName(standing.Name)" Size="32" />   @* null name = renders nothing *@
+<BotAvatar Kind="@Townsfolk.FromName(standing.Name)" Size="32" Still="true" />   @* a person's name = renders nothing *@
 <Building Kind="BuildingKind.Booth" Size="160" />
 ```
 

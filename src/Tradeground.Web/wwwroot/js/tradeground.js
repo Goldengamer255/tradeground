@@ -275,7 +275,7 @@ window.tradeground = {
           observer.unobserve(entry.target);
         }
       },
-      { threshold: 0.25 },
+      { threshold: 0.15 },
     );
     items.forEach((item) => observer.observe(item));
   },

@@ -57,7 +57,9 @@
   letter-spacing: -0.02em;
 }
 
+/* The logo keeps its daytime colours in dark mode too, so it is always the same little stall. */
 .logo-mark {
+  --line: #2c3256;
   flex: none;
   overflow: visible;
 }
@@ -69,7 +71,7 @@
   stroke-linecap: round;
 }
 
-.lm-wall { fill: var(--surface); }
+.lm-wall { fill: #fffdf8; }
 .lm-roof { fill: var(--sun); transform-origin: 20px 15px; transition: transform 320ms var(--ease-back); }
 .lm-stripe { fill: none; }
 .lm-candle { stroke-width: 1.6; transform-box: fill-box; transform-origin: bottom; transition: transform 320ms var(--ease-back); }
@@ -2111,7 +2113,12 @@
   }
 
   .town {
-    min-width: 820px;
+    min-width: 900px;
+  }
+
+  /* Shorter signs, so neighbouring ones don't overlap at this size. */
+  .sign-level {
+    display: none;
   }
 
   .town-hint {
