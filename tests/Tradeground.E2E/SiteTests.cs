@@ -251,6 +251,43 @@ public sealed partial class SiteTests(LiveApp app)
         Assert.True(problems.Count == 0, $"{path}:\n{string.Join('\n', problems)}");
     }
 
+    /// <summary>
+    /// On the narrowest common phone (320px), nothing pokes out past the right edge. A page can look
+    /// fine because the body hides the overflow, while a card is still cut off, so this checks every
+    /// element, not only the page's scroll width. Things inside a box that scrolls on purpose (the
+    /// town picture) are allowed to be wider than the screen.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Pages))]
+    public async Task Every_page_fits_the_narrowest_phone_without_anything_cut_off(string path, string heading)
+    {
+        var page = await app.NewVisitorAsync();
+        await page.SetViewportSizeAsync(320, 700);
+        await page.GotoAsync(path);
+        await ExpectHeadingAsync(page, heading);
+        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+
+        var cutOff = await page.EvaluateAsync<string[]>(
+            """
+            () => {
+              const width = document.documentElement.clientWidth;
+              const insideScroller = el => {
+                for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+                  if (getComputedStyle(a).overflowX !== 'visible' && a.getBoundingClientRect().right <= width + 1) return true;
+                }
+                return false;
+              };
+              const found = [...document.querySelectorAll('body *')]
+                .filter(el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.right > width + 1 && !insideScroller(el); })
+                .map(el => `${el.tagName.toLowerCase()}.${[...el.classList].join('.')} ends at ${Math.round(el.getBoundingClientRect().right)}px`);
+              if (document.documentElement.scrollWidth > width) found.unshift(`page scrolls sideways to ${document.documentElement.scrollWidth}px`);
+              return found.slice(0, 10);
+            }
+            """);
+
+        Assert.True(cutOff.Length == 0, $"{path} at 320px wide:\n{string.Join('\n', cutOff)}");
+    }
+
     [Theory]
     [MemberData(nameof(Pages))]
     public async Task Every_page_stops_moving_when_the_device_asks_for_reduced_motion(string path, string heading)

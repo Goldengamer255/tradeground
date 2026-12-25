@@ -528,6 +528,14 @@ button {
   gap: var(--s-3);
 }
 
+/* Buttons in a row move to a new line first; only one wider than the whole row (a long
+   label on a phone) wraps its own text instead of sticking out. */
+.cta .btn {
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+}
+
 /* ===================================================================== 6. Components */
 
 /* ---------- Buttons ----------
@@ -1269,6 +1277,8 @@ button {
   text-decoration-color: var(--sun-edge);
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
+  /* Long addresses written out as link text may break anywhere rather than run off a phone screen. */
+  overflow-wrap: anywhere;
 }
 
 .prose a:hover {

@@ -307,6 +307,14 @@
   }
 }
 
+/* The smallest phones (320px): the logo, "Sign in" and the menu button only just fit side by side,
+   so the pill gets a little narrower. */
+@media (max-width: 360px) {
+  .account-link {
+    padding-inline: 0.7rem;
+  }
+}
+
 /* ===================================================================== 3. Sign in: the town gate */
 
 .gate-page {

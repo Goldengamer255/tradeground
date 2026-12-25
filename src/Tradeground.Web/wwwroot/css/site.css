@@ -978,11 +978,13 @@
   box-shadow: 0 6px 0 var(--line);
 }
 
+/* Wraps so that on the smallest phones the price drops under the label instead of past the edge. */
 .live-head {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: var(--s-4);
+  gap: var(--s-2) var(--s-4);
   margin-bottom: var(--s-2);
 }
 
@@ -1120,6 +1122,7 @@
   --stop: 52px;
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   padding-top: var(--card-y);
   scroll-margin-top: 6rem;
 }
@@ -1647,8 +1650,11 @@
   gap: var(--s-4);
 }
 
+/* minmax(0, 1fr), not the default auto column: an auto column grows to fit the long
+   GitHub link below, which pushed the whole page wider than a phone screen. */
 .contact-body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s-7);
 }
 
@@ -2245,6 +2251,15 @@
   .logo-mark {
     width: 34px;
     height: 34px;
+  }
+
+  .topbar-inner {
+    gap: var(--s-2);
+    padding-inline: var(--s-3);
+  }
+
+  .topbar-end {
+    gap: var(--s-1);
   }
 }
 
