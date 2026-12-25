@@ -73,15 +73,21 @@ public static class SecurityHeaders
 
         app.Use(async (context, next) =>
         {
-            var headers = context.Response.Headers;
-            headers.ContentSecurityPolicy = ContentSecurityPolicy;
-            headers.XContentTypeOptions = "nosniff";
-            headers["Referrer-Policy"] = "no-referrer";
-            headers["Permissions-Policy"] = PermissionsPolicy;
+            // Set just before the response starts, not now: the exception handler clears every header
+            // before it writes a 500, and this way even that error page still gets them.
+            context.Response.OnStarting(static state =>
+            {
+                var headers = ((HttpResponse)state).Headers;
+                headers.ContentSecurityPolicy = ContentSecurityPolicy;
+                headers.XContentTypeOptions = "nosniff";
+                headers["Referrer-Policy"] = "no-referrer";
+                headers["Permissions-Policy"] = PermissionsPolicy;
 
-            // Puts this site in its own browsing context group: a page that opened it in a popup can't
-            // reach into its window, and it can't reach into theirs.
-            headers["Cross-Origin-Opener-Policy"] = "same-origin";
+                // Puts this site in its own browsing context group: a page that opened it in a popup can't
+                // reach into its window, and it can't reach into theirs.
+                headers["Cross-Origin-Opener-Policy"] = "same-origin";
+                return Task.CompletedTask;
+            }, context.Response);
             await next(context);
         });
 

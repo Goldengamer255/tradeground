@@ -481,7 +481,7 @@ public sealed class HardeningEdgeTests
         AssertSecurityHeaders(limited);
     }
 
-    [Fact(Skip = "Bug: UseExceptionHandler runs outside UseSecurity and clears the response headers before writing the 500, so unexpected-error responses lose Content-Security-Policy, X-Content-Type-Options, Referrer-Policy, Permissions-Policy and Cross-Origin-Opener-Policy.")]
+    [Fact]
     public async Task An_unexpected_500_still_carries_the_security_headers()
     {
         await using var app = new WebApplicationFactory<Program>().WithWebHostBuilder(web =>
