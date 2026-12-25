@@ -4,8 +4,10 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Testcontainers.PostgreSql;
+using Tradeground.Api.Accounts;
 using Tradeground.Contracts;
 
 namespace Tradeground.Api.Tests.Accounts;
@@ -111,7 +113,11 @@ public sealed class PostgresFixture : IAsyncLifetime
 
         var connectionString = new NpgsqlConnectionStringBuilder(container.GetConnectionString()) { Database = name }.ConnectionString;
         var app = new AccountsApp(connectionString, passwordAttemptsPerMinute);
-        _ = app.Server; // Start it now, so migrations run before the test begins.
+        _ = app.Server; // Start it now...
+
+        // ...and wait for the migrations, which run in the background (see DatabaseMigration), because
+        // some tests read and write the database directly instead of through the API.
+        await app.Services.GetRequiredService<DatabaseMigration>().Completed;
         return app;
     }
 }

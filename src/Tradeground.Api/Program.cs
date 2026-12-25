@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Http.Json;
+using Tradeground.Api;
 using Tradeground.Api.Accounts;
 using Tradeground.Api.Charts;
 using Tradeground.Api.Endpoints;
@@ -31,6 +32,8 @@ builder.Services.AddSingleton(_ => HistoryLibrary.LoadBuiltIn());
 builder.Services.AddSingleton<HistoryRoomRegistry>();
 builder.Services.AddSingleton<HistoryTicker>();
 builder.Services.AddSingleton<IGameRecords, NoGameRecords>();
+// Reads the market data above in the background once the server is up, so no visitor waits for it.
+builder.Services.AddHostedService<MarketDataWarmup>();
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
 
@@ -67,24 +70,41 @@ app.Use(async (context, next) =>
 // Content-Security-Policy and the rest) on every response. See Security/SecurityHeaders.cs.
 app.UseSecurity();
 
-// The browser app (Tradeground.Web, Blazor WebAssembly) is served from here: one origin, one
-// container. App files revalidate on every load so a deploy is never half-old; the fonts never
-// change, so they cache for a week. Blazor's own loader also checks every runtime file by hash.
-app.UseBlazorFrameworkFiles();
-app.UseStaticFiles(new StaticFileOptions
+// The fonts never change, so browsers may keep them for a week instead of asking again on every
+// visit. Set just before the response goes out, so it replaces the "no-cache" MapStaticAssets gives
+// every file whose name has no fingerprint (see below).
+app.Use((context, next) =>
 {
-    OnPrepareResponse = context =>
-        context.Context.Response.Headers.CacheControl =
-            context.Context.Request.Path.StartsWithSegments("/fonts") ? "public, max-age=604800" : "no-cache",
+    if (context.Request.Path.StartsWithSegments("/fonts"))
+    {
+        context.Response.OnStarting(() =>
+        {
+            context.Response.Headers.CacheControl = "public, max-age=604800";
+            return Task.CompletedTask;
+        });
+    }
+
+    return next(context);
 });
 
-// Optional accounts: updates the database schema, then reads the sign-in cookie on every request
-// that reaches an endpoint. Does nothing when accounts are off.
+// Optional accounts: updates the database schema in the background (API requests wait for it), then
+// reads the sign-in cookie on every request that reaches an endpoint. Does nothing when accounts are off.
 await app.UseAccountsAsync();
 
-// Per-client rate limits (Security/RateLimits.cs). After the static files, so the page and its files are
-// never limited, and after sign-in, so the password limit sits behind the same pipeline as before.
+// Per-client rate limits (Security/RateLimits.cs). The page and its files are never limited (only /api
+// requests count), and this comes after sign-in, so the password limit sits behind the same pipeline as before.
 app.UseRateLimits();
+
+// The browser app (Tradeground.Web, Blazor WebAssembly) is served from here: one origin, one
+// container. MapStaticAssets serves the files the build listed, and the build already compressed each
+// one with Brotli and gzip, so the browser downloads the small copy and the server does no work.
+// Caching keeps a deploy from ever being half-old:
+//   - Files with a fingerprint (a hash of their content) in the name, such as
+//     dotnet.native.rw4kynp763.wasm, are cached for a year: new content gets a new name.
+//   - Files without one (index.html, the css, blazor.webassembly.js, dotnet.js) are "no-cache": the
+//     browser asks every time and gets a tiny "304 Not Modified" when nothing changed. dotnet.js holds
+//     the list of fingerprinted names, so a new deploy is picked up on the next load.
+app.MapStaticAssets();
 
 app.MapHealthChecks("/health");
 app.MapHub<MarketHub>(MarketEvents.HubPath);
@@ -96,7 +116,11 @@ app.MapHistoryEndpoints();
 // Unknown API addresses are a 404, never the web page. Every other unknown address loads the app,
 // whose router handles it (/chart, /play/ABC123 ...), so deep links and refreshes work.
 app.MapFallback("/api/{**path}", () => Results.NotFound());
-app.MapFallbackToFile("index.html");
+// "no-cache" here too: without it a browser may guess how long to keep the page and show an old one.
+app.MapFallbackToFile("index.html", new StaticFileOptions
+{
+    OnPrepareResponse = context => context.Context.Response.Headers.CacheControl = "no-cache",
+});
 
 app.Run();
 

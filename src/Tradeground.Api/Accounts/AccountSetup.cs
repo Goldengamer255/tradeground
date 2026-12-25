@@ -62,6 +62,9 @@ public static class AccountSetup
         // Saving games: replaces the do-nothing NoGameRecords.
         services.Replace(ServiceDescriptor.Singleton<IGameRecords, EfGameRecords>());
 
+        // Brings the schema up to date in the background at startup (see DatabaseMigration).
+        services.AddSingleton<DatabaseMigration>();
+
         // ---- Identity: users, password hashing, lockout ----
         services
             .AddIdentityCore<AppUser>(options =>
@@ -146,28 +149,33 @@ public static class AccountSetup
     }
 
     /// <summary>
-    /// Brings the database schema up to date, then adds sign-in to the request pipeline. Does nothing
-    /// when accounts are off.
+    /// Starts bringing the database schema up to date, then adds sign-in to the request pipeline. Does
+    /// nothing when accounts are off.
     /// </summary>
-    public static async Task UseAccountsAsync(this WebApplication app)
+    public static Task UseAccountsAsync(this WebApplication app)
     {
         if (!app.Services.GetRequiredService<AccountsFeature>().Enabled)
         {
-            return;
+            return Task.CompletedTask;
         }
 
-        // Migrations run at startup, before the first request. Simple, and safe here because at most one
-        // copy of the app runs (maxReplicas: 1 in infra/main.bicep). With several copies starting at once
-        // they could race to change the schema; then migrations would become a separate deploy step
-        // (dotnet ef migrations bundle) that runs once before the new version starts.
-        await using (var scope = app.Services.CreateAsyncScope())
+        // The schema is brought up to date in the background, so the page can be served meanwhile; only
+        // requests that can use the database wait for it (see DatabaseMigration for why and how).
+        var migration = app.Services.GetRequiredService<DatabaseMigration>();
+        migration.Start();
+        app.Use(async (context, next) =>
         {
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            await db.Database.MigrateAsync();
-        }
+            if (!migration.Completed.IsCompleted && DatabaseMigration.NeedsDatabase(context.Request.Path))
+            {
+                await migration.Completed.WaitAsync(context.RequestAborted);
+            }
+
+            await next(context);
+        });
 
         app.UseAuthentication();
         app.UseAuthorization();
+        return Task.CompletedTask;
     }
 
     /// <summary>The EF Core settings, shared by the app and the design-time factory so both see one model.</summary>
