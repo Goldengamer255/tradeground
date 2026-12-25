@@ -2,24 +2,27 @@
     The hidden value, drawn as dice, plus the fair-value estimate a player can make from what they
     know. Once the round is settled every die is shown and the estimate becomes the final value.
 *@
-<section class="rail" aria-label="The hidden @Words.Dice">
-    <ul class="dice">
+<section class="mm-rail" aria-labelledby="rail-title">
+    @* A felt tray on the booth's counter: the dice everyone is guessing at. *@
+    <div class="mm-tray">
+    <h2 id="rail-title" class="mm-rail-title">The hidden @Words.Dice</h2>
+    <ul class="mm-dice">
         @for (var number = 1; number <= Mode.DiceCount; number++)
         {
             var value = Known.TryGetValue(number, out var v) ? v : (int?)null;
             var mine = number == MineDie;
             var flipOrder = FlipOrder(number);
-            var classes = $"die {(value is null ? "hidden" : "known")}{(mine ? " mine" : "")}{(flipOrder >= 0 ? $" flip order-{Math.Min(flipOrder, 9)}" : "")}";
+            var classes = $"mm-die {(value is null ? "hidden" : "known")}{(mine ? " mine" : "")}{(flipOrder >= 0 ? $" flip order-{Math.Min(flipOrder, 9)}" : "")}";
             var label = value is null ? $"{Words.Die} {number}: hidden" : $"{Words.Die} {number}: {value}{(mine ? " (only you can see this)" : "")}";
             <li class="@classes" aria-label="@label">
-                <span class="die-face">
+                <span class="mm-die-face">
                     @if (value is null)
                     {
                         <text>?</text>
                     }
                     else if (Mode.DiceSides == 6)
                     {
-                        <span class="pips-grid">
+                        <span class="mm-pips">
                             @for (var cell = 1; cell <= 9; cell++)
                             {
                                 @if (Pips[value.Value].Contains(cell))
@@ -41,23 +44,25 @@
             </li>
         }
     </ul>
+    </div>
 
-    <div class="estimate">
+    @* The price tag: what all this is worth, as far as this viewer can tell. *@
+    <div class="mm-estimate">
         @if (SettledAt is { } final)
         {
-            <span class="estimate-label">Final value</span>
-            <span class="estimate-value anim-stamp" @key="final">@Format.Number(final)</span>
-            <span class="estimate-range">
+            <span class="mm-estimate-label">Final value</span>
+            <span class="mm-estimate-value anim-stamp" @key="final">@Format.Number(final)</span>
+            <span class="mm-estimate-range">
                 The @Words.Dice added up to @Format.Number(Known.Values.Sum())@(Mode.ValuePerPip == 1 ? "" : $", worth {Mode.ValuePerPip} each")
             </span>
         }
         else
         {
             var estimate = FairValue.Of(Mode, Known);
-            <span class="estimate-label">@Words.Estimate, from @estimate.KnownCount of @Mode.DiceCount @Words.Dice</span>
+            <span class="mm-estimate-label">@Words.Estimate, from @estimate.KnownCount of @Mode.DiceCount @Words.Dice</span>
             @* Keyed by the value, so the number pops each time news changes the estimate. *@
-            <span class="estimate-value anim-pop" @key="estimate.Value">@Format.Number(estimate.Value)</span>
-            <span class="estimate-range">
+            <span class="mm-estimate-value anim-pop" @key="estimate.Value">@Format.Number(estimate.Value)</span>
+            <span class="mm-estimate-range">
                 @(estimate.Low == estimate.High ? $"Every {Words.Die} is known" : $"Anywhere from {Format.Number(estimate.Low)} to {Format.Number(estimate.High)}")
             </span>
         }

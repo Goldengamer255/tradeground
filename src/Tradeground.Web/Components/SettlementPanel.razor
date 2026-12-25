@@ -1,12 +1,23 @@
-@* The end of a Market Maker round: the true value, the ranking, and (for a player) their own sum. *@
-<section class="panel results" aria-labelledby="results-title" @ref="Element">
-    <h2 id="results-title">Round over</h2>
-    <p class="results-value">Settled at @Format.Number(Settlement.TrueValue)</p>
-    <p class="muted">@Explanation</p>
+@*
+    The end of a Market Maker round: the booth closes. A "Closed" sign swings in, the true value stamps
+    on, and the ranking settles in one row at a time, with medals for the top three.
+*@
+<section class="panel mm-results" aria-labelledby="results-title" @ref="Element">
+    <svg class="mm-closed-sign" viewBox="0 0 120 70" aria-hidden="true">
+        <path class="sign-string" d="M30 20 60 4l30 16" />
+        <circle class="sign-nail" cx="60" cy="4" r="3" />
+        <rect class="sign-board" x="12" y="20" width="96" height="44" rx="8" />
+        <g class="sign-word"><text x="60" y="49" text-anchor="middle">Closed</text></g>
+    </svg>
+    <div class="mm-results-head">
+        <h2 id="results-title">Round over</h2>
+        <p class="mm-results-value">Settled at @Format.Number(Settlement.TrueValue)</p>
+    </div>
+    <p class="mm-results-why">@Explanation</p>
     <div class="table-wrap">
-        <table>
+        <table class="table">
             <thead>
-                <tr><th>Rank</th><th>Player</th><th>@Words.Position</th><th>@Words.Cash</th><th>Profit</th></tr>
+                <tr><th scope="col">Rank</th><th scope="col">Player</th><th scope="col">@Words.Position</th><th scope="col">@Words.Cash</th><th scope="col">Profit</th></tr>
             </thead>
             <tbody>
                 @if (Settlement.Results.Count == 0)
@@ -18,9 +29,10 @@
                     var me = r.DisplayName == MyName;
                     <tr class="@(me ? "me" : "")">
                         <td>
-                            @if (r.Rank == 1)
+                            @if (r.Rank <= 3)
                             {
-                                <span class="badge badge-sun">1st</span>
+                                @* Medals for the podium: the number is in the medal, so it never relies on colour. *@
+                                <span class="mm-medal place-@r.Rank">@HistoryFormat.Ordinal(r.Rank)</span>
                             }
                             else
                             {
@@ -30,7 +42,7 @@
                         <td>@r.DisplayName@(me ? " (you)" : "")</td>
                         <td>@Format.Signed(r.Position)</td>
                         <td>@Format.Number(r.Cash)</td>
-                        <td class="@(r.ProfitAndLoss > 0 ? "up" : r.ProfitAndLoss < 0 ? "down" : "")">@Format.Signed(r.ProfitAndLoss)</td>
+                        <td class="@(r.ProfitAndLoss > 0 ? "g-up" : r.ProfitAndLoss < 0 ? "g-down" : "")">@Format.Signed(r.ProfitAndLoss)</td>
                     </tr>
                 }
             </tbody>

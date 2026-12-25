@@ -12,16 +12,19 @@
 
 <PageTitle>Trade Through History · Tradeground</PageTitle>
 
-<main class="page h-setup">
-    <header class="h-intro">
-        <div class="title-row">
+<main class="page game h-setup">
+    @* The time museum: where this game lives in the market town. Its clock tower keeps (slow) time. *@
+    <header class="g-scene g-scene-museum">
+        <div class="g-scene-text">
+            <p class="g-scene-place">The time museum</p>
             <h1>Trade a real market. Find out which one at the end.</h1>
+            <p class="g-scene-lede">
+                A real chart from the past plays out one candle at a time. You don't know the market or the year.
+                Buy, sell and set stop-losses through a real order book, then see if you beat simply buying and holding.
+            </p>
+            <button class="btn btn-secondary btn-sm" type="button" @onclick="() => HowTo.Show(HowTo.TradeHistory)">How to play</button>
         </div>
-        <p class="lede">
-            A real chart from the past plays out one candle at a time. You don't know the market or the year.
-            Buy, sell and set stop-losses through a real order book, then see if you beat simply buying and holding.
-        </p>
-        <button class="btn btn-light btn-sm" type="button" @onclick="() => HowTo.Show(HowTo.TradeHistory)">How to play</button>
+        @MuseumArt
     </header>
 
     @if (loadError is not null)
@@ -36,12 +39,12 @@
             <div class="skeleton h-skeleton-new"></div>
             <div class="skeleton h-skeleton-side"></div>
         </div>
-        <p class="waiting" role="status"><span class="loader" aria-hidden="true"><i></i><i></i><i></i></span>Loading the markets…</p>
+        <p class="g-waiting" role="status"><span class="g-loader" aria-hidden="true"><i></i><i></i><i></i></span>Loading the markets…</p>
     }
     else
     {
         <div class="h-setup-grid">
-            <section class="panel panel-raised" aria-labelledby="new-title">
+            <section class="panel h-new" aria-labelledby="new-title">
                 <h2 id="new-title">New game</h2>
 
                 <fieldset class="h-choice">
@@ -53,6 +56,7 @@
                                 <span class="h-mode-art" aria-hidden="true">@ModeArt(m)</span>
                                 <strong>@title</strong>
                                 <span class="h-mode-text">@text</span>
+                                <span class="h-mode-tick" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" /></svg></span>
                             </button>
                         }
                     </div>
@@ -60,8 +64,11 @@
 
                 <div class="h-settings">
                     <fieldset class="h-choice">
-                        <legend>Time limit</legend>
-                        <div class="segmented">
+                        <legend>
+                            <svg class="h-legend-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2h10M5 18h10M6 2c0 5 8 5 8 8s-8 3-8 8M14 2c0 5-8 5-8 8s8 3 8 8" /></svg>
+                            Time limit
+                        </legend>
+                        <div class="segmented h-chunky">
                             @foreach (var m in options.Minutes)
                             {
                                 <button type="button" aria-pressed="@Pressed(minutes == m)" @onclick="() => minutes = m">@m minutes</button>
@@ -70,8 +77,11 @@
                     </fieldset>
 
                     <fieldset class="h-choice">
-                        <legend>Starting money (credits)</legend>
-                        <div class="segmented">
+                        <legend>
+                            <svg class="h-legend-icon" viewBox="0 0 20 20" aria-hidden="true"><ellipse cx="10" cy="6" rx="7" ry="3" /><path d="M3 6v8c0 1.7 3.1 3 7 3s7-1.3 7-3V6M3 10c0 1.7 3.1 3 7 3s7-1.3 7-3" /></svg>
+                            Starting money (credits)
+                        </legend>
+                        <div class="segmented h-chunky">
                             @foreach (var c in options.StartingCash)
                             {
                                 <button type="button" aria-pressed="@Pressed(cash == c)" @onclick="() => cash = c">@Format.Number(c / 100)</button>
@@ -89,7 +99,7 @@
                         </label>
                         <div class="field">
                             <label for="host-name">Your name (optional; leave it empty for a made-up one)</label>
-                            <input id="host-name" maxlength="20" autocomplete="off" @bind="hostName" />
+                            <input id="host-name" class="input" maxlength="20" autocomplete="off" @bind="hostName" />
                         </div>
                     </div>
                 }
@@ -98,32 +108,35 @@
                 <p class="form-error" role="alert">@createError</p>
             </section>
 
-            <div class="stack">
-                <section class="panel" aria-labelledby="join-title">
+            <div class="h-setup-side">
+                <section class="panel h-join" aria-labelledby="join-title">
                     <h2 id="join-title">Join friends</h2>
-                    <form class="ticket" @onsubmit="Join" novalidate>
+                    <form class="g-ticket" @onsubmit="Join" novalidate>
                         <div class="field">
                             <label for="join-code">Room code</label>
-                            <input id="join-code" class="h-code-input" maxlength="6" autocomplete="off" autocapitalize="characters"
+                            <input id="join-code" class="input h-code-input" maxlength="6" autocomplete="off" autocapitalize="characters"
                                    spellcheck="false" placeholder="ABC123" aria-invalid="@(joinError is null ? "false" : "true")"
                                    @bind="joinCode" @bind:event="oninput" />
                         </div>
                         <div class="field">
                             <label for="join-name">Your name (optional)</label>
-                            <input id="join-name" maxlength="20" autocomplete="off" @bind="joinName" />
+                            <input id="join-name" class="input" maxlength="20" autocomplete="off" @bind="joinName" />
                         </div>
-                        <button class="btn btn-dark" type="submit" disabled="@busy">Join the room</button>
+                        <button class="btn btn-secondary" type="submit" disabled="@busy">Join the room</button>
                         <p class="form-error" role="alert">@joinError</p>
                     </form>
                 </section>
 
-                <section class="panel" aria-labelledby="bots-title">
-                    <h2 id="bots-title">The computer traders</h2>
-                    <p class="muted">Each follows one simple rule. Who wins changes with the market.</p>
+                <section class="panel h-folk" aria-labelledby="bots-title">
+                    <h2 id="bots-title">Meet the townsfolk</h2>
+                    <p class="h-folk-intro">The four computer traders each follow one simple rule. Who wins changes with the market.</p>
                     <ul class="h-bots">
                         @foreach (var bot in options.Bots)
                         {
-                            <li><strong>@bot.Name</strong> <span>@bot.Style</span></li>
+                            <li>
+                                <BotAvatar Kind="Townsfolk.FromName(bot.Name)" Size="48" Class="h-avatar" />
+                                <span><strong>@bot.Name</strong> <span>@bot.Style</span></span>
+                            </li>
                         }
                     </ul>
                 </section>
@@ -136,7 +149,7 @@
     private static readonly (HistoryMode Mode, string Title, string Text)[] Modes =
     [
         (HistoryMode.Solo, "Solo", "Just you and the market. Starts straight away."),
-        (HistoryMode.Bots, "Against computer traders", "Race four simple trading robots. Starts straight away."),
+        (HistoryMode.Bots, "Against computer traders", "Race the four townsfolk, each with one simple rule. Starts straight away."),
         (HistoryMode.Friends, "With friends", "Get a room code to share, then start when everyone's in."),
     ];
 
@@ -158,26 +171,62 @@
 
     private static string Pressed(bool on) => on ? "true" : "false";
 
-    /// <summary>A tiny picture per mode: one candle for solo, a row of four for the robots, two for friends.</summary>
+    /// <summary>
+    /// A tiny picture per mode: one visitor with a lantern for solo, the four townsfolk for the computer
+    /// traders, and a little crowd of friends. Decorative only (the button's words say it all).
+    /// </summary>
     private static RenderFragment ModeArt(HistoryMode m) => __builder =>
     {
-        <svg viewBox="0 0 48 28" width="48" height="28">
-            @switch (m)
-            {
-                case HistoryMode.Solo:
-                    <rect class="h-art-up" x="20" y="4" width="8" height="20" rx="2" />
-                    break;
-                case HistoryMode.Bots:
-                    <rect class="h-art-up" x="4" y="10" width="7" height="14" rx="2" />
-                    <rect class="h-art-down" x="15" y="6" width="7" height="16" rx="2" />
-                    <rect class="h-art-up" x="26" y="2" width="7" height="18" rx="2" />
-                    <rect class="h-art-down" x="37" y="8" width="7" height="12" rx="2" />
-                    break;
-                default:
-                    <rect class="h-art-up" x="12" y="6" width="8" height="18" rx="2" />
-                    <rect class="h-art-sun" x="28" y="2" width="8" height="20" rx="2" />
-                    break;
-            }
+        switch (m)
+        {
+            case HistoryMode.Solo:
+                <svg viewBox="0 0 56 40" width="56" height="40">
+                    <circle class="h-art-head" cx="24" cy="11" r="6" />
+                    <path class="h-art-body" d="M14 38c0-9 4-15 10-15s10 6 10 15z" />
+                    <path class="h-art-line" d="M38 14v8" />
+                    <rect class="h-art-lantern" x="34" y="22" width="8" height="11" rx="2" />
+                </svg>
+                break;
+            case HistoryMode.Bots:
+                @* The townsfolk themselves, standing in a row (two by two on a phone). *@
+                <span class="h-art-folk">
+                    @foreach (var person in Townsfolk.All)
+                    {
+                        <BotAvatar Kind="person.Kind" Size="30" Still="true" />
+                    }
+                </span>
+                break;
+            default:
+                <svg viewBox="0 0 56 40" width="56" height="40">
+                    <circle class="h-art-head alt" cx="14" cy="14" r="5" />
+                    <path class="h-art-body alt" d="M5 38c0-8 4-13 9-13s9 5 9 13z" />
+                    <circle class="h-art-head alt2" cx="42" cy="14" r="5" />
+                    <path class="h-art-body alt2" d="M33 38c0-8 4-13 9-13s9 5 9 13z" />
+                    <circle class="h-art-head" cx="28" cy="10" r="6" />
+                    <path class="h-art-body" d="M18 38c0-9 4-15 10-15s10 6 10 15z" />
+                </svg>
+                break;
+        }
+    };
+
+    /// <summary>The museum in the scene header: columns, steps and a clock tower whose minute hand moves.</summary>
+    private static readonly RenderFragment MuseumArt = __builder =>
+    {
+        <svg class="g-scene-art museum-art" viewBox="0 0 240 160" aria-hidden="true">
+            <path class="art-ground" d="M6 148h228" />
+            <rect class="art-tower" x="98" y="18" width="44" height="70" rx="3" />
+            <path class="art-tower-roof" d="M94 20 120 2l26 18z" />
+            <circle class="art-clock" cx="120" cy="46" r="15" />
+            <g class="art-hand-hour"><line x1="120" y1="46" x2="120" y2="37" /></g>
+            <g class="art-hand-minute"><line x1="120" y1="46" x2="120" y2="33" /></g>
+            <circle class="art-clock-pin" cx="120" cy="46" r="2" />
+            <path class="art-pediment" d="M40 84 120 58l80 26z" />
+            <rect class="art-hall" x="46" y="84" width="148" height="52" />
+            <path class="art-columns" d="M62 90v40M86 90v40M154 90v40M178 90v40" />
+            <path class="art-door" d="M108 136v-26a12 12 0 0 1 24 0v26z" />
+            <rect class="art-steps" x="36" y="136" width="168" height="6" rx="2" />
+            <rect class="art-steps" x="28" y="142" width="184" height="6" rx="2" />
+            <path class="art-outline" d="M40 84 120 58l80 26M46 84v52h148V84" />
         </svg>
     };
 

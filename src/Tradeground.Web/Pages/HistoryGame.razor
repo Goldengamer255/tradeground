@@ -27,8 +27,8 @@
 @switch (screen)
 {
     case Screen.Loading:
-        <main class="page">
-            <p class="waiting" role="status"><span class="loader" aria-hidden="true"><i></i><i></i><i></i></span>Opening the game…</p>
+        <main class="page game h-game">
+            <p class="g-waiting" role="status"><span class="g-loader" aria-hidden="true"><i></i><i></i><i></i></span>Opening the museum…</p>
         </main>
         break;
 
@@ -39,49 +39,52 @@
                 <form class="h-join-inline" @onsubmit="JoinNow" novalidate>
                     <div class="field">
                         <label for="join-name">Your name (optional)</label>
-                        <input id="join-name" maxlength="20" autocomplete="off" @bind="joinName" />
+                        <input id="join-name" class="input" maxlength="20" autocomplete="off" @bind="joinName" />
                     </div>
                     <button class="btn btn-primary" type="submit" disabled="@busy">Join the game</button>
                 </form>
             }
-            <a class="btn btn-light" href="history">Trade Through History</a>
+            <a class="btn btn-secondary" href="history">Trade Through History</a>
         </Notice>
         break;
 
     case Screen.Lobby:
-        <main class="page">
-            <section class="host-head h-lobby" aria-labelledby="lobby-title">
-                @* One tile per character, like a departures board, the same as Market Maker's room code. *@
-                <p class="room-code">
-                    <span class="visually-hidden">Room code</span>
-                    @foreach (var character in Code)
-                    {
-                        <span>@character</span>
-                    }
-                </p>
-                <div class="h-lobby-text">
-                    <div class="title-row">
-                        <h1 id="lobby-title">Waiting for players</h1>
-                        <button class="btn btn-light btn-sm" type="button" @onclick="() => HowTo.Show(HowTo.TradeHistory)">How to play</button>
-                    </div>
-                    <p class="muted">Friends open <strong>@Host/history</strong> and enter this code, or use the link.</p>
+        <main class="page game h-game">
+            @* The museum's waiting room: the code on a departures-style board, and everyone who has arrived. *@
+            <section class="g-scene h-lobby" aria-labelledby="lobby-title">
+                <div class="h-lobby-board">
+                    <p class="g-code">
+                        <span class="visually-hidden">Room code</span>
+                        @foreach (var character in Code)
+                        {
+                            <span>@character</span>
+                        }
+                    </p>
+                </div>
+                <div class="g-scene-text h-lobby-text">
+                    <p class="g-scene-place">The time museum's waiting room</p>
+                    <h1 id="lobby-title">Waiting for players</h1>
+                    <p class="g-scene-lede">Friends open <strong>@Host/history</strong> and enter this code, or use the link.</p>
                     <div class="h-share">
                         <code>@ShareLink</code>
-                        <button class="btn btn-light btn-sm" type="button" @onclick="CopyLink">Copy link</button>
+                        <button class="btn btn-secondary btn-sm" type="button" @onclick="CopyLink">Copy link</button>
                     </div>
-                    <p class="players" aria-live="polite">
-                        <span class="pulse" aria-hidden="true"></span>
-                        <span class="players-count anim-pop" @key="PeopleCount">@PeopleText</span>
+                    <p class="g-players" aria-live="polite">
+                        <span class="g-live" aria-hidden="true"></span>
+                        <span class="g-players-count anim-pop" @key="PeopleCount">@PeopleText</span>
                     </p>
-                    <p class="muted">@room!.Minutes minutes, @HistoryFormat.Money(room.StartingCash) credits each, @(HasBots ? "with the computer traders" : "no computer traders").</p>
-                    @if (me?.IsHost == true)
-                    {
-                        <button class="btn btn-primary btn-lg" type="button" disabled="@busy" @onclick="StartGame">Start the game</button>
-                    }
-                    else
-                    {
-                        <p class="waiting" role="status"><span class="loader" aria-hidden="true"><i></i><i></i><i></i></span>Waiting for the host to start the game…</p>
-                    }
+                    <p class="h-lobby-rules">@room!.Minutes minutes, @HistoryFormat.Money(room.StartingCash) credits each, @(HasBots ? "with the computer traders" : "no computer traders").</p>
+                    <div class="g-actions">
+                        @if (me?.IsHost == true)
+                        {
+                            <button class="btn btn-primary btn-lg" type="button" disabled="@busy" @onclick="StartGame">Start the game</button>
+                        }
+                        else
+                        {
+                            <p class="g-waiting" role="status"><span class="g-loader" aria-hidden="true"><i></i><i></i><i></i></span>Waiting for the host to start the game…</p>
+                        }
+                        <button class="btn btn-ghost btn-sm" type="button" @onclick="() => HowTo.Show(HowTo.TradeHistory)">How to play</button>
+                    </div>
                 </div>
             </section>
 
@@ -93,7 +96,15 @@
                         var isMe = person.Name == me?.Name;
                         @* Keyed by name, so a new arrival is the element that animates in, wherever it sorts. *@
                         <li class="@(isMe ? "me" : "")" @key="person.Name">
-                            <span>@person.Name@(isMe ? " (you)" : "")</span>
+                            @if (Townsfolk.FromName(person.Name) is { } kind)
+                            {
+                                <BotAvatar Kind="kind" Size="32" Class="h-avatar" />
+                            }
+                            else
+                            {
+                                <span class="h-person" aria-hidden="true">@Initial(person.Name)</span>
+                            }
+                            <span class="h-person-name">@person.Name@(isMe ? " (you)" : "")</span>
                             @if (person.IsBot)
                             {
                                 <span class="badge badge-quiet">computer</span>
@@ -106,10 +117,13 @@
         break;
 
     case Screen.Game:
-        <main class="page">
-            <div class="h-title title-row">
-                <h1>@(Finished ? "The market has closed" : "Trade Through History")</h1>
-                <button class="btn btn-light btn-sm" type="button" @onclick="() => HowTo.Show(HowTo.TradeHistory)">How to play</button>
+        <main class="page game h-game">
+            <div class="h-title">
+                <div>
+                    <p class="g-scene-place">The time museum</p>
+                    <h1>@(Finished ? "The market has closed" : "Trade Through History")</h1>
+                </div>
+                <button class="btn btn-secondary btn-sm" type="button" @onclick="() => HowTo.Show(HowTo.TradeHistory)">How to play</button>
             </div>
 
             @Board()
@@ -139,16 +153,19 @@
                                     <h2>Everyone's trades</h2>
                                     <small>Newest first</small>
                                 </summary>
-                                <ul class="feed tape">
+                                <ul class="g-feed g-tape">
                                     @if (tape.Count == 0)
                                     {
-                                        <li class="empty">No trades yet.</li>
+                                        <li class="g-empty">No trades yet.</li>
                                     }
                                     @foreach (var t in tape.Take(TapeShown))
                                     {
                                         var bought = t.AggressorSide == Side.Buy;
-                                        <li class="@(t.Sequence > tapeBaseline ? $"fresh {(bought ? "buy" : "sell")}" : "")" @key="t.Sequence">
-                                            <span class="@(bought ? "side-buy" : "side-sell")">@(bought ? "Bought" : "Sold")</span>
+                                        <li class="@((bought ? "buy" : "sell") + (t.Sequence > tapeBaseline ? " fresh" : ""))" @key="t.Sequence">
+                                            <span class="@(bought ? "g-side-buy" : "g-side-sell")">
+                                                <svg viewBox="0 0 10 10" aria-hidden="true"><path d="@(bought ? "M5 8.5V1.5M2 4.5 5 1.5l3 3" : "M5 1.5v7M2 5.5l3 3 3-3")" /></svg>
+                                                @(bought ? "Bought" : "Sold")
+                                            </span>
                                             <span>@Format.Number(t.Quantity) at @HistoryFormat.Money(t.Price)</span>
                                         </li>
                                     }
@@ -177,9 +194,9 @@
 
                     @if (Finished)
                     {
-                        <div class="cta h-again">
+                        <div class="g-actions h-again">
                             <a class="btn btn-primary" href="history">Play another market</a>
-                            <a class="btn btn-light" href="">Back to the games</a>
+                            <a class="btn btn-secondary" href="">Back to the games</a>
                         </div>
                     }
                 </div>
@@ -191,11 +208,21 @@
 @code {
     // ---------- Pieces of the game screen ----------
 
-    /// <summary>The dark scoreboard: the clock with its draining bar, and everyone's standing, live.</summary>
+    /// <summary>
+    /// The time machine's console: the clock with its draining bar on the left, everyone's standing on
+    /// the right, live. The townsfolk ride along with a face that shows how they're doing.
+    /// </summary>
     private RenderFragment Board() => __builder =>
     {
         <section class="h-board" aria-label="Clock and live standings">
             <div class="h-clock @(ClockUrgent ? "urgent" : "")">
+                @* A small clock face whose hand turns as the candles play: a picture of the same progress as the words below. *@
+                <svg class="h-dial" viewBox="0 0 40 40" aria-hidden="true">
+                    <circle class="h-dial-face" cx="20" cy="20" r="17" />
+                    <path class="h-dial-ticks" d="M20 5v3M35 20h-3M20 35v-3M5 20h3" />
+                    <g class="h-dial-hand" transform="rotate(@DialAngle 20 20)"><line x1="20" y1="20" x2="20" y2="9" /></g>
+                    <circle class="h-dial-pin" cx="20" cy="20" r="2.2" />
+                </svg>
                 <p class="h-clock-row">
                     <span class="h-clock-time" role="timer" aria-label="Time left">@HistoryFormat.Clock(MillisecondsLeftNow)</span>
                     <span class="h-clock-label">@(Finished ? "market closed" : "left")</span>
@@ -217,6 +244,10 @@
                     var css = entry.IsBenchmark ? "ghost" : entry.IsMe ? "me" : "";
                     <li class="@css" data-key="@entry.Key" @key="entry.Key">
                         <span class="h-rank">@(entry.Rank?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "")</span>
+                        @if (Townsfolk.FromName(entry.Key) is { } kind && entry.IsBot)
+                        {
+                            <BotAvatar Kind="kind" Mood="HistoryTownsfolk.MoodOf(entry.Value - room.StartingCash, Finished && entry.Rank == 1)" Size="28" Class="h-avatar" />
+                        }
                         @* Phones show a short name (the long one stays for screen readers) so six traders fit in two columns. *@
                         <span class="h-racer">
                             <span class="h-long">@entry.Label</span>
@@ -250,7 +281,7 @@
                 <h2 id="money-title">Your money</h2>
                 <small>You're <strong>@me.Name</strong></small>
             </div>
-            <dl class="stats h-stats">
+            <dl class="g-stats h-stats">
                 @* Keyed by value: a number pops when it changes, so you see what your trade did. *@
                 <div><dt>Cash</dt><dd><span class="anim-pop" @key="me.Cash">@HistoryFormat.Money(me.Cash)</span></dd></div>
                 <div><dt>Units</dt><dd><span class="anim-pop" @key="me.Units">@Format.Number(me.Units)</span></dd></div>
@@ -258,7 +289,7 @@
             </dl>
             <p class="h-pnl">
                 <span class="@Tone(me.ProfitAndLoss)"><span class="anim-pop" @key="me.ProfitAndLoss">@HistoryFormat.SignedMoney(me.ProfitAndLoss)</span> (@HistoryFormat.Change(me.Value, room.StartingCash))</span>
-                <span class="muted">since you started with @HistoryFormat.Money(room.StartingCash)</span>
+                <span class="g-quiet">since you started with @HistoryFormat.Money(room.StartingCash)</span>
             </p>
             @if (HistoryMarks.VersusAverage(room.Price, me.AverageCost) is { } onUnits)
             {
@@ -266,7 +297,7 @@
             }
             <p class="h-note">
                 Buying at the open and holding: <strong>@HistoryFormat.Money(BuyAndHoldNow)</strong> (@HistoryFormat.Change(BuyAndHoldNow, room.StartingCash)).
-                <span class="@(mine >= hold ? "up" : "down")">@(mine > hold ? "You're ahead of it." : mine < hold ? "You're behind it." : "You're level with it.")</span>
+                <span class="@(mine >= hold ? "g-up" : "g-down")">@(mine > hold ? "You're ahead of it." : mine < hold ? "You're behind it." : "You're level with it.")</span>
             </p>
         </section>
     };
@@ -278,7 +309,7 @@
                 <h2 id="ticket-title">Trade</h2>
                 <small>@TicketHint</small>
             </div>
-            <form class="ticket" @onsubmit="Submit" novalidate>
+            <form class="g-ticket" @onsubmit="Submit" novalidate>
                 <div class="segmented" role="group" aria-label="Buy or sell">
                     <button type="button" class="buy" aria-pressed="@Pressed(side == Side.Buy)" @onclick="() => SetSide(Side.Buy)">Buy</button>
                     <button type="button" class="sell" aria-pressed="@Pressed(side == Side.Sell)" @onclick="() => SetSide(Side.Sell)">Sell</button>
@@ -291,32 +322,32 @@
                         <button type="button" aria-pressed="@Pressed(kind == TicketKind.Stop)" @onclick="() => SetKind(TicketKind.Stop)">Stop-loss</button>
                     }
                 </div>
-                <div class="ticket-row">
+                <div class="g-ticket-row">
                     <div class="field">
                         <label for="quantity">Units</label>
-                        <input id="quantity" type="number" inputmode="numeric" min="1" step="1" aria-describedby="quantity-hint"
+                        <input id="quantity" class="input" type="number" inputmode="numeric" min="1" step="1" aria-describedby="quantity-hint"
                                aria-invalid="@(SizeWarning ? "true" : "false")" @bind="quantity" @bind:event="oninput" @bind:after="ClearTicketMessage" />
                     </div>
                     <div class="field" hidden="@(kind == TicketKind.Market)">
                         <label for="price">@(kind == TicketKind.Stop ? "Sell if it closes at or below" : side == Side.Buy ? "Pay at most" : "Sell for at least")</label>
-                        <input id="price" type="text" inputmode="decimal" autocomplete="off" placeholder="@HistoryFormat.Money(room!.Price)"
+                        <input id="price" class="input" type="text" inputmode="decimal" autocomplete="off" placeholder="@HistoryFormat.Money(room!.Price)"
                                @bind="priceText" @bind:event="oninput" @bind:after="ClearTicketMessage" />
                     </div>
                 </div>
                 <p id="quantity-hint" class="field-hint h-size-hint @(SizeWarning ? "warn" : "")">@SizeHint</p>
                 <div class="h-sizes" role="group" aria-label="Quick sizes">
-                    <button type="button" class="btn btn-light btn-sm" @onclick="() => Size(4)">¼</button>
-                    <button type="button" class="btn btn-light btn-sm" @onclick="() => Size(2)">½</button>
-                    <button type="button" class="btn btn-light btn-sm" @onclick="() => Size(1)">All</button>
+                    <button type="button" class="btn btn-secondary btn-sm" @onclick="() => Size(4)">¼</button>
+                    <button type="button" class="btn btn-secondary btn-sm" @onclick="() => Size(2)">½</button>
+                    <button type="button" class="btn btn-secondary btn-sm" @onclick="() => Size(1)">All</button>
                 </div>
-                <button class="btn submit @(side == Side.Buy ? "buy" : "sell")" type="submit"
+                <button class="btn btn-lg g-submit @(side == Side.Buy ? "btn-buy" : "btn-sell")" type="submit"
                         disabled="@(submitting || !Running)">@TicketLabel</button>
-                <div class="ticket-result @(ticketRejected ? "rejected" : "")" role="status">
+                <div class="g-ticket-result @(ticketRejected ? "rejected" : "")" role="status">
                     @* A new key per answer, so each one rises in (and a rejection shakes) even if the text repeats. *@
                     <span @key="ticketVersion">@(ticketMessage ?? Estimate)</span>
                     @if (ticketRejected && fixQuantity is { } fix)
                     {
-                        <button type="button" class="btn btn-light btn-sm" @onclick="() => UseQuantity(fix)">Use @Format.Number(fix) instead</button>
+                        <button type="button" class="btn btn-secondary btn-sm" @onclick="() => UseQuantity(fix)">Use @Format.Number(fix) instead</button>
                     }
                 </div>
             </form>
@@ -328,17 +359,17 @@
         var me = this.me!;
         <section class="panel h-orders" aria-labelledby="orders-title">
             <h2 id="orders-title">Waiting orders</h2>
-            <ul class="orders">
+            <ul class="g-orders">
                 @if (me.Orders.Count == 0 && me.Stops.Count == 0)
                 {
-                    <li class="empty">Limit orders that don't trade straight away wait here, with your stop-losses.</li>
+                    <li class="g-empty">Limit orders that don't trade straight away wait here, with your stop-losses.</li>
                 }
                 @foreach (var order in me.Orders)
                 {
                     var verb = order.Side == Side.Buy ? "Buy" : "Sell";
                     <li @key="@($"o{order.OrderId}")">
-                        <span><span class="@(order.Side == Side.Buy ? "side-buy" : "side-sell")">@verb</span> @Format.Number(order.Remaining) at @HistoryFormat.Money(order.Price)</span>
-                        <button class="btn btn-light btn-sm" type="button" aria-label="Cancel: @verb.ToLowerInvariant() @order.Remaining at @HistoryFormat.Money(order.Price)"
+                        <span><span class="@(order.Side == Side.Buy ? "g-side-buy" : "g-side-sell")">@verb</span> @Format.Number(order.Remaining) at @HistoryFormat.Money(order.Price)</span>
+                        <button class="btn btn-secondary btn-sm" type="button" aria-label="Cancel: @verb.ToLowerInvariant() @order.Remaining at @HistoryFormat.Money(order.Price)"
                                 @onclick="() => CancelOrder(order.OrderId)">Cancel</button>
                     </li>
                 }
@@ -346,7 +377,7 @@
                 {
                     <li @key="@($"s{stop.StopId}")">
                         <span><span class="badge badge-down">Stop-loss</span> sell @Format.Number(stop.Quantity) if it closes at or below @HistoryFormat.Money(stop.StopPrice)</span>
-                        <button class="btn btn-light btn-sm" type="button" aria-label="Cancel stop-loss at @HistoryFormat.Money(stop.StopPrice)"
+                        <button class="btn btn-secondary btn-sm" type="button" aria-label="Cancel stop-loss at @HistoryFormat.Money(stop.StopPrice)"
                                 @onclick="() => CancelStop(stop.StopId)">Cancel</button>
                     </li>
                 }
@@ -360,18 +391,18 @@
         var fills = me!.Fills.OrderByDescending(f => f.Sequence).ToList();
         <section class="panel h-mine" aria-labelledby="mine-title">
             <h2 id="mine-title">Your trades</h2>
-            <ul class="feed tape h-fills">
+            <ul class="g-feed g-tape h-fills">
                 @if (fills.Count == 0)
                 {
-                    <li class="empty">@(Finished ? "You didn't trade this time." : "Nothing yet. Your buys and sells appear here and on the chart.")</li>
+                    <li class="g-empty">@(Finished ? "You didn't trade this time." : "Nothing yet. Your buys and sells appear here and on the chart.")</li>
                 }
                 @foreach (var fill in fills)
                 {
                     var bought = fill.Side == Side.Buy;
-                    <li class="@(fill.Sequence > fillBaseline ? $"fresh {(bought ? "buy" : "sell")}" : "")" @key="fill.Sequence">
+                    <li class="@((bought ? "buy" : "sell") + (fill.Sequence > fillBaseline ? " fresh" : ""))" @key="fill.Sequence">
                         <span class="h-fill-letter @(bought ? "buy" : "sell")" aria-hidden="true">@(bought ? "B" : "S")</span>
                         <span>@HistoryMarks.Describe(fill.Side, fill.Quantity, fill.Price, fill.ByStop)</span>
-                        <span class="muted">@HistoryMarks.When(fill.Candle, room!.WarmupCandles)</span>
+                        <span class="g-quiet">@HistoryMarks.When(fill.Candle, room!.WarmupCandles)</span>
                     </li>
                 }
             </ul>
@@ -382,9 +413,12 @@
 
     private RenderFragment Story(HistoryRevealView reveal) => __builder =>
     {
-        <article class="card h-story" aria-labelledby="reveal-title">
-            <p class="h-story-lead">The market was</p>
-            <h2 id="reveal-title">@reveal.Title</h2>
+        @* The exhibit's brass plaque: the answer to "which market was that?", stamped on. *@
+        <article class="h-story" aria-labelledby="reveal-title">
+            <span class="h-screw tl" aria-hidden="true"></span><span class="h-screw tr" aria-hidden="true"></span>
+            <span class="h-screw bl" aria-hidden="true"></span><span class="h-screw br" aria-hidden="true"></span>
+            <p class="h-story-lead">This was…</p>
+            <h2 id="reveal-title" class="h-story-title">@reveal.Title</h2>
             <p class="h-story-what">
                 <strong>@reveal.Market</strong> (@reveal.Symbol), @HistoryFormat.Candles(reveal.Timeframe)
                 from @HistoryFormat.Day(reveal.From) to @HistoryFormat.Day(reveal.To).
@@ -441,15 +475,40 @@
                     <line class="h-zero" x1="@zero.ToString(invariant)" x2="@zero.ToString(invariant)" y1="0" y2="12" />
                     <rect class="@(bar.Gain ? "gain" : "loss")" x="@bar.X.ToString("0.##", invariant)" y="1" width="@bar.Width.ToString("0.##", invariant)" height="10" rx="2" />
                 </svg>
-                <span class="h-bar-value @(percent > 0 ? "up" : percent < 0 ? "down" : "")">@Format.Percent(percent)</span>
+                <span class="h-bar-value @(percent > 0 ? "g-up" : percent < 0 ? "g-down" : "")">@Format.Percent(percent)</span>
             </dd>
         </div>
     };
 
     private RenderFragment Ranking(HistoryResultsView results) => __builder =>
     {
+        var podium = results.Ranking.Take(3).ToList();
         <section class="panel h-ranking" aria-labelledby="ranking-title">
             <h2 id="ranking-title">Final ranking</h2>
+            @* The top three on a podium, winner in the middle. The table below has everyone (and the same
+               three), so the podium is hidden from screen readers to avoid reading it twice. *@
+            @if (podium.Count > 1)
+            {
+                <ol class="h-podium" aria-hidden="true">
+                    @foreach (var r in podium)
+                    {
+                        var isMe = r.Name == me?.Name;
+                        <li class="place-@r.Rank @(isMe ? "me" : "")">
+                            @if (Townsfolk.FromName(r.Name) is { } kind && r.IsBot)
+                            {
+                                <BotAvatar Kind="kind" Mood="HistoryTownsfolk.MoodOf(r.ProfitAndLoss, r.Rank == 1)" Size="64" Class="h-avatar" />
+                            }
+                            else
+                            {
+                                <span class="h-person big">@Initial(r.Name)</span>
+                            }
+                            <span class="h-podium-name">@(isMe ? "You" : r.Name)</span>
+                            <span class="h-podium-change @Tone(r.ProfitAndLoss)">@HistoryFormat.Change(r.Value, room!.StartingCash)</span>
+                            <span class="h-podium-step">@HistoryFormat.Ordinal(r.Rank)</span>
+                        </li>
+                    }
+                </ol>
+            }
             <div class="table-wrap">
                 <table class="table">
                     <thead>
@@ -569,7 +628,15 @@
     private string Host => new Uri(Nav.BaseUri).Authority;
     private string ShareLink => Nav.ToAbsoluteUri($"history/{Code}").ToString();
     private static string Pressed(bool on) => on ? "true" : "false";
-    private static string Tone(long value) => value > 0 ? "up" : value < 0 ? "down" : "";
+    private static string Tone(long value) => value > 0 ? "g-up" : value < 0 ? "g-down" : "";
+
+    /// <summary>A person's first letter, for their little circle in the lobby and on the podium.</summary>
+    private static string Initial(string name) => string.IsNullOrEmpty(name) ? "?" : name[..1].ToUpperInvariant();
+
+    /// <summary>The console's clock hand: a full turn from the first candle to the last.</summary>
+    private string DialAngle => room is null || room.PlayCandles == 0
+        ? "0"
+        : (360.0 * Math.Min(room.Played, room.PlayCandles) / room.PlayCandles).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
 
     private long MillisecondsLeftNow => Running
         ? Math.Max(0, msLeft - (long)(DateTime.UtcNow - syncedAt).TotalMilliseconds)
