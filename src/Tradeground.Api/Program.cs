@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Http.Json;
+using Tradeground.Api;
 using Tradeground.Api.Accounts;
 using Tradeground.Api.Charts;
 using Tradeground.Api.Endpoints;
@@ -31,6 +32,8 @@ builder.Services.AddSingleton(_ => HistoryLibrary.LoadBuiltIn());
 builder.Services.AddSingleton<HistoryRoomRegistry>();
 builder.Services.AddSingleton<HistoryTicker>();
 builder.Services.AddSingleton<IGameRecords, NoGameRecords>();
+// Reads the market data above in the background once the server is up, so no visitor waits for it.
+builder.Services.AddHostedService<MarketDataWarmup>();
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
 
@@ -84,8 +87,8 @@ app.Use((context, next) =>
     return next(context);
 });
 
-// Optional accounts: updates the database schema, then reads the sign-in cookie on every request
-// that reaches an endpoint. Does nothing when accounts are off.
+// Optional accounts: updates the database schema in the background (API requests wait for it), then
+// reads the sign-in cookie on every request that reaches an endpoint. Does nothing when accounts are off.
 await app.UseAccountsAsync();
 
 // Per-client rate limits (Security/RateLimits.cs). The page and its files are never limited (only /api
