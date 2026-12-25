@@ -1,50 +1,64 @@
-@* Previous Trade Through History games, newest first. Each row has a strip on one shared scale:
-   a filled dot for the player's return and a hollow ring for buy and hold (buying at the start and
-   doing nothing). The gap between them is what the player's trading added or cost. Filled vs hollow
-   tells the two apart without relying on colour. *@
+@* Previous Trade Through History games, newest first, as postcards on the wall of the player's house.
+   Each postcard has a stamp with the return, a postmark with the date, and a strip on one scale shared
+   by every postcard (so they can be compared): a filled dot for the player's return and a hollow ring
+   for buy and hold (buying at the start and doing nothing). The gap between them is what the player's
+   trading added or cost. Filled vs hollow, and the words under the strip, tell the two apart without
+   relying on colour. The full numbers are in the table at the end. *@
 
 <figure class="returns">
     <figcaption class="returns-key">
-        <span><svg width="12" height="12" aria-hidden="true"><circle class="returns-you" cx="6" cy="6" r="5" /></svg> Your return</span>
-        <span><svg width="12" height="12" aria-hidden="true"><circle class="returns-hold" cx="6" cy="6" r="4" /></svg> Buy and hold</span>
+        <span><svg width="14" height="14" aria-hidden="true"><circle class="returns-you" cx="7" cy="7" r="5.5" /></svg> Your return</span>
+        <span><svg width="14" height="14" aria-hidden="true"><circle class="returns-hold" cx="7" cy="7" r="4.5" /></svg> Buy and hold</span>
+        <span class="returns-scale">Every strip runs from @DashboardCharts.WholePercent(scale.Min) to @DashboardCharts.WholePercent(scale.Max)</span>
     </figcaption>
 
-    <div class="returns-axis" aria-hidden="true">
-        <span></span>
-        <svg class="returns-strip" height="18">
-            @* Zero is always labelled; an end of the scale only when it isn't so close to zero that the labels collide. *@
-            <text class="returns-tick" x="@X(0)" y="12" text-anchor="@(scale.Min == 0 ? "start" : scale.Max == 0 ? "end" : "middle")">0%</text>
-            @if (scale.Min < 0 && scale.X(0) - scale.X(scale.Min) >= 16)
-            {
-                <g><text class="returns-tick" x="@X(scale.Min)" y="12">@DashboardCharts.WholePercent(scale.Min)</text></g>
-            }
-            @if (scale.Max > 0 && scale.X(scale.Max) - scale.X(0) >= 16)
-            {
-                <g><text class="returns-tick" x="@X(scale.Max)" y="12" text-anchor="end">@DashboardCharts.WholePercent(scale.Max)</text></g>
-            }
-        </svg>
-        <span></span>
-    </div>
-
-    <ol class="returns-list">
+    <ol class="postcards">
         @foreach (var game in Games)
         {
             var beat = game.ReturnPercent > game.BuyAndHoldReturnPercent;
-            <li class="returns-row">
-                <div class="returns-name">
-                    <strong>@game.ScenarioTitle</strong>
-                    <small>@Describe(game)</small>
+            var tone = game.ReturnPercent > 0 ? "up" : game.ReturnPercent < 0 ? "down" : "flat";
+            <li class="postcard">
+                <div class="postcard-top">
+                    <div class="postcard-title">
+                        <strong>@game.ScenarioTitle</strong>
+                        <small>@Describe(game)</small>
+                    </div>
+                    @* The stamp: the return in big type, with its sign, so gain or loss never rests on colour. *@
+                    <span class="postcard-stamp stamp-@tone">
+                        <small>You</small>
+                        <strong>@Format.Percent(game.ReturnPercent)</strong>
+                    </span>
                 </div>
-                <svg class="returns-strip" height="28" role="img"
+
+                <svg class="returns-strip" height="40" role="img"
                      aria-label="@($"You {Format.Percent(game.ReturnPercent)}, buy and hold {Format.Percent(game.BuyAndHoldReturnPercent)}")">
-                    <line class="returns-zero" x1="@X(0)" x2="@X(0)" y1="2" y2="26" />
+                    <line class="returns-track" x1="@X(scale.Min)" x2="@X(scale.Max)" y1="14" y2="14" />
+                    <line class="returns-zero" x1="@X(0)" x2="@X(0)" y1="3" y2="25" />
                     <line class="returns-gap @(beat ? "beat" : null)" x1="@X(game.BuyAndHoldReturnPercent)" x2="@X(game.ReturnPercent)" y1="14" y2="14" />
-                    <circle class="returns-hold" cx="@X(game.BuyAndHoldReturnPercent)" cy="14" r="5" />
-                    <circle class="returns-you @(game.ReturnPercent < 0 ? "loss" : null)" cx="@X(game.ReturnPercent)" cy="14" r="6" />
+                    <circle class="returns-hold" cx="@X(game.BuyAndHoldReturnPercent)" cy="14" r="5.5" />
+                    <circle class="returns-you @(game.ReturnPercent < 0 ? "loss" : null)" cx="@X(game.ReturnPercent)" cy="14" r="7" />
+                    @* Zero is always labelled; an end of the scale only when it isn't so close to zero that the labels collide. *@
+                    <g><text class="returns-tick" x="@X(0)" y="38" text-anchor="@(scale.Min == 0 ? "start" : scale.Max == 0 ? "end" : "middle")">0%</text></g>
+                    @if (scale.Min < 0 && scale.X(0) - scale.X(scale.Min) >= 16)
+                    {
+                        <g><text class="returns-tick" x="@X(scale.Min)" y="38">@DashboardCharts.WholePercent(scale.Min)</text></g>
+                    }
+                    @if (scale.Max > 0 && scale.X(scale.Max) - scale.X(0) >= 16)
+                    {
+                        <g><text class="returns-tick" x="@X(scale.Max)" y="38" text-anchor="end">@DashboardCharts.WholePercent(scale.Max)</text></g>
+                    }
                 </svg>
-                <div class="returns-num">
-                    <strong class="@(game.ReturnPercent > 0 ? "up" : game.ReturnPercent < 0 ? "down" : null)">@Format.Percent(game.ReturnPercent)</strong>
-                    <small>@(beat ? "beat" : "vs") hold @Format.Percent(game.BuyAndHoldReturnPercent)</small>
+
+                <div class="postcard-bottom">
+                    <p class="postcard-verdict @(beat ? "beat" : null)">
+                        @(beat ? "Beat buy and hold" : game.ReturnPercent == game.BuyAndHoldReturnPercent ? "Level with buy and hold" : "Buy and hold did better"),
+                        which made @Format.Percent(game.BuyAndHoldReturnPercent)
+                    </p>
+                    @* The postmark: when the game finished. *@
+                    <time class="postmark" datetime="@game.FinishedAt.ToString("o", System.Globalization.CultureInfo.InvariantCulture)">
+                        <span>@game.FinishedAt.UtcDateTime.ToString("d MMM", System.Globalization.CultureInfo.InvariantCulture)</span>
+                        <small>@game.FinishedAt.UtcDateTime.ToString("yyyy", System.Globalization.CultureInfo.InvariantCulture)</small>
+                    </time>
                 </div>
             </li>
         }
@@ -101,7 +115,7 @@
 
     private static string Describe(PreviousGame game)
     {
-        var finish = game.Players > 1 ? $", {HistoryFormat.Ordinal(game.Rank)} of {game.Players}" : "";
-        return $"{game.Mode}, {game.Minutes} min{finish}, {DashboardCharts.Short(game.FinishedAt)}";
+        var finish = game.Players > 1 ? $", {HistoryFormat.Ordinal(game.Rank)} of {game.Players}" : ", solo";
+        return $"{game.Mode}, {game.Minutes} min{finish}";
     }
 }

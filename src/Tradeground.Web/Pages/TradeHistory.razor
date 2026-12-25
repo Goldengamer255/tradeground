@@ -134,7 +134,7 @@
                         @foreach (var bot in options.Bots)
                         {
                             <li>
-                                <span class="bot-slot" data-bot="@(Townsfolk.KindOf(bot.Name) ?? "")" data-mood="idle" data-size="md" aria-hidden="true"></span>
+                                <BotAvatar Kind="Townsfolk.FromName(bot.Name)" Size="48" Class="h-avatar" />
                                 <span><strong>@bot.Name</strong> <span>@bot.Style</span></span>
                             </li>
                         }
@@ -188,12 +188,12 @@
                 </svg>
                 break;
             case HistoryMode.Bots:
-                @* The townsfolk themselves: the integrator swaps these slots for their characters. *@
+                @* The townsfolk themselves, standing in a row (two by two on a phone). *@
                 <span class="h-art-folk">
-                    <span class="bot-slot" data-bot="holly" data-mood="idle" data-size="sm"></span>
-                    <span class="bot-slot" data-bot="tom" data-mood="idle" data-size="sm"></span>
-                    <span class="bot-slot" data-bot="pete" data-mood="idle" data-size="sm"></span>
-                    <span class="bot-slot" data-bot="dana" data-mood="idle" data-size="sm"></span>
+                    @foreach (var person in Townsfolk.All)
+                    {
+                        <BotAvatar Kind="person.Kind" Size="30" Still="true" />
+                    }
                 </span>
                 break;
             default:

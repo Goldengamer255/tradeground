@@ -12,10 +12,24 @@ namespace Tradeground.Api.History;
 /// Every live Trade Through History room, in memory. Capped, and swept: rooms that finished or were
 /// never started are removed after a while, so memory can't grow forever.
 /// </summary>
+/// <remarks>
+/// Two caps. The server-wide one protects memory. The per-client one stops one script from taking every
+/// room: without it, a single address opening a "friends" room every couple of seconds and never starting
+/// it (those wait an hour before they are cleared) would fill all 500 in a quarter of an hour, and nobody
+/// else could play. The counts and the add aren't one atomic step, so two requests at the same instant can
+/// go one over a cap; that is harmless, and it keeps this lock-free.
+/// </remarks>
 public sealed class HistoryRoomRegistry(HistoryLibrary library, TimeProvider time)
 {
     /// <summary>A small server runs a few hundred games at once comfortably; beyond that, ask people to wait.</summary>
     public const int MaxRooms = 500;
+
+    /// <summary>
+    /// Unfinished games (waiting in the lobby or being played) one client address can have open at once.
+    /// A class of 30 behind one school address, each in a game and a few lobbies open, is well under it.
+    /// A fifth of <see cref="MaxRooms"/>, so it takes several addresses to fill the server.
+    /// </summary>
+    public const int MaxOpenRoomsPerClient = 100;
 
     // Same alphabet as Market Maker: no 0/O or 1/I/L, so codes are easy to read out.
     private const string CodeAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -25,12 +39,24 @@ public sealed class HistoryRoomRegistry(HistoryLibrary library, TimeProvider tim
 
     public int Count => _rooms.Count;
 
-    /// <summary>Opens a room on a randomly picked scenario, or returns null if the server is full.</summary>
-    public HistoryRoomActor? Create(HistoryMode mode, int minutes, long startingCash, ulong seed)
+    /// <summary>
+    /// Opens a room on a randomly picked scenario for <paramref name="owner"/> (a client address), or
+    /// returns null with the reason in <paramref name="status"/>.
+    /// </summary>
+    public HistoryRoomActor? Create(HistoryMode mode, int minutes, long startingCash, ulong seed, string owner, out RoomCreateStatus status)
     {
         SweepExpired();
-        if (_rooms.Count >= MaxRooms)
+        if (_rooms.Values.Count(r => r.Owner == owner && r.FinishedAt is null) >= MaxOpenRoomsPerClient)
         {
+            status = RoomCreateStatus.ClientLimit;
+            return null;
+        }
+
+        // Finished games are only kept so players can look at their results. When the server is full, a
+        // new game matters more than an old result page, so the oldest finished game makes way.
+        if (_rooms.Count >= MaxRooms && !RemoveOldestFinished())
+        {
+            status = RoomCreateStatus.ServerFull;
             return null;
         }
 
@@ -45,10 +71,12 @@ public sealed class HistoryRoomRegistry(HistoryLibrary library, TimeProvider tim
                 mode,
                 minutes,
                 new HistoryRoom(scenario, startingCash),
-                time.GetUtcNow());
+                time.GetUtcNow(),
+                owner);
 
             if (_rooms.TryAdd(code, actor))
             {
+                status = RoomCreateStatus.Created;
                 return actor;
             }
 
@@ -58,6 +86,18 @@ public sealed class HistoryRoomRegistry(HistoryLibrary library, TimeProvider tim
     }
 
     public bool TryGet(string code, [NotNullWhen(true)] out HistoryRoomActor? room) => _rooms.TryGetValue(code, out room);
+
+    private bool RemoveOldestFinished()
+    {
+        var oldest = _rooms.Values.Where(r => r.FinishedAt is not null).MinBy(r => r.FinishedAt);
+        if (oldest is null || !_rooms.TryRemove(oldest.Code, out var removed))
+        {
+            return false;
+        }
+
+        _ = removed.DisposeAsync().AsTask();
+        return true;
+    }
 
     private void SweepExpired()
     {

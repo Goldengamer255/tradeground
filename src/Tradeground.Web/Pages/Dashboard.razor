@@ -6,11 +6,21 @@
 @inject Toasts Toasts
 @inject IJSRuntime JS
 
+@*
+    The player's dashboard, drawn as their own house in the market town: a front door with their
+    initial on it, a sign with their name, a lantern by the door that burns brighter the longer their
+    streak of right calls, ribbons for where they stand on the noticeboard (the leaderboards), a quilt
+    of the days they played and postcards from every Trade Through History game.
+    Every picture here has the same information in text beside it, so nothing is lost without it.
+*@
+
 <PageTitle>Your dashboard · Tradeground</PageTitle>
 
 @if (!loaded)
 {
-    <main class="page"><p class="waiting"><span class="loader" aria-hidden="true"><i></i><i></i><i></i></span> Loading your dashboard…</p></main>
+    <main class="page house-page">
+        <p class="house-waiting" role="status"><span class="house-waiting-dot" aria-hidden="true"></span> Opening your front door…</p>
+    </main>
 }
 else if (!Account.Enabled)
 {
@@ -20,199 +30,319 @@ else if (!Account.Enabled)
 }
 else if (Account.User is not { } user)
 {
-    <Notice Title="Sign in to see your dashboard" Body="With an account, your Up or Down calls and Trade Through History games are saved here: streaks, accuracy and every past game.">
-        <a class="btn btn-primary" href="account">Sign in</a>
-        <a class="btn btn-light" href="account?create=true">Create an account</a>
-    </Notice>
+    @* Signed out: the house is there, but its door is shut. The page says what's inside and how to get in. *@
+    <main class="page house-page">
+        <section class="house-locked" aria-labelledby="locked-title">
+            <div class="house-locked-art" aria-hidden="true">
+                <span class="house-locked-roof"></span>
+                <span class="house-locked-door"><span class="house-locked-knob"></span></span>
+            </div>
+            <div class="house-locked-text">
+                <h1 id="locked-title">Sign in to see your dashboard</h1>
+                <p>
+                    With an account you get a house in town. Your Up or Down calls and Trade Through History games
+                    are kept inside: streaks, accuracy and every past game.
+                </p>
+                <div class="house-buttons">
+                    <a class="btn btn-primary" href="account">Sign in</a>
+                    <a class="btn btn-secondary" href="account?create=true">Create an account</a>
+                </div>
+            </div>
+        </section>
+    </main>
 }
 else
 {
-    <main class="page dash" @ref="root">
-        <header class="dash-head">
-            <span class="dash-avatar" aria-hidden="true">@user.DisplayName[..1].ToUpperInvariant()</span>
-            <div class="dash-who">
-                <h1>@user.DisplayName</h1>
-                <p class="muted">Playing since @user.CreatedAt.UtcDateTime.ToString("d MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture). Signed in as @user.Email.</p>
-            </div>
-            <div class="dash-actions">
-                <a class="btn btn-light btn-sm" href="leaderboard">Leaderboards</a>
-                <button class="btn btn-light btn-sm" type="button" disabled="@busy" @onclick="SignOut">Sign out</button>
+    var calls = dashboard?.UpOrDown;
+    var streak = calls?.CurrentStreak ?? 0;
+    var lantern = DashboardCharts.LanternLevel(streak);
+
+    <main class="page house-page" @ref="root">
+        @* ---------- The front of the house: door, name sign, ribbons and the streak lantern ---------- *@
+        <header class="house" aria-labelledby="house-name">
+            @* The roof stretches to any width (preserveAspectRatio="none"); non-scaling strokes keep its
+               lines the same thickness however wide it gets. *@
+            <svg class="house-roof" viewBox="0 0 1000 72" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                <defs>
+                    <clipPath id="house-roof-shape"><polygon points="24,72 96,3 904,3 976,72" /></clipPath>
+                </defs>
+                <polygon class="roof-fill" points="24,72 96,3 904,3 976,72" />
+                <g clip-path="url(#house-roof-shape)">
+                    <line class="roof-line" x1="0" x2="1000" y1="26" y2="26" vector-effect="non-scaling-stroke" />
+                    <line class="roof-line" x1="0" x2="1000" y1="49" y2="49" vector-effect="non-scaling-stroke" />
+                    @foreach (var (x, top, bottom) in RoofJoints)
+                    {
+                        <line class="roof-line" x1="@x" x2="@x" y1="@top" y2="@bottom" vector-effect="non-scaling-stroke" />
+                    }
+                </g>
+                <polygon class="roof-edge" points="24,72 96,3 904,3 976,72" vector-effect="non-scaling-stroke" />
+            </svg>
+            <span class="house-chimney" aria-hidden="true"></span>
+
+            <div class="house-front">
+                @* The door swings open once when the page arrives (CSS, skipped under reduced motion). *@
+                <div class="house-door-frame" aria-hidden="true">
+                    <span class="house-number">@Initial(user.DisplayName)</span>
+                    <span class="house-doorway">
+                        <span class="house-light"></span>
+                        <span class="house-door"><span class="house-knob"></span></span>
+                    </span>
+                    <span class="house-step"></span>
+                </div>
+
+                <div class="house-sign">
+                    <h1 id="house-name">@user.DisplayName</h1>
+                    <p class="house-since">Playing since @user.CreatedAt.UtcDateTime.ToString("d MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture)</p>
+                    <p class="house-email">Signed in as @user.Email</p>
+
+                    @if (dashboard is { } dash)
+                    {
+                        @* Ribbons pinned by the door: where the player stands on each leaderboard. *@
+                        <div class="house-ribbons">
+                            @if (dash.Standing.UpOrDownRank is { } upOrDownRank)
+                            {
+                                <a class="rosette" href="leaderboard">
+                                    <span class="rosette-medal" aria-hidden="true">@HistoryFormat.Ordinal(upOrDownRank)</span>
+                                    <span class="rosette-text">@HistoryFormat.Ordinal(upOrDownRank) of @dash.Standing.UpOrDownPlayers on the Up or Down board</span>
+                                </a>
+                            }
+                            else if (dash.UpOrDown.Calls > 0)
+                            {
+                                <a class="rosette rosette-empty" href="leaderboard">
+                                    <span class="rosette-medal" aria-hidden="true">?</span>
+                                    <span class="rosette-text">@Format.Plural(dash.Standing.UpOrDownCallsNeeded, "more decided call") to get on the Up or Down board</span>
+                                </a>
+                            }
+
+                            @if (dash.Standing.HistoryRank is { } historyRank)
+                            {
+                                <a class="rosette rosette-plum" href="leaderboard">
+                                    <span class="rosette-medal" aria-hidden="true">@HistoryFormat.Ordinal(historyRank)</span>
+                                    <span class="rosette-text">@HistoryFormat.Ordinal(historyRank) of @dash.Standing.HistoryPlayers on the Trade Through History board</span>
+                                </a>
+                            }
+                        </div>
+                    }
+
+                    <div class="house-buttons">
+                        <a class="btn btn-secondary btn-sm" href="leaderboard">Leaderboards</a>
+                        <button class="btn btn-ghost btn-sm" type="button" disabled="@busy" @onclick="SignOut">Sign out</button>
+                    </div>
+                </div>
+
+                @if (dashboard is not null)
+                {
+                    @* The streak lantern. The picture is decoration; the number and words beside it carry the meaning. *@
+                    <section class="house-lantern lv-@lantern" aria-labelledby="streak-title">
+                        <svg class="lantern" width="76" height="118" viewBox="0 0 76 118" aria-hidden="true" focusable="false">
+                            <path class="lantern-bracket" d="M2 6 H44 V18" />
+                            <circle class="lantern-glow" cx="44" cy="70" r="34" />
+                            <path class="lantern-cap" d="M26 30 L44 18 L62 30 Z" />
+                            <rect class="lantern-glass" x="28" y="32" width="32" height="56" rx="7" />
+                            <g class="lantern-flame">
+                                <path class="flame-outer" d="M44 50 C50 60 54 66 54 72 A10 10 0 0 1 34 72 C34 66 38 60 44 50 Z" />
+                                <path class="flame-inner" d="M44 62 C47 67 49 70 49 73 A5 5 0 0 1 39 73 C39 70 41 67 44 62 Z" />
+                            </g>
+                            <line class="lantern-bar" x1="44" x2="44" y1="32" y2="88" />
+                            <rect class="lantern-base" x="24" y="88" width="40" height="9" rx="3" />
+                            <path class="lantern-foot" d="M34 97 H54 L50 104 H38 Z" />
+                        </svg>
+                        <div class="house-streak">
+                            <h2 id="streak-title" class="visually-hidden">Your streak</h2>
+                            <p class="house-streak-count">
+                                <span class="house-streak-number" data-count-up>@streak</span>
+                                <span class="house-streak-unit">@(streak == 1 ? "right call" : "right calls") in a row</span>
+                            </p>
+                            <p class="house-streak-note">@DashboardCharts.LanternNote(streak, calls!.BestStreak)</p>
+                            @if (lantern >= 2)
+                            {
+                                <p class="house-cheer">
+                                    <BotAvatar Kind="BotKind.TrendTom" Mood="BotMood.Celebrating" Size="36" />
+                                    Trend Tom likes the look of this run.
+                                </p>
+                            }
+                        </div>
+                    </section>
+                }
             </div>
         </header>
 
         @if (error is not null)
         {
-            <p class="account-alert" role="alert">@error</p>
+            <p class="account-alert anim-shake" role="alert">@error</p>
         }
         else if (dashboard is null)
         {
-            <p class="waiting"><span class="loader" aria-hidden="true"><i></i><i></i><i></i></span> Adding up your games…</p>
+            <p class="house-waiting" role="status"><span class="house-waiting-dot" aria-hidden="true"></span> Adding up your games…</p>
         }
         else if (dashboard.UpOrDown.Calls == 0 && dashboard.TradeThroughHistory.Games == 0)
         {
-            @* A brand-new account: nothing to chart yet, so the whole page is an invitation to play. *@
-            <section class="dash-welcome" aria-labelledby="welcome-title">
-                <div class="dash-welcome-text">
-                    <h2 id="welcome-title">Your dashboard fills up as you play</h2>
-                    <p>
-                        Every Up or Down call and every Trade Through History game you finish while signed in lands
-                        here: your streaks, how often you're right on each timeframe, a calendar of the days you
-                        played and every past game against simply buying and holding.
+            @* A brand-new player: nothing to chart yet, so the inside of the house is an invitation into town. *@
+            <section class="house-welcome" aria-labelledby="welcome-title">
+                <div class="house-welcome-text">
+                    <p class="house-guide">
+                        <BotAvatar Kind="BotKind.HollyHolder" Mood="BotMood.Happy" Size="48" />
+                        <span>Holly Holder, your neighbour, says hello.</span>
                     </p>
-                    <div class="cta">
-                        <a class="btn btn-primary btn-lg" href="chart">Make your first call</a>
-                        <a class="btn btn-light btn-lg" href="history">Trade Through History</a>
-                    </div>
+                    <h2 id="welcome-title">Welcome home. It's a bit empty in here for now.</h2>
+                    <p>
+                        Every Up or Down call and every Trade Through History game you finish while signed in is kept
+                        here: your streak lights the lantern by the door, each day you play adds a patch to your quilt,
+                        and every finished game sends a postcard.
+                    </p>
+                    <ul class="signposts" aria-label="Where to go first">
+                        <li>
+                            <a class="signpost" href="chart">
+                                <strong>Make your first call</strong>
+                                <span>Up or Down: look at a real chart and say where the price went next.</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="signpost signpost-plum" href="history">
+                                <strong>Trade Through History</strong>
+                                <span>Trade a mystery market from the past with pretend money.</span>
+                            </a>
+                        </li>
+                    </ul>
                 </div>
-                @* An empty calendar, so the promise has a shape. *@
-                <div class="dash-welcome-art" aria-hidden="true">
+                @* The empty quilt, so the promise has a shape. *@
+                <figure class="house-welcome-quilt" aria-hidden="true">
                     <ActivityCalendar From="dashboard.UpOrDown.ActivityFrom" To="dashboard.UpOrDown.ActivityTo" Days="dashboard.UpOrDown.Activity" />
-                </div>
+                    <figcaption>Your quilt: one patch for every day you play</figcaption>
+                </figure>
             </section>
         }
         else
         {
-            var calls = dashboard.UpOrDown;
+            var c = dashboard.UpOrDown;
             var games = dashboard.TradeThroughHistory;
-            var standing = dashboard.Standing;
 
-            @* ---------- The headline: streak screen and stat tiles ---------- *@
-            <section class="dash-hero" aria-label="Your numbers">
-                <div class="streak dash-streak @(calls.CurrentStreak >= 3 ? "hot" : null)">
-                    <div class="streak-top">
-                        <span class="flame" aria-hidden="true">
-                            <svg width="28" height="28" viewBox="0 0 24 24"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-8.5z" /></svg>
-                        </span>
-                        <div>
-                            <span class="streak-count" data-count-up>@calls.CurrentStreak</span>
-                            <small>@(calls.CurrentStreak == 1 ? "right call" : "right calls") in a row</small>
-                        </div>
-                    </div>
-                    <dl class="dash-streak-facts">
-                        <div><dt>Best streak</dt><dd>@calls.BestStreak</dd></div>
-                        <div><dt>Days in a row</dt><dd>@calls.CurrentDayStreak</dd></div>
-                        <div><dt>Most days in a row</dt><dd>@calls.BestDayStreak</dd></div>
-                    </dl>
-                    @if (calls.Recent.Count > 0)
-                    {
-                        var last = calls.Recent.Take(10).ToList();
-                        <div class="pips" role="img" aria-label="@PipsLabel(last)">
-                            @foreach (var call in last)
-                            {
-                                <span class="pip @(call.Correct switch { true => "win", false => "loss", _ => "flat" })"></span>
-                            }
-                            @for (var i = last.Count; i < 10; i++)
-                            {
-                                <span class="pip"></span>
-                            }
-                        </div>
-                        <small class="dash-pips-note">Your last @last.Count calls, newest first</small>
-                    }
+            @* ---------- The shelf: four headline numbers ---------- *@
+            <dl class="house-shelf" aria-label="Your numbers">
+                <div class="shelf-tile">
+                    <dt>Up or Down calls</dt>
+                    <dd class="shelf-value"><span data-count-up>@c.Calls.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)</span></dd>
+                    <dd class="shelf-sub">@c.Right right, @c.Wrong wrong, @c.Flat flat</dd>
                 </div>
-
-                <dl class="stat-tiles dash-tiles">
-                    <div><dt>Up or Down calls</dt><dd><span data-count-up>@calls.Calls.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)</span></dd></div>
-                    <div><dt>Right, of decided calls</dt><dd><span data-count-up>@(calls.AccuracyPercent is { } a ? Whole(a) : "–")</span></dd></div>
-                    <div><dt>Right / wrong / flat</dt><dd class="dash-rwf">@calls.Right<span>/</span>@calls.Wrong<span>/</span>@calls.Flat</dd></div>
-                    <div><dt>History games</dt><dd><span data-count-up>@games.Games</span></dd></div>
-                    <div><dt>Best return</dt><dd class="@ReturnClass(games.BestReturnPercent)"><span data-count-up>@(games.BestReturnPercent is { } best ? Format.Percent(best) : "–")</span></dd></div>
-                    <div><dt>Beat buy and hold</dt><dd>@(games.Games == 0 ? "–" : $"{games.BeatBuyAndHold} of {games.Games}")</dd></div>
-                </dl>
-            </section>
+                <div class="shelf-tile">
+                    <dt>Right, of decided calls</dt>
+                    <dd class="shelf-value"><span data-count-up>@(c.AccuracyPercent is { } a ? Whole(a) : "–")</span></dd>
+                    <dd class="shelf-sub">A coin flip scores 50%</dd>
+                </div>
+                <div class="shelf-tile">
+                    <dt>Trade Through History games</dt>
+                    <dd class="shelf-value"><span data-count-up>@games.Games</span></dd>
+                    <dd class="shelf-sub">@(games.Games == 0 ? "None finished yet" : $"Beat buy and hold in {games.BeatBuyAndHold} of {games.Games}")</dd>
+                </div>
+                <div class="shelf-tile">
+                    <dt>Best return</dt>
+                    <dd class="shelf-value @ReturnClass(games.BestReturnPercent)"><span data-count-up>@(games.BestReturnPercent is { } best ? Format.Percent(best) : "–")</span></dd>
+                    <dd class="shelf-sub">On your starting cash</dd>
+                </div>
+            </dl>
 
             @* ---------- Up or Down ---------- *@
-            <section class="dash-section" aria-labelledby="uod-title">
-                <div class="section-head">
-                    <div class="dash-section-title">
-                        <h2 id="uod-title">Up or Down</h2>
-                        @if (standing.UpOrDownRank is { } upOrDownRank)
-                        {
-                            <a class="badge badge-sun" href="leaderboard">@HistoryFormat.Ordinal(upOrDownRank) of @standing.UpOrDownPlayers on the leaderboard</a>
-                        }
-                        else if (calls.Calls > 0)
-                        {
-                            <span class="badge badge-quiet">@Format.Plural(standing.UpOrDownCallsNeeded, "more decided call") to join the leaderboard</span>
-                        }
-                    </div>
+            <section class="house-room" aria-labelledby="uod-title">
+                <div class="house-room-head">
+                    <h2 id="uod-title">Up or Down</h2>
                     <a class="btn btn-primary btn-sm" href="chart">Play Up or Down</a>
                 </div>
 
-                @if (calls.Calls == 0)
+                @if (c.Calls == 0)
                 {
-                    <div class="dash-empty">
-                        <p><strong>No calls yet.</strong> Look at a real chart, say whether the price went up or down next, and your streaks, accuracy and calendar start here.</p>
+                    <div class="house-empty">
+                        <p><strong>No calls yet.</strong> Look at a real chart, say whether the price went up or down next, and your streak, accuracy and quilt start here.</p>
                         <a class="btn btn-primary" href="chart">Make your first call</a>
                     </div>
                 }
                 else
                 {
-                    <div class="dash-grid">
-                        <section class="panel" aria-labelledby="activity-title">
-                            <div class="panel-head">
-                                <h3 id="activity-title">Activity</h3>
+                    var last = c.Recent.Take(10).ToList();
+                    <div class="house-grid">
+                        <section class="panel house-panel" aria-labelledby="activity-title">
+                            <div class="house-panel-head">
+                                <h3 id="activity-title">Your quilt of days</h3>
                                 <small>last @CalendarWeeks weeks</small>
                             </div>
                             <div class="activity-body">
-                                <ActivityCalendar From="calls.ActivityFrom" To="calls.ActivityTo" Days="calls.Activity" />
-                                @{ var busiest = calls.Activity.MaxBy(d => d.Calls); }
+                                <ActivityCalendar From="c.ActivityFrom" To="c.ActivityTo" Days="c.Activity" />
+                                @{ var busiest = c.Activity.MaxBy(d => d.Calls); }
                                 <dl class="activity-facts">
-                                    <div><dt>Days played</dt><dd>@calls.Activity.Count</dd></div>
-                                    <div><dt>Calls</dt><dd>@calls.Activity.Sum(d => d.Calls)</dd></div>
+                                    <div><dt>Days played</dt><dd>@c.Activity.Count</dd></div>
+                                    <div><dt>Days in a row</dt><dd>@c.CurrentDayStreak</dd><dd class="activity-sub">best @c.BestDayStreak</dd></div>
                                     <div><dt>Busiest day</dt><dd>@(busiest is null ? "–" : busiest.Day.ToString("d MMM", System.Globalization.CultureInfo.InvariantCulture))</dd><dd class="activity-sub">@(busiest is null ? "" : Format.Plural(busiest.Calls, "call"))</dd></div>
                                 </dl>
                             </div>
-                            <p class="dash-note">
-                                @(calls.CurrentDayStreak > 1 ? $"You've played {calls.CurrentDayStreak} days running. Play today to keep the run going." : "Play on a few days in a row to start a run.")
+                            <p class="house-note">
+                                @(c.CurrentDayStreak > 1 ? $"You've played {c.CurrentDayStreak} days running. Play today to add the next patch." : "Play on a few days in a row and the patches join up into a run.")
                             </p>
                         </section>
 
-                        <section class="panel" aria-labelledby="timeframe-title">
-                            <div class="panel-head">
+                        <section class="panel house-panel" aria-labelledby="timeframe-title">
+                            <div class="house-panel-head">
                                 <h3 id="timeframe-title">Right by timeframe</h3>
-                                <small class="dash-coin-key"><svg width="10" height="12" aria-hidden="true"><line class="acc-coin" x1="5" x2="5" y1="0" y2="12" /></svg> 50%, a coin flip</small>
+                                <small class="coin-key"><svg width="10" height="14" aria-hidden="true"><line class="acc-coin" x1="5" x2="5" y1="0" y2="14" /></svg> 50%, a coin flip</small>
                             </div>
-                            <AccuracyBars Groups="calls.ByTimeframe" Label="Share of decided calls right, by timeframe" Name="DashboardCharts.TimeframeLabel" />
-                            @if (calls.ByMarket.Count > 0)
+                            <AccuracyBars Groups="c.ByTimeframe" Label="Share of decided calls right, by timeframe" Name="DashboardCharts.TimeframeLabel" />
+                            @if (c.ByMarket.Count > 0)
                             {
-                                <h4 class="dash-subhead">By market</h4>
-                                <AccuracyBars Groups="calls.ByMarket" Label="Share of decided calls right, by market" />
+                                <h4 class="house-subhead">By market</h4>
+                                <AccuracyBars Groups="c.ByMarket" Label="Share of decided calls right, by market" />
                             }
+                            <div class="house-best">
+                                <p><strong>@c.BestStreak</strong> best streak of right calls</p>
+                                @if (last.Count > 0)
+                                {
+                                    @* The last ten calls as beads: a tick for right, a cross for wrong, a dash for flat. *@
+                                    <div class="beads" role="img" aria-label="@PipsLabel(last)">
+                                        @foreach (var call in last)
+                                        {
+                                            <span class="bead @(call.Correct switch { true => "bead-right", false => "bead-wrong", _ => "bead-flat" })"></span>
+                                        }
+                                        @for (var i = last.Count; i < 10; i++)
+                                        {
+                                            <span class="bead"></span>
+                                        }
+                                    </div>
+                                    <small>Your last @last.Count calls, newest first</small>
+                                }
+                            </div>
                         </section>
 
-                        <section class="panel dash-wide" aria-labelledby="rolling-title">
-                            <div class="panel-head">
+                        <section class="panel house-panel house-wide" aria-labelledby="rolling-title">
+                            <div class="house-panel-head">
                                 <h3 id="rolling-title">Right over time</h3>
-                                <small>each point is @calls.BlockSize decided calls</small>
+                                <small>each point is @c.BlockSize decided calls</small>
                             </div>
-                            @if (calls.Rolling.Count == 0)
+                            @if (c.Rolling.Count == 0)
                             {
-                                var decided = calls.Right + calls.Wrong;
-                                <div class="dash-empty dash-empty-quiet">
-                                    <p>@Format.Plural(calls.BlockSize - decided % calls.BlockSize, "more decided call") and this line starts: one point for every @calls.BlockSize calls, so you can see whether you're getting better.</p>
+                                var decided = c.Right + c.Wrong;
+                                <div class="house-empty house-empty-quiet">
+                                    <p>@Format.Plural(c.BlockSize - decided % c.BlockSize, "more decided call") and this line starts: one point for every @c.BlockSize calls, so you can see whether you're getting better.</p>
                                 </div>
                             }
                             else
                             {
-                                <RollingAccuracy Blocks="calls.Rolling" BlockSize="calls.BlockSize" />
+                                <RollingAccuracy Blocks="c.Rolling" BlockSize="c.BlockSize" />
                             }
-                            <p class="dash-note">
+                            <p class="house-note">
                                 Over minutes and hours, prices move close to randomly, so guessing lands near 50% in the long run.
                                 A few lucky blocks above the line prove little; staying above it over hundreds of calls is the real test.
                             </p>
                         </section>
 
-                        <section class="panel dash-wide" aria-labelledby="recent-title">
-                            <div class="panel-head">
+                        <section class="panel house-panel house-wide" aria-labelledby="recent-title">
+                            <div class="house-panel-head">
                                 <h3 id="recent-title">Recent calls</h3>
                                 <small>newest first</small>
                             </div>
-                            <ol class="dash-calls">
-                                @foreach (var call in calls.Recent)
+                            <ol class="house-calls">
+                                @foreach (var call in c.Recent)
                                 {
                                     <li>
-                                        <span class="badge @(call.Correct switch { true => "badge-mint", false => "badge-down", _ => "badge-quiet" })">@(call.Correct switch { true => "Right", false => "Wrong", _ => "Flat" })</span>
-                                        <span class="dash-call-what">Called <strong>@(call.Call == Direction.Up ? "up" : "down")</strong> on @call.Symbol, @DashboardCharts.TimeframeLabel(call.Timeframe)</span>
-                                        <time class="muted" datetime="@call.At.ToString("o", System.Globalization.CultureInfo.InvariantCulture)">@DashboardCharts.Short(call.At)</time>
+                                        <span class="badge @(call.Correct switch { true => "badge-up", false => "badge-down", _ => "badge-quiet" })">@(call.Correct switch { true => "Right", false => "Wrong", _ => "Flat" })</span>
+                                        <span class="house-call-what">Called <strong>@(call.Call == Direction.Up ? "up" : "down")</strong> on @call.Symbol, @DashboardCharts.TimeframeLabel(call.Timeframe)</span>
+                                        <time datetime="@call.At.ToString("o", System.Globalization.CultureInfo.InvariantCulture)">@DashboardCharts.Short(call.At)</time>
                                     </li>
                                 }
                             </ol>
@@ -221,37 +351,39 @@ else
                 }
             </section>
 
-            @* ---------- Trade Through History ---------- *@
-            <section class="dash-section" aria-labelledby="tth-title">
-                <div class="section-head">
-                    <div class="dash-section-title">
-                        <h2 id="tth-title">Trade Through History</h2>
-                        @if (standing.HistoryRank is { } historyRank)
-                        {
-                            <a class="badge badge-sun" href="leaderboard">@HistoryFormat.Ordinal(historyRank) of @standing.HistoryPlayers on the leaderboard</a>
-                        }
-                    </div>
+            @* ---------- Trade Through History: every finished game as a postcard ---------- *@
+            <section class="house-room" aria-labelledby="tth-title">
+                <div class="house-room-head">
+                    <h2 id="tth-title">Trade Through History</h2>
                     <a class="btn btn-primary btn-sm" href="history">Play Trade Through History</a>
                 </div>
 
                 @if (games.Games == 0)
                 {
-                    <div class="dash-empty">
-                        <p><strong>No games yet.</strong> Trade a mystery market from the past with pretend money, then see whether your trading beat simply buying at the start and holding.</p>
+                    <div class="house-empty">
+                        <p><strong>No games yet.</strong> Trade a mystery market from the past with pretend money, then see whether your trading beat simply buying at the start and holding. Each finished game sends a postcard here.</p>
                         <a class="btn btn-primary" href="history">Play your first game</a>
                     </div>
                 }
                 else
                 {
-                    <dl class="stat-tiles dash-history-tiles">
-                        <div><dt>Games played</dt><dd>@games.Games</dd></div>
-                        <div><dt>Average return</dt><dd class="@ReturnClass(games.AverageReturnPercent)">@(games.AverageReturnPercent is { } avg ? Format.Percent(avg) : "–")</dd></div>
-                        <div><dt>Beat buy and hold</dt><dd>@games.BeatBuyAndHold of @games.Games</dd></div>
-                        <div><dt>Best finish with others</dt><dd>@(games.BestRank is { } bestRank ? HistoryFormat.Ordinal(bestRank) : "–")</dd></div>
+                    <dl class="house-shelf house-shelf-3" aria-label="Your Trade Through History numbers">
+                        <div class="shelf-tile">
+                            <dt>Average return</dt>
+                            <dd class="shelf-value @ReturnClass(games.AverageReturnPercent)">@(games.AverageReturnPercent is { } avg ? Format.Percent(avg) : "–")</dd>
+                        </div>
+                        <div class="shelf-tile">
+                            <dt>Beat buy and hold</dt>
+                            <dd class="shelf-value">@games.BeatBuyAndHold of @games.Games</dd>
+                        </div>
+                        <div class="shelf-tile">
+                            <dt>Best finish with others</dt>
+                            <dd class="shelf-value">@(games.BestRank is { } bestRank ? HistoryFormat.Ordinal(bestRank) : "–")</dd>
+                        </div>
                     </dl>
-                    <section class="panel" aria-labelledby="games-title">
-                        <div class="panel-head">
-                            <h3 id="games-title">Previous games</h3>
+                    <section class="house-postcards" aria-labelledby="games-title">
+                        <div class="house-panel-head">
+                            <h3 id="games-title">Postcards from past games</h3>
                             <small>@(games.Previous.Count < games.Games ? $"newest {games.Previous.Count} of {games.Games}" : "newest first")</small>
                         </div>
                         <GameReturns Games="games.Previous" />
@@ -260,29 +392,29 @@ else
             </section>
         }
 
-        @* ---------- Danger zone ---------- *@
+        @* ---------- Danger zone: plain and calm, so nobody deletes by accident ---------- *@
         <section class="danger-zone" aria-labelledby="delete-title">
-            <div>
-                <h2 id="delete-title">Danger zone</h2>
+            <div class="danger-text">
+                <h2 id="delete-title">Delete your account</h2>
                 <p>Deleting your account removes it and every saved call and game, straight away. This can't be undone.</p>
             </div>
             @if (!confirming)
             {
-                <button class="btn btn-light danger-start" type="button" @onclick="StartDelete">Delete my account…</button>
+                <button class="btn btn-secondary danger-start" type="button" @onclick="StartDelete">Delete my account…</button>
             }
             else
             {
                 <form class="danger-form" @onsubmit="Delete" @onsubmit:preventDefault>
                     <div class="field">
                         <label for="delete-password">Type your password to confirm</label>
-                        <input id="delete-password" type="password" required autocomplete="current-password" maxlength="128"
+                        <input id="delete-password" class="input" type="password" required autocomplete="current-password" maxlength="128"
                                aria-invalid="@(deleteError is null ? "false" : "true")" aria-describedby="@(deleteError is null ? null : "delete-error")"
                                @ref="deletePasswordBox" @bind="deletePassword" @bind:event="oninput" />
                         <FieldError Id="delete-error" Message="@deleteError" />
                     </div>
-                    <div class="cta">
+                    <div class="house-buttons">
                         <button class="btn danger-confirm" type="submit" disabled="@busy">@(busy ? "Deleting…" : "Delete forever")</button>
-                        <button class="btn btn-light" type="button" @onclick="CancelDelete">Cancel</button>
+                        <button class="btn btn-secondary" type="button" @onclick="CancelDelete">Cancel</button>
                     </div>
                 </form>
             }
@@ -293,6 +425,15 @@ else
 @code {
     /// <summary>The calendar's width in weeks, as the server sends it (12).</summary>
     private int CalendarWeeks => dashboard is null ? 12 : (dashboard.UpOrDown.ActivityTo.DayNumber - dashboard.UpOrDown.ActivityFrom.DayNumber) / 7 + 1;
+
+    /// <summary>
+    /// The short upright lines between roof tiles: three rows, every other row shifted by half a tile,
+    /// like real roof tiles. Worked out once, because they never change.
+    /// </summary>
+    private static readonly IReadOnlyList<(int X, int Top, int Bottom)> RoofJoints =
+        Enumerable.Range(0, 3)
+            .SelectMany(row => Enumerable.Range(0, 21).Select(i => (X: (i * 50) + (row % 2 == 0 ? 0 : 25), Top: (row * 23) + 3, Bottom: (row * 23) + 26)))
+            .ToList();
 
     private bool loaded;
     private bool busy;
@@ -321,7 +462,7 @@ else
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         // The one big moment on this page: once the numbers first arrive, they count up and the
-        // calendar deals in. Only once per visit, and the script does nothing under reduced motion.
+        // quilt is sewn in. Only once per visit, and the script does nothing under reduced motion.
         if (playIntro)
         {
             playIntro = false;
@@ -388,6 +529,9 @@ else
         deleteError = result.ErrorFor("Password") ?? result.Error;
         focusDeleteBox = true;
     }
+
+    /// <summary>The first letter of a name, as a house number on the door.</summary>
+    private static string Initial(string name) => name[..1].ToUpperInvariant();
 
     /// <summary>62.5 -> "62.5%"; 60 -> "60%". One decimal is plenty for a headline number.</summary>
     private static string Whole(decimal percent) =>

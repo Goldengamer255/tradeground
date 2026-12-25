@@ -103,9 +103,9 @@
                             @foreach (var person in Folk)
                             {
                                 bool? right = settled is null ? null : settled.Actual is { } actual ? person.Call == actual : false;
-                                var mood = right switch { true => "happy", false => "worried", _ => "idle" };
+                                var mood = right switch { true => BotMood.Happy, false => BotMood.Worried, _ => BotMood.Idle };
                                 <li @key="person.Kind">
-                                    <span class="bot-slot" data-bot="@person.Kind" data-mood="@mood" data-size="sm" aria-hidden="true"></span>
+                                    <BotAvatar Kind="person.Kind" Mood="mood" Size="44" Class="uod-avatar" />
                                     <span class="uod-folk-who">
                                         <strong>@person.Name</strong>
                                         <span>@person.Reason</span>
@@ -289,7 +289,7 @@
     /// <summary>What each of the townsfolk would call, from the candles before "now" only.</summary>
     private IReadOnlyList<TownsfolkCall> Folk => chart is null
         ? []
-        : Townsfolk.CallsOn(chart.Candles.Take(chart.HistoryCandles).Select(c => c.Close).ToList());
+        : HistoryTownsfolk.CallsOn(chart.Candles.Take(chart.HistoryCandles).Select(c => c.Close).ToList());
 
     // Short, true things about reading charts. One shows at a time and changes with every call.
     private static readonly string[] Tips =

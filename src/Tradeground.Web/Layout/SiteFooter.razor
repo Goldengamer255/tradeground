@@ -1,0 +1,75 @@
+@*
+    The site footer: the town's rooftops along the top edge, then four columns of links (games, learn,
+    account, legal), the disclaimer, the data credits and the code. It sits on a dark aubergine band in
+    both colour schemes, like the street at dusk.
+*@
+<footer class="site-foot">
+    @* The skyline: the same buildings as the home page, as a silhouette. *@
+    <svg class="foot-skyline" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <path d="M0 60 L0 44 L40 44 L40 30 L70 14 L100 30 L100 44 L150 44 L150 20 L162 20 L162 8 L170 2 L178 8 L178 20 L190 20 L190 44 L260 44 L260 34 L330 24 L330 16 L346 4 L362 16 L362 24 L432 34 L432 44 L500 44 L500 28 L512 20 L600 20 L612 28 L612 44 L680 44 L680 32 L720 22 L760 32 L760 44 L840 44 L840 36 L860 30 L880 36 L880 44 L960 44 L960 26 L990 12 L1020 26 L1020 44 L1080 44 L1080 34 L1120 34 L1120 44 L1200 44 L1200 60 Z" />
+    </svg>
+
+    <div class="foot-inner">
+        <div class="foot-brand">
+            <a class="foot-logo" href="">Tradeground</a>
+            <p>
+                A playground for learning to trade: real market history, pretend money, three games.
+                Built by a software engineering student in Auckland, New Zealand.
+            </p>
+            <div class="foot-folk" aria-hidden="true">
+                <BotAvatar Kind="BotKind.HollyHolder" Size="34" Still="true" />
+                <BotAvatar Kind="BotKind.TrendTom" Size="34" Still="true" />
+                <BotAvatar Kind="BotKind.PanicPete" Size="34" Still="true" />
+                <BotAvatar Kind="BotKind.DipDana" Size="34" Still="true" />
+            </div>
+        </div>
+
+        <nav class="foot-cols" aria-label="Footer">
+            <div>
+                <h2>Games</h2>
+                <ul>
+                    <li><a href="chart">Up or Down</a></li>
+                    <li><a href="history">Trade Through History</a></li>
+                    <li><a href="market-maker">Market Maker</a></li>
+                    <li><a href="leaderboard">Leaderboard</a></li>
+                </ul>
+            </div>
+            <div>
+                <h2>Learn</h2>
+                <ul>
+                    <li><a href="about">About Tradeground</a></li>
+                    <li><a href="about#built">How it's built</a></li>
+                    <li><a href="about#data">Data and credits</a></li>
+                    <li><a href="contact">Contact</a></li>
+                </ul>
+            </div>
+            <div>
+                <h2>Account</h2>
+                <ul>
+                    <li><a href="account">Sign in</a></li>
+                    <li><a href="account?create=true">Create an account</a></li>
+                    <li><a href="me">Your dashboard</a></li>
+                </ul>
+            </div>
+            <div>
+                <h2>Legal</h2>
+                <ul>
+                    <li><a href="terms">Terms of use</a></li>
+                    <li><a href="privacy">Privacy</a></li>
+                    <li><a href="disclaimer">Disclaimer</a></li>
+                </ul>
+            </div>
+        </nav>
+    </div>
+
+    <div class="foot-bottom">
+        <p class="foot-disclaimer">
+            Educational simulation with pretend money. Nothing here is financial advice.
+            Prices from <a href="about#data">Binance public data and the Federal Reserve</a>.
+        </p>
+        <p class="foot-meta">
+            <span>© 2026 Tradeground</span>
+            <a href="https://github.com/Goldengamer255/tradeground" rel="noopener">Code on GitHub</a>
+        </p>
+    </div>
+</footer>

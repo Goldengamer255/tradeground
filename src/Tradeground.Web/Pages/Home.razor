@@ -1,229 +1,291 @@
 @page "/"
-@inject TradegroundApi Api
-@inject Seats Seats
 @inject HowTo HowTo
-@inject NavigationManager Nav
+@inject AccountSession Account
 @inject IJSRuntime JS
-@implements IDisposable
+
+@*
+    The home page: Tradeground's town square.
+    1. The hero: the headline, and the town, where every game is a building you can walk into.
+    2. The tape of real moves from the chart library.
+    3. "Have a go": a made-up chart you can call, with the townsfolk reacting beside it.
+    4. The level path: the three games, easiest first, joined by a footpath drawn as a rising price.
+    5. How it works, the townsfolk, what an account adds, and what it's built with.
+    No made-up numbers: every figure on this page is a real fact about the game.
+*@
 
 <PageTitle>Tradeground: learn to trade by playing</PageTitle>
 
-<TickerTape />
+<main class="home" @ref="root">
+    <section class="home-hero" aria-labelledby="hero-title">
+        <div class="hero-copy">
+            <h1 id="hero-title"><span class="hero-line">Learn to trade</span> <span class="hero-line">by playing.</span></h1>
+            <div class="hero-side">
+                <p class="lede">
+                    Welcome to a little market town where every building is a game. Real charts from real
+                    markets, pretend money, and three games that take you from your first candle to how
+                    trading firms think.
+                </p>
+                <div class="cta">
+                    <a class="btn btn-primary btn-lg" href="chart">Play Up or Down</a>
+                    <a class="btn btn-light btn-lg" href="#levels">See all three games</a>
+                </div>
+            </div>
+        </div>
 
-<main class="page">
-    <section class="hero">
-        <div>
-            <h1><span class="hero-line">Learn to trade</span> <span class="hero-line">by <span class="chip">playing.</span></span></h1>
-            <p class="lede">
-                Real charts from real markets. Pretend money. Three games that take you from your first
-                candle to how trading firms think.
+        <Town />
+
+        @* Real facts about the game, painted like little town signs. *@
+        <ul class="hero-facts" aria-label="Tradeground in numbers">
+            <li><b>120</b> real chart moments</li>
+            <li><b>10</b> historical episodes</li>
+            <li><b>5</b> timeframes</li>
+            <li><b>4</b> computer traders</li>
+            <li><b>$0</b> real money</li>
+        </ul>
+    </section>
+
+    <TickerTape />
+
+    <section class="tryit home-section" aria-labelledby="try-title">
+        <div class="tryit-copy">
+            <h2 id="try-title">Have a go: up or down?</h2>
+            <p>
+                Candles print at "now". Call where the price goes next and the next ten candles decide.
+                This chart is made up; the real game uses real ones from Binance, from 2019 to 2026.
             </p>
-            <div class="cta">
-                <a class="btn btn-primary" href="chart">
-                    Play Up or Down
-                    <svg class="icon-nudge" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 9h10M10 5l4 4-4 4" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg>
-                </a>
-                <a class="btn btn-light" href="#join">Got a room code?</a>
-            </div>
-            <dl class="hero-stats">
-                <div><dt>real chart moments</dt><dd>120</dd></div>
-                <div><dt>timeframes</dt><dd>5</dd></div>
-                <div><dt>real money</dt><dd>$0</dd></div>
-            </dl>
+            @* The townsfolk react to the chart, each in character. *@
+            <ul class="tryit-folk" aria-label="The townsfolk watching">
+                @foreach (var person in Townsfolk.All)
+                {
+                    <li>
+                        <BotAvatar Kind="person.Kind" Mood="MoodFor(person.Kind)" Size="76" />
+                        <span>@person.Name</span>
+                    </li>
+                }
+            </ul>
+            @* Not a live region: it changes with every candle, which would be noisy. The chart announces results. *@
+            <p class="tryit-caption">@Caption</p>
         </div>
-        <HeroChart />
+        <HeroChart OnMoment="OnMoment" />
     </section>
 
-    <div class="section-head">
-        <h2>Pick a game</h2>
-        <p class="muted">Easiest first. Every game has a 1-minute "How to play".</p>
-    </div>
+    <section class="home-section" id="levels" aria-labelledby="levels-title">
+        <div class="section-head">
+            <h2 id="levels-title">Three games, easiest first</h2>
+            <p>Follow the path. Each game has a one-minute "How to play", and none of them need an account.</p>
+        </div>
 
-    <section class="games" aria-label="Games">
-        <article class="game game-cobalt" aria-labelledby="g-updown">
-            <div class="game-art" aria-hidden="true">
-                <svg viewBox="0 0 170 90">
-                    <rect class="art-white" x="10" y="50" width="16" height="26" rx="3" />
-                    <rect class="art-peach" x="38" y="40" width="16" height="22" rx="3" />
-                    <rect class="art-white" x="66" y="28" width="16" height="30" rx="3" />
-                    <rect class="art-white" x="94" y="14" width="16" height="28" rx="3" />
-                    <line class="art-dash" x1="128" y1="6" x2="128" y2="84" />
-                    <text class="art-q art-sun" x="150" y="58" text-anchor="middle">?</text>
-                </svg>
-            </div>
-            <span class="tag"><span class="meter meter-1" aria-hidden="true"><i></i><i></i><i></i></span>Easy</span>
-            <h3 id="g-updown">Up or Down</h3>
-            <p>A real chart stopped at "now". Zoom from 1-minute to 4-hour candles, call it, and watch what happened.</p>
-            <div class="game-meta"><span>About 1 minute</span><span>Solo</span></div>
-            <div class="game-actions">
-                <a class="btn btn-primary" href="chart">Play now</a>
-                <button class="btn btn-ghost" type="button" @onclick="() => HowTo.Show(HowTo.UpOrDown)">How to play</button>
-            </div>
-        </article>
+        <div class="trail" data-reveal>
+            @* The footpath between the games is drawn as a rising price: easy to advanced. *@
+            <svg class="trail-line" viewBox="0 0 1000 120" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                <path class="trail-road" pathLength="1" d="M40 104 C120 104 130 70 200 78 C260 84 280 52 340 58 C420 66 430 96 500 70 C560 48 600 40 660 46 C720 52 740 30 800 22 C860 14 900 26 960 14" />
+                <path class="trail-steps" d="M40 104 C120 104 130 70 200 78 C260 84 280 52 340 58 C420 66 430 96 500 70 C560 48 600 40 660 46 C720 52 740 30 800 22 C860 14 900 26 960 14" />
+            </svg>
 
-        <article class="game game-sun" id="trade-history" aria-labelledby="g-history">
-            <div class="game-art" aria-hidden="true">
-                <svg viewBox="0 0 170 90">
-                    <polyline class="art-ink-line" points="8,70 30,58 48,64 70,40 90,48 112,24 134,30 160,12" />
-                    <circle class="art-buy" cx="48" cy="64" r="9" />
-                    <text class="art-letter" x="48" y="68" text-anchor="middle">B</text>
-                    <circle class="art-sell" cx="134" cy="30" r="9" />
-                    <text class="art-letter" x="134" y="34" text-anchor="middle">S</text>
-                </svg>
-            </div>
-            <span class="tag"><span class="meter meter-2" aria-hidden="true"><i></i><i></i><i></i></span>Medium</span>
-            <h3 id="g-history">Trade Through History</h3>
-            <p>Pretend money in a real market moment. Solo, against computer traders, or with friends. Set the timer and go.</p>
-            <div class="game-meta"><span>2 to 6 minutes</span><span>Solo, bots or friends</span></div>
-            <div class="game-actions">
-                <a class="btn btn-dark" href="history">Play now</a>
-                <button class="btn btn-ghost" type="button" @onclick="() => HowTo.Show(HowTo.TradeHistory)">How to play</button>
-            </div>
-        </article>
+            <ol class="trail-list">
+                <li class="trail-stop trail-1" id="up-or-down">
+                    <span class="trail-marker" aria-hidden="true">1</span>
+                    <article class="trail-card" aria-labelledby="g-updown">
+                        <div class="trail-art" aria-hidden="true"><Building Kind="BuildingKind.Tower" Size="74" /></div>
+                        <span class="level-badge easy">Easy</span>
+                        <h3 id="g-updown">Up or Down</h3>
+                        <p>One real crypto chart, stopped at "now". Zoom from 1-minute to 4-hour candles, call it, then watch what really happened.</p>
+                        <p class="trail-meta">About a minute. Solo.</p>
+                        <div class="cta">
+                            <a class="btn btn-primary" href="chart">Play Up or Down</a>
+                            <button class="btn btn-light" type="button" @onclick="() => HowTo.Show(HowTo.UpOrDown)">How to play</button>
+                        </div>
+                    </article>
+                </li>
+                <li class="trail-stop trail-2" id="trade-history">
+                    <span class="trail-marker" aria-hidden="true">2</span>
+                    <article class="trail-card" aria-labelledby="g-history">
+                        <div class="trail-art" aria-hidden="true"><Building Kind="BuildingKind.Museum" Size="120" /></div>
+                        <span class="level-badge medium">Medium</span>
+                        <h3 id="g-history">Trade Through History</h3>
+                        <p>A hidden real market replays candle by candle. Buy, sell and set stop-losses through a real order book, then see if you beat buy-and-hold.</p>
+                        <p class="trail-meta">2 to 6 minutes. Solo, against the townsfolk, or with friends.</p>
+                        <div class="cta">
+                            <a class="btn btn-primary" href="history">Play Trade Through History</a>
+                            <button class="btn btn-light" type="button" @onclick="() => HowTo.Show(HowTo.TradeHistory)">How to play</button>
+                        </div>
+                    </article>
+                </li>
+                <li class="trail-stop trail-3" id="market-maker">
+                    <span class="trail-marker" aria-hidden="true">3</span>
+                    <article class="trail-card" aria-labelledby="g-maker">
+                        <div class="trail-art" aria-hidden="true"><Building Kind="BuildingKind.Booth" Size="112" /></div>
+                        <span class="level-badge advanced">Advanced</span>
+                        <h3 id="g-maker">Market Maker</h3>
+                        <p>Run the currency booth: set buy and sell prices on hidden dice and earn the gap. How professional trading firms think.</p>
+                        <p class="trail-meta">10 to 15 minutes. 2 or more players.</p>
+                        <div class="cta">
+                            <a class="btn btn-primary" href="market-maker">Visit Market Maker</a>
+                            <button class="btn btn-light" type="button" @onclick="() => HowTo.Show(HowTo.MarketMaker)">How to play</button>
+                        </div>
+                    </article>
+                </li>
+            </ol>
+        </div>
+    </section>
 
-        <article class="game game-lilac" id="market-maker" aria-labelledby="g-maker">
-            <div class="game-art" aria-hidden="true">
-                <svg viewBox="0 0 170 90">
-                    <rect class="art-die" x="22" y="18" width="56" height="56" rx="13" />
-                    <circle class="art-pip" cx="38" cy="34" r="5.5" />
-                    <circle class="art-pip" cx="62" cy="58" r="5.5" />
-                    <rect class="art-hidden" x="94" y="24" width="56" height="56" rx="13" />
-                    <text class="art-hidden-q" x="122" y="62" text-anchor="middle">?</text>
+    <section class="how home-section" aria-labelledby="how-title">
+        <div class="section-head">
+            <h2 id="how-title">How a game works</h2>
+            <p>The same three steps in every building.</p>
+        </div>
+        <ol class="steps">
+            <li class="stitched">
+                <svg class="step-art" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+                    <rect class="bld-wall" x="10" y="22" width="44" height="34" rx="4" />
+                    <path class="bld-roof" d="M6 24 L32 6 L58 24 Z" />
+                    <path class="bld-door" d="M26 56 L26 42 Q32 35 38 42 L38 56 Z" />
                 </svg>
-            </div>
-            <span class="tag"><span class="meter meter-3" aria-hidden="true"><i></i><i></i><i></i></span>Advanced</span>
-            <h3 id="g-maker">Market Maker</h3>
-            <p>Be the currency booth: set buy and sell prices on hidden dice and earn the gap. How trading firms think.</p>
-            <div class="game-meta"><span>10 to 15 minutes</span><span>2 or more players</span></div>
-            <div class="game-actions">
-                @if (modes is null)
-                {
-                    <span class="waiting"><span class="loader" aria-hidden="true"><i></i><i></i><i></i></span>Loading the games…</span>
-                }
-                else
-                {
-                    @foreach (var mode in modes)
-                    {
-                        <button class="btn btn-dark" type="button" title="@mode.Description" disabled="@hosting"
-                                @onclick="() => Host(mode)">
-                            Host @mode.Name@(mode.Audience == Audience.Explorer ? " (kids)" : "")
-                        </button>
-                    }
-                }
-                <button class="btn btn-light" type="button" @onclick="() => HowTo.Show(HowTo.MarketMaker)">How to play</button>
-            </div>
-            @if (hostError is not null)
+                <h3>Pick a building</h3>
+                <p>Start with Up or Down if you're new. No sign-up, no email: guests get a random name like Calm Otter 81.</p>
+            </li>
+            <li class="stitched">
+                <svg class="step-art" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+                    <rect class="bld-up" x="8" y="30" width="9" height="20" rx="2" />
+                    <rect class="bld-down" x="22" y="22" width="9" height="18" rx="2" />
+                    <rect class="bld-up" x="36" y="14" width="9" height="24" rx="2" />
+                    <path class="bld-line dashed" d="M52 6 L52 58" />
+                </svg>
+                <h3>Play on real history</h3>
+                <p>Prices come from real markets, shown as an index starting at 100 with no dates, so you can't look up what happens next.</p>
+            </li>
+            <li class="stitched">
+                <svg class="step-art" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+                    <circle class="bld-sun" cx="32" cy="30" r="20" />
+                    <path class="bld-line" d="M22 30 L29 37 L43 23" />
+                    <path class="bld-banner" d="M22 46 L18 60 L26 56 L32 62 L32 48 Z M42 46 L46 60 L38 56 L32 62 L32 48 Z" />
+                </svg>
+                <h3>See what really happened</h3>
+                <p>The market, the dates and the story are revealed, and you see how you did against simply buying and holding.</p>
+            </li>
+        </ol>
+    </section>
+
+    <section class="folk home-section" aria-labelledby="folk-title">
+        <div class="section-head">
+            <h2 id="folk-title">Meet the townsfolk</h2>
+            <p>Four computer traders, each following one simple rule. Race them in Trade Through History.</p>
+        </div>
+        <ul class="folk-list">
+            @foreach (var person in Townsfolk.All)
             {
-                <p class="form-error" role="alert">@hostError</p>
+                <li class="folk-card folk-@BotAvatar.Slug(person.Kind)">
+                    <div class="folk-portrait" aria-hidden="true">
+                        <BotAvatar Kind="person.Kind" Size="96" />
+                    </div>
+                    <h3>@person.Name</h3>
+                    <p class="folk-rule">@person.Strategy</p>
+                    <p class="folk-about">@person.Personality</p>
+                </li>
             }
-        </article>
+        </ul>
+        <div class="cta folk-cta">
+            <a class="btn btn-dark" href="history">Race the townsfolk</a>
+        </div>
     </section>
 
-    <form class="join-card" id="join" @onsubmit="Join" novalidate>
-        <div>
-            <h2><label for="code">Got a room code?</label></h2>
-            <p class="muted" id="join-help">For Market Maker: your host shows the code on their screen.</p>
+    <section class="home-section" aria-labelledby="house-title">
+        <div class="house">
+            <div class="house-art" aria-hidden="true">
+                <Building Kind="BuildingKind.House" Size="200" />
+                <div class="house-note stitched">
+                    <span class="house-flame">7</span>
+                    <span>day streak</span>
+                </div>
+            </div>
+            <div class="house-copy">
+                <h2 id="house-title">Your own house in town</h2>
+                <p class="lede">An account is optional. Guests can play everything; signing in keeps a record.</p>
+                <ul class="house-list">
+                    <li><strong>A dashboard</strong> with your streaks and an activity calendar</li>
+                    <li><strong>Accuracy by timeframe and over time</strong>, next to the 50% coin-flip line</li>
+                    <li><strong>Previous games</strong> against buy-and-hold</li>
+                    <li><strong>Leaderboards</strong> for the best callers and the best returns</li>
+                </ul>
+                <div class="cta">
+                    @if (Account.Enabled && !Account.SignedIn)
+                    {
+                        <a class="btn btn-primary" href="account?create=true">Create a free account</a>
+                        <a class="btn btn-light" href="account">Sign in</a>
+                    }
+                    else if (Account.SignedIn)
+                    {
+                        <a class="btn btn-primary" href="me">Go to your dashboard</a>
+                    }
+                    <a class="btn btn-light" href="leaderboard">See the leaderboard</a>
+                </div>
+                <p class="footnote">The 7-day streak on the house is an example, not a real player.</p>
+            </div>
         </div>
-        <div class="join-row">
-            <input class="code-input" id="code" autocomplete="off" autocapitalize="characters" spellcheck="false"
-                   maxlength="6" placeholder="ABC123" aria-describedby="join-help join-error"
-                   value="@roomCode" @oninput="CodeChanged" />
-            <button class="btn btn-primary" type="submit" disabled="@joining">Join</button>
-        </div>
-        <p class="form-error" id="join-error" role="alert">@joinError</p>
-    </form>
+    </section>
 
-    <p class="footnote">
-        No sign-up, no email, no real names: players get a random name like Calm Otter 81.
-    </p>
+    <section class="built home-section" aria-labelledby="built-title">
+        <h2 id="built-title">Built in C#, from the order book up</h2>
+        <p>
+            A student portfolio project with a real matching engine, live multiplayer, and browser
+            tests that play through the main journeys on every change.
+        </p>
+        <ul class="built-list">
+            <li>C# and .NET 10</li>
+            <li>Blazor WebAssembly</li>
+            <li>ASP.NET Core and SignalR</li>
+            <li>PostgreSQL with EF Core</li>
+            <li>xUnit and Playwright</li>
+            <li>Azure Container Apps</li>
+        </ul>
+        <div class="cta">
+            <a class="btn btn-light" href="about#built">How it's built</a>
+            <a class="btn btn-ghost" href="https://github.com/Goldengamer255/tradeground" rel="noopener">Read the code on GitHub</a>
+        </div>
+    </section>
 </main>
 
+<ScrollToFragment />
+
 @code {
-    private ModeSummary[]? modes;
-    private string roomCode = "";
-    private string? joinError;
-    private string? hostError;
-    private bool joining;
-    private bool hosting;
+    private ElementReference root;
+    private HeroMoment moment = HeroMoment.Calm;
 
-    protected override async Task OnInitializedAsync()
-    {
-        Nav.LocationChanged += OnLocationChanged;
-        var result = await Api.GetModes();
-        // Kids' version first.
-        modes = (result.Data ?? []).OrderBy(m => m.Audience == Audience.Explorer ? 0 : 1).ToArray();
-        if (!result.Ok)
-        {
-            hostError = result.Error;
-        }
-    }
+    protected override async Task OnInitializedAsync() => await Account.EnsureLoaded();
 
-    /// <summary>
-    /// The top bar links to sections of this page (#market-maker, #join). Coming from another page,
-    /// Blazor shows the page but doesn't jump to the section, so do it once the page has rendered.
-    /// </summary>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
         {
-            await ScrollToFragment();
+            // The level path draws itself when it scrolls into view.
+            await JS.InvokeVoidAsync("tradeground.revealOnScroll", root);
         }
     }
 
-    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => _ = InvokeAsync(ScrollToFragment);
+    private void OnMoment(HeroMoment value) => moment = value;
 
-    private async Task ScrollToFragment()
+    /// <summary>
+    /// How each character feels about what the chart just did, in character: Pete buys rises and
+    /// panics at drops, Dana loves a dip, Tom follows the trend, and Holly never worries about anything.
+    /// </summary>
+    private BotMood MoodFor(BotKind kind) => (moment, kind) switch
     {
-        var fragment = new Uri(Nav.Uri).Fragment.TrimStart('#');
-        if (fragment.Length > 0)
-        {
-            await JS.InvokeVoidAsync("tradeground.scrollToId", fragment);
-        }
-    }
+        (HeroMoment.Won, _) => BotMood.Celebrating,
+        (HeroMoment.Lost, BotKind.HollyHolder) => BotMood.Idle,
+        (HeroMoment.Lost, _) => BotMood.Worried,
+        (HeroMoment.Rose, BotKind.PanicPete) => BotMood.Celebrating,
+        (HeroMoment.Rose, BotKind.TrendTom) => BotMood.Happy,
+        (HeroMoment.Fell, BotKind.PanicPete) => BotMood.Worried,
+        (HeroMoment.Fell, BotKind.DipDana) => BotMood.Happy,
+        _ => BotMood.Idle,
+    };
 
-    public void Dispose() => Nav.LocationChanged -= OnLocationChanged;
-
-    /// <summary>Room codes are capitals and digits only; tidy what's typed as it's typed.</summary>
-    private void CodeChanged(ChangeEventArgs e)
+    private string Caption => moment switch
     {
-        roomCode = new string((e.Value?.ToString() ?? "").ToUpperInvariant().Where(char.IsAsciiLetterOrDigit).ToArray());
-        joinError = null;
-    }
-
-    private async Task Join()
-    {
-        if (roomCode.Length != 6)
-        {
-            joinError = "Room codes have 6 letters and numbers.";
-            return;
-        }
-
-        joining = true;
-        var joined = await Api.JoinRoom(roomCode);
-        joining = false;
-        if (!joined.Ok || joined.Data is null)
-        {
-            joinError = joined.Error;
-            return;
-        }
-
-        await Seats.SavePlayer(roomCode, joined.Data.TraderKey);
-        Nav.NavigateTo($"play/{roomCode}");
-    }
-
-    private async Task Host(ModeSummary mode)
-    {
-        hosting = true;
-        hostError = null;
-        var created = await Api.CreateRoom(mode.Id);
-        hosting = false;
-        if (!created.Ok || created.Data is null)
-        {
-            hostError = created.Error;
-            return;
-        }
-
-        await Seats.SaveHost(created.Data.Code, created.Data.HostKey);
-        Nav.NavigateTo($"host/{created.Data.Code}");
-    }
+        HeroMoment.Rose => "Up a little. Pete is thrilled and Tom is nodding along.",
+        HeroMoment.Fell => "A dip. Pete is sweating; Dana is putting her goggles on.",
+        HeroMoment.Won => "Right call! The whole town is cheering.",
+        HeroMoment.Lost => "Not this time. Holly didn't even notice.",
+        _ => "The townsfolk are watching.",
+    };
 }

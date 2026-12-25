@@ -4,9 +4,9 @@
    the candle chart, the order book ladder and the trade tape that the games share.
 
    Rules this file follows:
-   - Colours, fonts, corners, shadows and timings come from the site's token names in app.css
-     (--paper, --ink, --line, --up, --down, --sun, --display, --r, --lift, --ease-out ...). The few extra
-     names below (all starting --g-) are mixes of those tokens, so they follow light and dark mode too.
+   - Colours, fonts, sizes, corners, shadows and timings all come from the site's token names in app.css
+     (--paper, --ink, --line, --up-text, --sun, --display, --step-1, --r, --lift, --ease-out ...), so the
+     games follow light and dark mode with the rest of the town. No raw colours here.
    - Up and down never rely on colour alone: arrows, words ("Bought", "right") or shapes come with them.
    - No inline styles anywhere (the security policy forbids them): positions that vary are SVG
      attributes or fixed classes (.y0 to .y4, .heat-0 to .heat-4, .order-1 to .order-9).
@@ -16,143 +16,7 @@
      belongs to the candle chart, so nothing here can restyle another page by accident. */
 
 
-/* ===================================================================== TEMPORARY: remove when app.css defines the token contract
-   The new design system (app.css) is being written at the same time as these pages. Until it lands,
-   these are the agreed token values, so the game pages can be previewed with the real palette. The old
-   names at the end of each block point the previous app.css at the new colours, so shared pieces
-   (buttons, panels, fields) look roughly right meanwhile. Delete this whole section at merge. */
-
-:root {
-  --paper: #fbf4e6;
-  --paper-2: #f3e7d0;
-  --surface: #fffdf8;
-  --ink: #1e1620;
-  --muted: #554c69;
-  --line: #2c3256;
-  --line-soft: #d9c9ae;
-  --navy: #232a4d;
-  --navy-2: #34407a;
-  --plum: #6b3e75;
-  --maroon: #7e2f3e;
-  --rust: #b9552f;
-  --tan: #d9b98c;
-  --sun: #ffc93c;
-  --sun-soft: #ffedb5;
-  --up: #1f8a5b;
-  --up-soft: #d6eedf;
-  --down: #d9532f;
-  --down-soft: #fadbd0;
-  --focus: #34407a;
-
-  --display: "Fraunces", Georgia, "Times New Roman", serif;
-  --ui: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
-
-  --r: 14px;
-  --r-sm: 10px;
-  --r-lg: 22px;
-  --r-pill: 999px;
-  --edge: 2.5px;
-  --lift: 0 4px 0 var(--line);
-  --lift-pressed: 0 1px 0 var(--line);
-
-  --s-1: 0.25rem;
-  --s-2: 0.5rem;
-  --s-3: 0.75rem;
-  --s-4: 1rem;
-  --s-5: 1.5rem;
-  --s-6: 2rem;
-  --s-7: 3rem;
-  --s-8: 4rem;
-
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-back: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --dur-fast: 140ms;
-  --dur: 240ms;
-  --dur-slow: 420ms;
-
-  /* Old names, pointed at the new palette (temporary). */
-  --surface-2: var(--paper-2);
-  --up-edge: var(--line);
-  --down-edge: var(--line);
-  --sun-edge: var(--line);
-  --up-text: color-mix(in oklab, var(--up) 78%, var(--ink));
-  --down-text: color-mix(in oklab, var(--down) 72%, var(--ink));
-  --on-up: var(--surface);
-  --on-down: var(--surface);
-  --screen: var(--navy);
-  --screen-2: var(--navy);
-  --on-screen: var(--sun-soft);
-  --on-screen-muted: var(--tan);
-  --mint: var(--up);
-  --mint-edge: var(--line);
-  --mint-ink: var(--surface);
-  --bad: var(--down-text);
-  --candle-up: var(--up);
-  --candle-down: var(--down);
-  --grid: var(--line-soft);
-  --hatch: var(--line-soft);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #161a2e;
-    --paper-2: #1d2239;
-    --surface: #252b48;
-    --ink: #f7efdf;
-    --muted: #c2b9d2;
-    --line: #0b0e1e;
-    --line-soft: #3a4166;
-    --sun-soft: #4b3f1d;
-    --up: #46c38b;
-    --up-soft: #1c3d33;
-    --down: #ff8461;
-    --down-soft: #4d2b25;
-    --focus: #ffc93c;
-
-    --surface-2: var(--paper-2);
-    --candle-up: var(--up);
-    --candle-down: var(--down);
-    --grid: var(--line-soft);
-    --hatch: var(--line-soft);
-    --on-screen: var(--sun);
-  }
-}
-
-/* The new system's secondary button, which the old app.css doesn't have yet (temporary). */
-.btn-secondary {
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: inset 0 0 0 2px var(--line), 0 var(--edge) 0 var(--line);
-}
-
-/* ===================================================================== END OF TEMPORARY SECTION */
-
-
-/* ===================================================================== 1. Game-wide names
-   Mixes of the site tokens that the games need. Mixing a market colour with --ink darkens it on cream
-   paper and lightens it on the dark-mode night sky, so the same name stays readable (4.5:1) in both. */
-
-.game,
-.chart {
-  --g-up-text: color-mix(in oklab, var(--up) 78%, var(--ink));
-  --g-down-text: color-mix(in oklab, var(--down) 72%, var(--ink));
-  /* Text on a filled market colour: the card colour (cream in light mode, deep navy in dark mode). */
-  --g-on-fill: var(--surface);
-  /* Text on sun yellow, tan and the other fixed brand fills is always the deep navy. */
-  --g-on-sun: var(--navy);
-  /* Light text on the fixed navy "night" surfaces (the streak, the museum console). */
-  --g-on-night: var(--tan);
-  --g-stitch: 1.5px dashed color-mix(in srgb, var(--line) 35%, transparent);
-  --g-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-
-  /* A small type scale for the games (rem, so it follows the reader's text size). */
-  --g-t-xs: 0.75rem;
-  --g-t-sm: 0.8125rem;
-  --g-t-md: 1rem;
-  --g-t-lg: 1.25rem;
-  --g-t-xl: 1.625rem;
-  --g-t-2xl: 2.125rem;
-}
+/* ===================================================================== 1. Game-wide basics */
 
 .game h1,
 .game h2 {
@@ -178,8 +42,8 @@
 }
 
 /* Text helpers. Each comes with a sign, an arrow or a word in the markup, never colour alone. */
-.g-up { color: var(--g-up-text); }
-.g-down { color: var(--g-down-text); }
+.g-up { color: var(--up-text); }
+.g-down { color: var(--down-text); }
 .g-quiet { color: var(--muted); }
 
 .g-side-buy,
@@ -190,8 +54,8 @@
   font-weight: 700;
 }
 
-.g-side-buy { color: var(--g-up-text); }
-.g-side-sell { color: var(--g-down-text); }
+.g-side-buy { color: var(--up-text); }
+.g-side-sell { color: var(--down-text); }
 
 .g-side-buy svg,
 .g-side-sell svg {
@@ -206,7 +70,7 @@
 
 .g-empty {
   color: var(--muted);
-  font-size: var(--g-t-sm);
+  font-size: var(--step--1);
 }
 
 .g-actions {
@@ -268,7 +132,7 @@
   gap: 0.4em;
   margin: 0;
   color: var(--muted);
-  font: italic 500 var(--g-t-md) / 1.2 var(--display);
+  font: italic 500 var(--step-0) / 1.2 var(--display);
 }
 
 .g-scene-place::before {
@@ -394,7 +258,7 @@
   border-radius: 2px;
   background: var(--up);
   transform-origin: bottom;
-  animation: g-loader 900ms var(--g-ease-in-out) infinite alternate;
+  animation: g-loader 900ms var(--ease-in-out) infinite alternate;
 }
 
 .g-loader i:nth-child(1) { animation-delay: -600ms; }
@@ -428,7 +292,7 @@
   border: 2px solid var(--line);
   border-radius: var(--r-pill);
   background: var(--surface);
-  font-size: var(--g-t-sm);
+  font-size: var(--step--1);
   font-weight: 600;
 }
 
@@ -495,12 +359,12 @@
 
 .g-stats dt {
   color: var(--muted);
-  font-size: var(--g-t-sm);
+  font-size: var(--step--1);
 }
 
 .g-stats dd {
   margin: 0;
-  font: 650 var(--g-t-lg) / 1.15 var(--display);
+  font: 650 var(--step-1) / 1.15 var(--display);
   font-variant-numeric: lining-nums tabular-nums;
   overflow-wrap: anywhere;
 }
@@ -509,7 +373,7 @@
 
 .g-unit {
   color: var(--muted);
-  font: 500 var(--g-t-sm) var(--ui);
+  font: 500 var(--step--1) var(--ui);
 }
 
 /* ---------- The order ticket ---------- */
@@ -535,7 +399,7 @@
 .g-ticket-result {
   min-height: 1.5em;
   margin: 0;
-  font-size: var(--g-t-sm);
+  font-size: var(--step--1);
 }
 
 .g-ticket-result > span {
@@ -544,12 +408,12 @@
 }
 
 .g-ticket-result.rejected {
-  color: var(--g-down-text);
+  color: var(--down-text);
   font-weight: 600;
 }
 
 .g-ticket-result.rejected > span {
-  animation: g-shake 320ms var(--g-ease-in-out);
+  animation: g-shake 320ms var(--ease-in-out);
 }
 
 /* ---------- Waiting orders ---------- */
@@ -594,13 +458,13 @@
 .g-ladder-head {
   padding: 0 var(--s-2) var(--s-1);
   color: var(--muted);
-  font-size: var(--g-t-sm);
+  font-size: var(--step--1);
   font-weight: 600;
 }
 
-.g-ladder-head span:first-child { color: var(--g-up-text); }
+.g-ladder-head span:first-child { color: var(--up-text); }
 .g-ladder-head span:nth-child(2) { text-align: center; }
-.g-ladder-head span:last-child { text-align: right; color: var(--g-down-text); }
+.g-ladder-head span:last-child { text-align: right; color: var(--down-text); }
 
 .g-level {
   position: relative;
@@ -611,7 +475,7 @@
   border-radius: 8px;
   background: transparent;
   color: var(--ink);
-  font: 500 var(--g-t-md) var(--ui);
+  font: 500 var(--step-0) var(--ui);
   font-variant-numeric: lining-nums tabular-nums;
   text-align: left;
   isolation: isolate;
@@ -645,8 +509,8 @@ button.g-level:active { transform: scale(0.98); }
   font-weight: 700;
 }
 
-.g-level.ask .g-price { color: var(--g-down-text); }
-.g-level.bid .g-price { color: var(--g-up-text); }
+.g-level.ask .g-price { color: var(--down-text); }
+.g-level.bid .g-price { color: var(--up-text); }
 
 .g-qty-ask {
   grid-column: 3;
@@ -677,7 +541,7 @@ button.g-level:active { transform: scale(0.98); }
   border-radius: var(--r-pill);
   background: var(--paper-2);
   color: var(--muted);
-  font-size: var(--g-t-sm);
+  font-size: var(--step--1);
   text-align: center;
   animation: g-fade var(--dur) ease-out;
 }
@@ -701,7 +565,7 @@ button.g-level:active { transform: scale(0.98); }
   position: relative;
   padding: var(--s-2) var(--s-3);
   border-radius: 10px;
-  font-size: var(--g-t-sm);
+  font-size: var(--step--1);
   isolation: isolate;
 }
 
@@ -753,7 +617,7 @@ button.g-level:active { transform: scale(0.98); }
 .g-news li {
   border-bottom: 1px solid var(--line-soft);
   border-radius: 0;
-  font-size: var(--g-t-md);
+  font-size: var(--step-0);
 }
 
 .g-news li:last-child { border-bottom: 0; }
@@ -767,8 +631,8 @@ button.g-level:active { transform: scale(0.98); }
   border: 1.5px solid var(--line);
   border-radius: 6px;
   background: var(--sun);
-  color: var(--g-on-sun);
-  font: 700 var(--g-t-sm) / 1.6 var(--display);
+  color: var(--on-sun);
+  font: 700 var(--step--1) / 1.6 var(--display);
 }
 
 .g-feed li.g-empty,
@@ -829,42 +693,15 @@ button.g-level:active { transform: scale(0.98); }
 .g-confetti i:nth-child(even) { --drift: -16px; --spin: -260deg; }
 .g-confetti i:nth-child(3n) { --rise: -34px; }
 
-/* ---------- The townsfolk (placeholder) ----------
-   Where one of the four computer traders appears, the page has <span class="bot-slot" data-bot="tom"
-   data-mood="happy">. Until the character drawings (the BotAvatar component) are swapped in, each slot is
-   a neat circle with the trader's initial in their own colour. Moods show as a ring, not a colour. */
+/* ---------- The townsfolk ----------
+   The characters themselves are drawn by the BotAvatar component (styled in site.css). Here they only
+   need to keep their size inside the game's rows. */
 
-.bot-slot {
-  --size: 2.25rem;
-  display: inline-grid;
+.uod-avatar,
+.h-avatar {
   flex: none;
-  place-items: center;
-  width: var(--size);
-  height: var(--size);
-  border: var(--edge) solid var(--line);
-  border-radius: 50%;
-  background: var(--tan);
-  color: var(--g-on-sun, var(--navy));
-  font: 700 calc(var(--size) * 0.46) / 1 var(--display);
-  box-shadow: 0 2px 0 var(--line);
+  display: block;
 }
-
-.bot-slot[data-size="sm"] { --size: 1.75rem; }
-.bot-slot[data-size="md"] { --size: 2.5rem; }
-.bot-slot[data-size="lg"] { --size: 3.5rem; }
-
-.bot-slot[data-bot="holly"]::before { content: "H"; }
-.bot-slot[data-bot="tom"]::before { content: "T"; }
-.bot-slot[data-bot="pete"]::before { content: "P"; }
-.bot-slot[data-bot="dana"]::before { content: "D"; }
-
-.bot-slot[data-bot="tom"] { background: var(--navy-2); color: var(--sun); }
-.bot-slot[data-bot="pete"] { background: var(--rust); color: var(--sun); }
-.bot-slot[data-bot="dana"] { background: var(--plum); color: var(--sun); }
-
-.bot-slot[data-mood="celebrating"] { box-shadow: 0 0 0 3px var(--sun), 0 0 0 5px var(--line); }
-.bot-slot[data-mood="worried"] { border-style: dashed; }
-
 
 /* ===================================================================== 4. Candle charts
    Shared by Up or Down, Trade Through History and the home page's live chart. The fallbacks in each
@@ -1039,11 +876,11 @@ button.g-level:active { transform: scale(0.98); }
   gap: var(--s-2);
   margin: 0;
   color: var(--muted);
-  font-size: var(--g-t-sm);
+  font-size: var(--step--1);
 }
 
 .uod-name {
-  font-size: var(--g-t-sm);
+  font-size: var(--step--1);
 }
 
 /* The chart as a reading on the fortune-teller's table: a thick outline, a scalloped plum valance
@@ -1064,7 +901,7 @@ button.g-level:active { transform: scale(0.98); }
   position: absolute;
   inset: 30px 8px 8px;
   z-index: -1;
-  border: var(--g-stitch);
+  border: 1.5px dashed color-mix(in srgb, var(--line) 35%, transparent);
   border-radius: calc(var(--r-lg) - 10px);
   pointer-events: none;
 }
@@ -1107,7 +944,7 @@ button.g-level:active { transform: scale(0.98); }
 
 .uod-question {
   margin: var(--s-5) 0 var(--s-4);
-  font: 600 var(--g-t-lg) / 1.35 var(--display);
+  font: 600 var(--step-1) / 1.35 var(--display);
 }
 
 .uod-question mark {
@@ -1120,7 +957,7 @@ button.g-level:active { transform: scale(0.98); }
 
 .uod-question-after {
   color: var(--muted);
-  font-size: var(--g-t-md);
+  font-size: var(--step-0);
 }
 
 /* The two calls: big, tactile, with an arrow that leans the way it means. */
@@ -1138,8 +975,8 @@ button.g-level:active { transform: scale(0.98); }
   min-height: 5rem;
   border: var(--edge) solid var(--line);
   border-radius: var(--r-lg);
-  color: var(--g-on-fill);
-  font: 650 var(--g-t-2xl) / 1 var(--display);
+  color: var(--on-up);
+  font: 650 var(--step-3) / 1 var(--display);
   letter-spacing: -0.01em;
   cursor: pointer;
   box-shadow: 0 6px 0 var(--line);
@@ -1179,13 +1016,13 @@ button.g-level:active { transform: scale(0.98); }
 .uod-call.chosen:disabled {
   opacity: 1;
   transform: translateY(5px);
-  box-shadow: 0 1px 0 var(--line), 0 0 0 6px color-mix(in srgb, var(--sun) 55%, transparent);
+  box-shadow: 0 1px 0 var(--line), var(--halo);
 }
 
 .uod-keys {
   margin: var(--s-4) 0 0;
   color: var(--muted);
-  font-size: var(--g-t-sm);
+  font-size: var(--step--1);
 }
 
 .uod-side {
@@ -1209,7 +1046,7 @@ button.g-level:active { transform: scale(0.98); }
     radial-gradient(1px 1px at 88% 40%, var(--tan) 99%, transparent),
     radial-gradient(1px 1px at 46% 30%, var(--tan) 99%, transparent),
     var(--navy);
-  color: var(--g-on-night);
+  color: var(--on-screen-muted);
   box-shadow: var(--lift);
 }
 
@@ -1265,7 +1102,7 @@ button.g-level:active { transform: scale(0.98); }
 
 .uod-streak small {
   display: block;
-  font-size: var(--g-t-sm);
+  font-size: var(--step--1);
 }
 
 /* The lanterns hang from a sagging string: each one sits a little lower towards the middle. */
@@ -1363,17 +1200,17 @@ button.g-level:active { transform: scale(0.98); }
 
 .uod-tally dt {
   color: var(--muted);
-  font-size: var(--g-t-sm);
+  font-size: var(--step--1);
 }
 
 .uod-tally dd {
   margin: 0;
-  font: 650 var(--g-t-xl) / 1.1 var(--display);
+  font: 650 var(--step-2) / 1.1 var(--display);
   font-variant-numeric: lining-nums tabular-nums;
 }
 
-.uod-tally .right dd { color: var(--g-up-text); }
-.uod-tally .wrong dd { color: var(--g-down-text); }
+.uod-tally .right dd { color: var(--up-text); }
+.uod-tally .wrong dd { color: var(--down-text); }
 .uod-tally .anim-pop { transform-origin: left center; }
 
 /* ---------- The verdict: a tarot card turning over ---------- */
@@ -1395,7 +1232,7 @@ button.g-level:active { transform: scale(0.98); }
   content: "";
   position: absolute;
   inset: 7px;
-  border: var(--g-stitch);
+  border: 1.5px dashed color-mix(in srgb, var(--line) 35%, transparent);
   border-radius: calc(var(--r-lg) - 9px);
   pointer-events: none;
 }
@@ -1408,7 +1245,7 @@ button.g-level:active { transform: scale(0.98); }
   background: var(--down-soft);
   animation:
     g-card-in 560ms var(--ease-out) both,
-    g-wobble 600ms var(--g-ease-in-out) 560ms;
+    g-wobble 600ms var(--ease-in-out) 560ms;
 }
 
 .uod-sigil {
@@ -1440,13 +1277,13 @@ button.g-level:active { transform: scale(0.98); }
 
 .uod-verdict h2 {
   margin: 0;
-  font-size: var(--g-t-lg);
+  font-size: var(--step-1);
   line-height: 1.2;
 }
 
 .uod-verdict p {
   margin: 0;
-  font-size: var(--g-t-sm);
+  font-size: var(--step--1);
   line-height: 1.55;
 }
 
@@ -1458,7 +1295,7 @@ button.g-level:active { transform: scale(0.98); }
   height: 2.25rem;
   border: 2px solid var(--line);
   border-radius: 50%;
-  color: var(--g-on-fill);
+  color: var(--on-up);
   animation: g-stamp 480ms var(--ease-back) 180ms both;
 }
 
@@ -1481,7 +1318,7 @@ button.g-level:active { transform: scale(0.98); }
   gap: var(--s-3);
 }
 
-.uod-verdict-actions small { font-size: var(--g-t-sm); }
+.uod-verdict-actions small { font-size: var(--step--1); }
 
 .uod-replaying {
   padding: var(--s-4);
@@ -1520,7 +1357,7 @@ button.g-level:active { transform: scale(0.98); }
 .uod-folk-who {
   display: grid;
   min-width: 0;
-  font-size: var(--g-t-sm);
+  font-size: var(--step--1);
   line-height: 1.35;
 }
 
@@ -1532,7 +1369,7 @@ button.g-level:active { transform: scale(0.98); }
   gap: 0.3em;
   padding: 0.15rem 0.6rem;
   border-radius: var(--r-pill);
-  font-size: var(--g-t-sm);
+  font-size: var(--step--1);
   font-weight: 700;
 }
 
@@ -1546,8 +1383,8 @@ button.g-level:active { transform: scale(0.98); }
   stroke-linejoin: round;
 }
 
-.uod-folk-call.up { background: var(--up-soft); color: var(--g-up-text); }
-.uod-folk-call.down { background: var(--down-soft); color: var(--g-down-text); }
+.uod-folk-call.up { background: var(--up-soft); color: var(--up-text); }
+.uod-folk-call.down { background: var(--down-soft); color: var(--down-text); }
 
 /* Right or wrong, once the answer is in: a word in a stamp, on the row under the name. */
 .uod-folk-result {
@@ -1556,12 +1393,12 @@ button.g-level:active { transform: scale(0.98); }
   padding: 0 0.5rem;
   border: 1.5px solid currentColor;
   border-radius: 6px;
-  font-size: var(--g-t-xs);
+  font-size: var(--step--2);
   font-weight: 700;
 }
 
-.uod-folk-result.right { color: var(--g-up-text); }
-.uod-folk-result.wrong { color: var(--g-down-text); }
+.uod-folk-result.right { color: var(--up-text); }
+.uod-folk-result.wrong { color: var(--down-text); }
 
 .uod-tip {
   display: flex;
@@ -1570,7 +1407,7 @@ button.g-level:active { transform: scale(0.98); }
   padding: var(--s-3) var(--s-4);
   border: 2px dashed var(--line-soft);
   border-radius: var(--r);
-  font-size: var(--g-t-sm);
+  font-size: var(--step--1);
 }
 
 .uod-tip svg {
@@ -1678,7 +1515,7 @@ button.g-level:active { transform: scale(0.98); }
   border-radius: var(--r-sm);
   background: var(--maroon);
   color: var(--sun);
-  font: 700 var(--g-t-lg) var(--display);
+  font: 700 var(--step-1) var(--display);
   rotate: -3deg;
 }
 
@@ -1715,8 +1552,8 @@ button.g-level:active { transform: scale(0.98); }
   border: 2px solid var(--line);
   border-radius: 8px;
   background: var(--sun);
-  color: var(--g-on-sun);
-  font-size: var(--g-t-sm);
+  color: var(--on-sun);
+  font-size: var(--step--1);
   font-weight: 600;
   box-shadow: 0 3px 0 var(--line);
   rotate: -2deg;
@@ -1725,7 +1562,7 @@ button.g-level:active { transform: scale(0.98); }
 .mm-ticket strong {
   padding-left: 0.6rem;
   border-left: 2px dashed var(--line);
-  font: 700 var(--g-t-lg) / 1 var(--display);
+  font: 700 var(--step-1) / 1 var(--display);
   letter-spacing: 0.08em;
 }
 
@@ -1745,8 +1582,8 @@ button.g-level:active { transform: scale(0.98); }
 /* "Click again to end the round": the button turns tangerine and nudges, so the second click is a choice. */
 .btn.mm-armed {
   background: var(--down);
-  color: var(--g-on-fill);
-  animation: g-shake 320ms var(--g-ease-in-out);
+  color: var(--on-up);
+  animation: g-shake 320ms var(--ease-in-out);
 }
 
 .booth-art {
@@ -1784,7 +1621,7 @@ button.g-level:active { transform: scale(0.98); }
 .mm-rail-title {
   margin: 0;
   color: var(--sun);
-  font: italic 600 var(--g-t-md) var(--display);
+  font: italic 600 var(--step-0) var(--display);
 }
 
 .mm-dice {
@@ -1804,7 +1641,7 @@ button.g-level:active { transform: scale(0.98); }
   width: var(--size);
   height: var(--size);
   border-radius: 24%;
-  font: 700 var(--g-t-lg) var(--display);
+  font: 700 var(--step-1) var(--display);
   perspective: 400px;
 }
 
@@ -1818,8 +1655,8 @@ button.g-level:active { transform: scale(0.98); }
 }
 
 .mm-die.hidden .mm-die-face {
-  border: 2px dashed var(--tan);
-  color: var(--tan);
+  border: 2px dashed var(--on-screen);
+  color: var(--on-screen);
 }
 
 .mm-die.known .mm-die-face {
@@ -1831,7 +1668,7 @@ button.g-level:active { transform: scale(0.98); }
 
 .mm-die.mine .mm-die-face {
   background: var(--sun);
-  color: var(--g-on-sun);
+  color: var(--on-sun);
 }
 
 .mm-die.mine { margin-bottom: 1.1rem; }
@@ -1902,7 +1739,7 @@ button.g-level:active { transform: scale(0.98); }
 .mm-estimate-value {
   display: inline-block;
   justify-self: start;
-  font: 650 var(--g-t-2xl) / 1 var(--display);
+  font: 650 var(--step-3) / 1 var(--display);
   font-variant-numeric: lining-nums tabular-nums;
   transform-origin: left center;
 }
@@ -1910,7 +1747,7 @@ button.g-level:active { transform: scale(0.98); }
 .mm-estimate-label,
 .mm-estimate-range {
   color: var(--muted);
-  font-size: var(--g-t-sm);
+  font-size: var(--step--1);
 }
 
 /* ---------- The trading floor ---------- */
@@ -1958,7 +1795,7 @@ button.g-level:active { transform: scale(0.98); }
   border-radius: 50%;
   background: var(--maroon);
   color: var(--sun);
-  font: 700 var(--g-t-md) var(--display);
+  font: 700 var(--step-0) var(--display);
 }
 
 /* The notebook: the player's own worked hint, with a margin line like a page from an exercise book. */
@@ -1969,7 +1806,7 @@ button.g-level:active { transform: scale(0.98); }
 .mm-notebook p,
 .mm-notebook ul {
   margin: 0;
-  font-size: var(--g-t-sm);
+  font-size: var(--step--1);
 }
 
 .mm-notebook ul {
@@ -2016,7 +1853,7 @@ button.g-level:active { transform: scale(0.98); }
   padding-right: 136px;
 }
 
-.mm-results-head h2 { margin: 0; font-size: var(--g-t-xl); }
+.mm-results-head h2 { margin: 0; font-size: var(--step-2); }
 
 .mm-results-value {
   margin: 0;
@@ -2024,8 +1861,8 @@ button.g-level:active { transform: scale(0.98); }
   border: var(--edge) solid var(--line);
   border-radius: 12px;
   background: var(--sun);
-  color: var(--g-on-sun);
-  font: 700 var(--g-t-xl) var(--display);
+  color: var(--on-sun);
+  font: 700 var(--step-2) var(--display);
   font-variant-numeric: lining-nums tabular-nums;
   box-shadow: var(--lift);
   rotate: -2deg;
@@ -2072,12 +1909,12 @@ button.g-level:active { transform: scale(0.98); }
   padding: 0 0.4rem;
   border: 2px solid var(--line);
   border-radius: var(--r-pill);
-  font: 700 var(--g-t-xs) / 1 var(--ui);
+  font: 700 var(--step--2) / 1 var(--ui);
 }
 
-.mm-medal.place-1 { background: var(--sun); color: var(--g-on-sun); }
+.mm-medal.place-1 { background: var(--sun); color: var(--on-sun); }
 .mm-medal.place-2 { background: var(--line-soft); color: var(--ink); }
-.mm-medal.place-3 { background: var(--tan); color: var(--g-on-sun); }
+.mm-medal.place-3 { background: var(--tan); color: var(--on-sun); }
 
 
 /* ===================================================================== 7. Motion
@@ -2223,14 +2060,14 @@ button.g-level:active { transform: scale(0.98); }
 
   .g-scene-text { padding-bottom: var(--s-4); }
   .g-scene-art { width: 96px; align-self: start; margin-top: var(--s-2); }
-  .g-scene-lede { font-size: var(--g-t-md); }
+  .g-scene-lede { font-size: var(--step-0); }
 
   .uod-ball { padding: 2.1rem var(--s-3) var(--s-2); }
   .uod-ball .chart-plot { height: 240px; }
 
   .uod-call {
     min-height: 4.25rem;
-    font-size: var(--g-t-xl);
+    font-size: var(--step-2);
   }
 
   .uod-toolbar .uod-tabs { width: 100%; }
@@ -2272,7 +2109,7 @@ button.g-level:active { transform: scale(0.98); }
 
   .mm-estimate { margin-left: var(--s-2); }
 
-  .g-stats dd { font-size: var(--g-t-md); }
+  .g-stats dd { font-size: var(--step-0); }
 
   .mm-results { padding-inline: var(--s-3); }
   .mm-results-head { padding-right: 96px; }

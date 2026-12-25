@@ -1,0 +1,24 @@
+@* The 404 page: Panic Pete has taken a wrong turn too. Shown by App.razor for any unknown address. *@
+<main class="page lost">
+    <div class="lost-art" aria-hidden="true">
+        <svg class="lost-sign" viewBox="0 0 220 180" focusable="false">
+            @* A signpost with arrows pointing every way: nobody knows where this page went. *@
+            <rect class="bld-wood" x="104" y="40" width="12" height="138" rx="3" />
+            <path class="lost-arrow a1" d="M30 46 L150 46 L170 62 L150 78 L30 78 Z" />
+            <path class="lost-arrow a2" d="M190 92 L70 92 L50 108 L70 124 L190 124 Z" />
+            <circle class="bld-sun" cx="110" cy="34" r="8" />
+        </svg>
+        <BotAvatar Kind="BotKind.PanicPete" Mood="BotMood.Worried" Size="120" Class="lost-pete" />
+    </div>
+    <div class="lost-text">
+        <h1>This street doesn't exist</h1>
+        <p class="lede">
+            Panic Pete looked everywhere and got rather nervous. The page may have moved, or the address
+            has a typo. Every game is a short walk from the town square.
+        </p>
+        <div class="cta">
+            <a class="btn btn-primary" href="">Back to the town square</a>
+            <a class="btn btn-light" href="chart">Play Up or Down</a>
+        </div>
+    </div>
+</main>

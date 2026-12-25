@@ -2,14 +2,13 @@ using System.Threading.RateLimiting;
 using Azure.Core;
 using Azure.Identity;
 using Microsoft.AspNetCore.DataProtection;
-using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
 using Tradeground.Api.Data;
 using Tradeground.Api.Records;
+using Tradeground.Api.Security;
 
 namespace Tradeground.Api.Accounts;
 
@@ -132,38 +131,16 @@ public static class AccountSetup
         services.AddDataProtection().SetApplicationName("Tradeground").PersistKeysToDbContext<AppDbContext>();
 
         // ---- Rate limit on password attempts ----
-        // Per IP address, a fixed number of sign-ups, sign-ins and deletions a minute. Lockout protects
+        // Per client address, a fixed number of sign-ups, sign-ins and deletions a minute. Lockout protects
         // one account; this slows one attacker trying many accounts. Configurable so tests can use a low limit.
+        // Only the policy is added here: the 429 answer, the real client address behind Azure's proxy and
+        // switching the limiter on are shared with the game limits (Security/RateLimits.cs and
+        // Security/SecurityHeaders.cs), so they work the same whether accounts are on or off.
         var attemptsPerMinute = config.GetValue("Accounts:PasswordAttemptsPerMinute", 10);
         services.AddRateLimiter(options =>
-        {
-            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-            options.OnRejected = async (context, cancellationToken) =>
-            {
-                context.HttpContext.Response.Headers.RetryAfter = "60";
-                await Results.Problem(
-                        title: "Too many tries",
-                        detail: "Too many attempts from this connection. Wait a minute and try again.",
-                        statusCode: StatusCodes.Status429TooManyRequests)
-                    .ExecuteAsync(context.HttpContext);
-            };
             options.AddPolicy(PasswordAttemptsPolicy, http => RateLimitPartition.GetFixedWindowLimiter(
-                http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-                _ => new FixedWindowRateLimiterOptions { PermitLimit = attemptsPerMinute, Window = TimeSpan.FromMinutes(1) }));
-        });
-
-        // In Azure, every request reaches the app through Container Apps' proxy, so the connection's
-        // address is the proxy's: every player would share one rate limit. The proxy adds the real
-        // address to X-Forwarded-For. Only the last entry is used (ForwardLimit 1): that is the one the
-        // proxy added; anything before it came from the client and could be made up. Any proxy is
-        // trusted because the container can only be reached through Azure's.
-        services.Configure<ForwardedHeadersOptions>(options =>
-        {
-            options.ForwardedHeaders = ForwardedHeaders.XForwardedFor;
-            options.ForwardLimit = 1;
-            options.KnownIPNetworks.Clear();
-            options.KnownProxies.Clear();
-        });
+                ClientAddress.KeyFor(http),
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = attemptsPerMinute, Window = TimeSpan.FromMinutes(1) })));
 
         return builder;
     }
@@ -189,10 +166,8 @@ public static class AccountSetup
             await db.Database.MigrateAsync();
         }
 
-        app.UseForwardedHeaders();
         app.UseAuthentication();
         app.UseAuthorization();
-        app.UseRateLimiter();
     }
 
     /// <summary>The EF Core settings, shared by the app and the design-time factory so both see one model.</summary>

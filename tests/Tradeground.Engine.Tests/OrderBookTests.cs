@@ -173,4 +173,22 @@ public sealed class OrderBookTests
         result.RejectReason.ShouldNotBeNullOrWhiteSpace();
         _book.OpenOrderCount.ShouldBe(0);
     }
+
+    [Theory]
+    [InlineData(7, (int)OrderType.Limit, 40L)]
+    [InlineData((int)Side.Buy, 9, null)]
+    public void A_side_or_type_that_is_not_a_named_value_is_rejected(int side, int type, long? price)
+    {
+        // JSON happily turns any number into an enum, so (Side)7 can reach the book from a request. Before
+        // this rule, side 7 traded as a sell, and type 9 swept the book like a market order and then
+        // crashed trying to rest without a price, after the trades had already happened.
+        _book.Submit(OrderRequest.Limit("alice", Side.Buy, price: 50, quantity: 5));
+        _book.Submit(OrderRequest.Limit("alice", Side.Sell, price: 60, quantity: 5));
+
+        var result = _book.Submit(new OrderRequest("bob", (Side)side, (OrderType)type, 5, price));
+
+        result.Status.ShouldBe(OrderStatus.Rejected);
+        result.Trades.ShouldBeEmpty();
+        _book.OpenOrderCount.ShouldBe(2);
+    }
 }

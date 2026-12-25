@@ -96,9 +96,9 @@
                         var isMe = person.Name == me?.Name;
                         @* Keyed by name, so a new arrival is the element that animates in, wherever it sorts. *@
                         <li class="@(isMe ? "me" : "")" @key="person.Name">
-                            @if (Townsfolk.KindOf(person.Name) is { } kind)
+                            @if (Townsfolk.FromName(person.Name) is { } kind)
                             {
-                                <span class="bot-slot" data-bot="@kind" data-mood="idle" data-size="sm" aria-hidden="true"></span>
+                                <BotAvatar Kind="kind" Size="32" Class="h-avatar" />
                             }
                             else
                             {
@@ -244,9 +244,9 @@
                     var css = entry.IsBenchmark ? "ghost" : entry.IsMe ? "me" : "";
                     <li class="@css" data-key="@entry.Key" @key="entry.Key">
                         <span class="h-rank">@(entry.Rank?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "")</span>
-                        @if (Townsfolk.KindOf(entry.Key) is { } kind && entry.IsBot)
+                        @if (Townsfolk.FromName(entry.Key) is { } kind && entry.IsBot)
                         {
-                            <span class="bot-slot" data-bot="@kind" data-mood="@Townsfolk.MoodOf(entry.Value - room.StartingCash, Finished && entry.Rank == 1)" data-size="sm" aria-hidden="true"></span>
+                            <BotAvatar Kind="kind" Mood="HistoryTownsfolk.MoodOf(entry.Value - room.StartingCash, Finished && entry.Rank == 1)" Size="28" Class="h-avatar" />
                         }
                         @* Phones show a short name (the long one stays for screen readers) so six traders fit in two columns. *@
                         <span class="h-racer">
@@ -494,9 +494,9 @@
                     {
                         var isMe = r.Name == me?.Name;
                         <li class="place-@r.Rank @(isMe ? "me" : "")">
-                            @if (Townsfolk.KindOf(r.Name) is { } kind && r.IsBot)
+                            @if (Townsfolk.FromName(r.Name) is { } kind && r.IsBot)
                             {
-                                <span class="bot-slot" data-bot="@kind" data-mood="@Townsfolk.MoodOf(r.ProfitAndLoss, r.Rank == 1)" data-size="lg"></span>
+                                <BotAvatar Kind="kind" Mood="HistoryTownsfolk.MoodOf(r.ProfitAndLoss, r.Rank == 1)" Size="64" Class="h-avatar" />
                             }
                             else
                             {

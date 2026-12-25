@@ -7,11 +7,11 @@
    starting with "h-". No inline styles anywhere (the security policy forbids them): positions that vary
    are SVG attributes or percentages (see ChartScale), and timed motion uses tradeground.js. */
 
-/* Up and down text on the console's night-blue screen. Mixing each market colour with the fixed tan
-   keeps it light enough to read on navy in both light and dark mode. */
+/* Up and down text on the console's navy screen: each market colour mixed with the screen's light text,
+   so it stays 6:1 or more on navy in light and dark mode (the console is navy in both). */
 .h-board {
-  --h-night-up: color-mix(in oklab, var(--up) 40%, var(--tan));
-  --h-night-down: color-mix(in oklab, var(--down) 50%, var(--tan));
+  --h-night-up: color-mix(in oklab, var(--up) 40%, var(--on-screen));
+  --h-night-down: color-mix(in oklab, var(--down) 40%, var(--on-screen));
 }
 
 /* ===================================================================== Setup page */
@@ -89,7 +89,7 @@
 }
 
 .h-mode strong {
-  font: 650 var(--g-t-lg) / 1.15 var(--display);
+  font: 650 var(--step-1) / 1.15 var(--display);
   letter-spacing: -0.01em;
 }
 
@@ -104,7 +104,7 @@
 
 .h-mode-text {
   color: var(--muted);
-  font-size: var(--g-t-sm);
+  font-size: var(--step--1);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -121,7 +121,7 @@
 
 .h-mode[aria-pressed="true"] {
   background: var(--sun-soft);
-  box-shadow: var(--lift), 0 0 0 6px color-mix(in srgb, var(--sun) 55%, transparent);
+  box-shadow: var(--lift), var(--halo);
 }
 
 .h-mode-tick {
@@ -217,7 +217,7 @@
 .h-code-input {
   font-family: var(--display);
   font-variant-numeric: lining-nums;
-  font-size: var(--g-t-lg);
+  font-size: var(--step-1);
   letter-spacing: 0.2em;
   text-transform: uppercase;
 }
@@ -252,7 +252,7 @@
 
 .h-bots li span span {
   color: var(--muted);
-  font-size: var(--g-t-sm);
+  font-size: var(--step--1);
 }
 
 /* ===================================================================== Lobby: the museum's waiting room */
@@ -288,7 +288,7 @@
   border: 2px solid var(--line-soft);
   border-radius: var(--r-sm);
   background: var(--surface);
-  font-size: var(--g-t-sm);
+  font-size: var(--step--1);
   overflow-wrap: anywhere;
 }
 
@@ -386,7 +386,7 @@
   border: var(--edge) solid var(--line);
   border-radius: var(--r-lg);
   background: var(--navy);
-  color: var(--g-on-night);
+  color: var(--on-screen-muted);
   box-shadow: inset 0 0 0 5px var(--tan), inset 0 0 0 7px var(--line), var(--lift);
 }
 
@@ -422,7 +422,7 @@
 /* The time left, glowing like the digits on an old machine. */
 .h-clock-time {
   color: var(--sun);
-  font: 650 var(--g-t-2xl) / 1 var(--display);
+  font: 650 var(--step-3) / 1 var(--display);
   font-variant-numeric: lining-nums tabular-nums;
   text-shadow: 0 0 14px color-mix(in srgb, var(--sun) 45%, transparent);
   transition: color var(--dur-fast) ease;
@@ -430,7 +430,7 @@
 
 .h-clock-label,
 .h-clock-meta {
-  font-size: var(--g-t-sm);
+  font-size: var(--step--1);
 }
 
 .h-clock-meta {
@@ -486,7 +486,7 @@
   border-radius: var(--r-sm);
   /* The same navy as the console (not a lighter tile), so the green and orange changes stay 5:1. */
   background: var(--navy);
-  font-size: var(--g-t-sm);
+  font-size: var(--step--1);
 }
 
 .h-rank {
@@ -497,7 +497,7 @@
   height: 1.4rem;
   border-radius: 50%;
   background: var(--navy-2);
-  font: 700 var(--g-t-xs) / 1 var(--display);
+  font: 700 var(--step--2) / 1 var(--display);
 }
 
 .h-race .bot-slot[data-size] { --size: 1.6rem; box-shadow: none; }
@@ -525,11 +525,11 @@
 .h-race li.me {
   border-color: var(--line);
   background: var(--sun);
-  color: var(--g-on-sun);
+  color: var(--on-sun);
 }
 
 .h-race li.me .h-rank { background: color-mix(in srgb, var(--navy) 16%, transparent); }
-.h-race li.me .h-race-change { color: var(--g-on-sun); }
+.h-race li.me .h-race-change { color: var(--on-sun); }
 
 /* Buy-and-hold is the benchmark, not a player: a dashed ghost with no place. */
 .h-race li.ghost {
@@ -546,7 +546,7 @@
 
 .h-move.up { color: var(--h-night-up); }
 .h-move.down { color: var(--h-night-down); }
-.h-race li.me .h-move { color: var(--g-on-sun); }
+.h-race li.me .h-move { color: var(--on-sun); }
 
 /* ===================================================================== The trading floor */
 
@@ -594,7 +594,7 @@
 
 .h-fold > summary small {
   color: var(--muted);
-  font-size: var(--g-t-sm);
+  font-size: var(--step--1);
 }
 
 /* A chevron that turns when the panel opens. */
@@ -641,13 +641,13 @@
 
 .h-pnl .g-quiet {
   font-weight: 400;
-  font-size: var(--g-t-sm);
+  font-size: var(--step--1);
 }
 
 .h-note {
   margin: 0;
   color: var(--muted);
-  font-size: var(--g-t-sm);
+  font-size: var(--step--1);
 }
 
 .h-note strong { color: var(--ink); }
@@ -660,7 +660,7 @@
 .h-size-hint { margin: calc(-1 * var(--s-1)) 0 0; }
 
 .h-size-hint.warn {
-  color: var(--g-down-text);
+  color: var(--down-text);
   font-weight: 600;
 }
 
@@ -704,7 +704,7 @@
   height: 1.4rem;
   border: 1.5px solid var(--line);
   border-radius: 50%;
-  color: var(--g-on-fill);
+  color: var(--on-up);
   font: 700 0.6875rem / 1 var(--display);
 }
 
@@ -731,7 +731,7 @@
   position: absolute;
   inset: 7px;
   z-index: -1;
-  border: var(--g-stitch);
+  border: 1.5px dashed color-mix(in srgb, var(--line) 35%, transparent);
   border-radius: calc(var(--r-lg) - 9px);
   pointer-events: none;
 }
@@ -761,7 +761,7 @@
   margin-left: calc(-1 * var(--s-2));
   padding: 0 var(--s-2);
   border-radius: var(--r-sm);
-  font: 650 var(--g-t-2xl) / 1.1 var(--display);
+  font: 650 var(--step-3) / 1.1 var(--display);
   font-variant-numeric: lining-nums tabular-nums;
 }
 
@@ -770,11 +770,11 @@
 
 .h-change {
   font-weight: 700;
-  font-size: var(--g-t-sm);
+  font-size: var(--step--1);
 }
 
-.h-change.up { color: var(--g-up-text); }
-.h-change.down { color: var(--g-down-text); }
+.h-change.up { color: var(--up-text); }
+.h-change.down { color: var(--down-text); }
 
 .h-identity {
   display: flex;
@@ -787,13 +787,13 @@
 /* At the end the market's real name stamps on, just after the curtain starts to lift. */
 .h-name {
   padding: 0.3rem 0.8rem;
-  font-size: var(--g-t-md);
+  font-size: var(--step-0);
   animation-delay: 450ms;
 }
 
 .h-dates {
   color: var(--muted);
-  font-size: var(--g-t-sm);
+  font-size: var(--step--1);
   animation: g-fade var(--dur) var(--ease-out) 650ms both;
 }
 
@@ -837,11 +837,11 @@
 .h-average text { fill: var(--ink); }
 
 .h-stop line {
-  stroke: var(--g-down-text);
+  stroke: var(--down-text);
   stroke-dasharray: 6 4;
 }
 
-.h-stop text { fill: var(--g-down-text); }
+.h-stop text { fill: var(--down-text); }
 
 .h-mark circle {
   stroke: var(--line);
@@ -851,9 +851,9 @@
 .h-mark text { font: 700 11px var(--display); }
 
 .h-mark.buy circle { fill: var(--up); }
-.h-mark.buy text { fill: var(--g-on-fill); }
+.h-mark.buy text { fill: var(--on-up); }
 .h-mark.sell circle { fill: var(--down); }
-.h-mark.sell text { fill: var(--g-on-fill); }
+.h-mark.sell text { fill: var(--on-up); }
 
 /* A new mark lands on the chart with a little overshoot, where the trade happened. */
 .h-mark-in {
@@ -869,7 +869,7 @@
   transform-box: fill-box;
   transform-origin: center top;
   transform: scaleY(0);
-  animation: h-lift 640ms var(--g-ease-in-out) 120ms both;
+  animation: h-lift 640ms var(--ease-in-out) 120ms both;
 }
 
 .h-caption {
@@ -887,7 +887,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: var(--g-t-sm);
+  font-size: var(--step--1);
 }
 
 .h-legend li {
@@ -907,11 +907,11 @@
 .h-legend text { font: 700 10px var(--display); }
 
 .h-key-buy { fill: var(--up); stroke: var(--line); stroke-width: 1.5; }
-.h-key-buy + text { fill: var(--g-on-fill); }
+.h-key-buy + text { fill: var(--on-up); }
 .h-key-sell { fill: var(--down); stroke: var(--line); stroke-width: 1.5; }
-.h-key-sell + text { fill: var(--g-on-fill); }
+.h-key-sell + text { fill: var(--on-up); }
 .h-key-average { stroke: var(--ink); stroke-width: 2; }
-.h-key-stop { stroke: var(--g-down-text); stroke-width: 2; stroke-dasharray: 4 3; }
+.h-key-stop { stroke: var(--down-text); stroke-width: 2; stroke-dasharray: 4 3; }
 
 /* ===================================================================== The finish: the exhibit is revealed
    One sequence, timed with delays: the curtain lifts (0.1s), the name stamps (0.45s), the plaque is
@@ -928,7 +928,7 @@
   border-radius: var(--r);
   background:
     linear-gradient(160deg, color-mix(in srgb, var(--sun) 22%, var(--tan)) 0%, var(--tan) 55%, color-mix(in srgb, var(--rust) 14%, var(--tan)) 100%);
-  color: var(--g-on-sun);
+  color: var(--on-sun);
   box-shadow:
     inset 0 0 0 5px color-mix(in srgb, var(--sun) 18%, var(--tan)),
     inset 0 0 0 7px color-mix(in srgb, var(--line) 45%, var(--tan)),
@@ -954,7 +954,7 @@
 .h-story p { margin: 0; }
 
 .h-story-lead {
-  font: italic 500 var(--g-t-lg) var(--display);
+  font: italic 500 var(--step-1) var(--display);
 }
 
 .h-story-title {
@@ -967,7 +967,7 @@
 }
 
 .h-story-what {
-  font-size: var(--g-t-lg);
+  font-size: var(--step-1);
   line-height: 1.4;
 }
 
@@ -993,7 +993,7 @@
 
 .h-result h2 {
   margin: 0;
-  font-size: var(--g-t-xl);
+  font-size: var(--step-2);
 }
 
 .h-bars {
@@ -1008,7 +1008,7 @@
 }
 
 .h-bar-row dt {
-  font-size: var(--g-t-sm);
+  font-size: var(--step--1);
   font-weight: 700;
 }
 
@@ -1056,7 +1056,7 @@
 
 .h-bar-value {
   text-align: right;
-  font: 650 var(--g-t-lg) / 1 var(--display);
+  font: 650 var(--step-1) / 1 var(--display);
   font-variant-numeric: lining-nums tabular-nums;
   animation: g-fade var(--dur) ease-out 1300ms both;
 }
@@ -1073,7 +1073,7 @@
   border: 2px solid var(--line);
   border-radius: var(--r-sm);
   background: var(--sun);
-  color: var(--g-on-sun);
+  color: var(--on-sun);
 }
 
 .h-ranking { animation: g-rise var(--dur-slow) var(--ease-out) 1400ms both; }
@@ -1109,11 +1109,11 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-weight: 700;
-  font-size: var(--g-t-sm);
+  font-size: var(--step--1);
 }
 
 .h-podium-change {
-  font-size: var(--g-t-sm);
+  font-size: var(--step--1);
   font-weight: 700;
   font-variant-numeric: lining-nums tabular-nums;
 }
@@ -1126,8 +1126,8 @@
   border: var(--edge) solid var(--line);
   border-bottom: 0;
   border-radius: var(--r-sm) var(--r-sm) 0 0;
-  color: var(--g-on-sun);
-  font: 700 var(--g-t-lg) var(--display);
+  color: var(--on-sun);
+  font: 700 var(--step-1) var(--display);
   transform-origin: bottom center;
   animation: h-step-up 600ms var(--ease-back) both;
 }
@@ -1295,14 +1295,14 @@
 
   .h-short { display: inline; }
   .h-move { display: none; }
-  .h-race-change { font-size: var(--g-t-xs); }
+  .h-race-change { font-size: var(--step--2); }
 
   .h-rank {
     width: 1.25rem;
     height: 1.25rem;
   }
 
-  .h-clock-time { font-size: var(--g-t-xl); }
+  .h-clock-time { font-size: var(--step-2); }
   .h-dial { width: 2.75rem; height: 2.75rem; }
 
   /* One column, same order as above. */
@@ -1313,7 +1313,7 @@
 
   .h-chart { padding: var(--s-3) var(--s-3) var(--s-2); }
   .h-chart .chart-plot { height: 260px; }
-  .h-price { font-size: var(--g-t-xl); }
+  .h-price { font-size: var(--step-2); }
 
   .h-legend {
     gap: var(--s-1) var(--s-3);
@@ -1321,7 +1321,7 @@
   }
 
   .h-story { padding: var(--s-5) var(--s-4) var(--s-4); }
-  .h-story-what { font-size: var(--g-t-md); }
+  .h-story-what { font-size: var(--step-0); }
 
   /* The ranking keeps place, player and change on a phone; your own value is in the result card. */
   .h-ranking .table th:nth-child(3),
