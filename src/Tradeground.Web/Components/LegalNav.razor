@@ -1,0 +1,20 @@
+@* The side menu on the info and legal pages: the town noticeboard. The current page is marked. *@
+<nav class="doc-nav" aria-label="Info and legal pages">
+    <p class="doc-nav-title">Town notices</p>
+    <ul>
+        <li><NavLink href="about">About</NavLink></li>
+        <li><NavLink href="contact">Contact</NavLink></li>
+        <li><NavLink href="terms">Terms of use</NavLink></li>
+        <li><NavLink href="privacy">Privacy</NavLink></li>
+        <li><NavLink href="disclaimer">Disclaimer</NavLink></li>
+    </ul>
+    @if (Updated)
+    {
+        <p class="doc-nav-updated">Last updated: 25 December 2026</p>
+    }
+</nav>
+
+@code {
+    /// <summary>Shows the "last updated" date (on the legal pages).</summary>
+    [Parameter] public bool Updated { get; set; }
+}

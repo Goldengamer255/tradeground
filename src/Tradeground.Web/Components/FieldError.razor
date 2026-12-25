@@ -1,7 +1,9 @@
-@* The error under one form box. The id matches the box's aria-describedby, so screen readers read it too. *@
+@* The error under one form box. The id matches the box's aria-describedby, so screen readers read it too.
+   The round "!" mark makes it stand out as an error by shape as well as colour; screen readers skip it,
+   because the message itself already says what's wrong. *@
 @if (Message is not null)
 {
-    <p class="field-error" id="@Id">@Message</p>
+    <p class="field-error form-error" id="@Id"><span class="field-error-mark" aria-hidden="true">!</span>@Message</p>
 }
 
 @code {

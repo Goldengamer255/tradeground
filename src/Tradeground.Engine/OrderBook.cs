@@ -195,6 +195,13 @@ public sealed class OrderBook
             return "Trader id is required.";
         }
 
+        // An enum can hold any number, not just the named values. Matching treats "not Buy" as a sell
+        // and "not Limit" as a market order that may still rest, so an unknown value must never get in.
+        if (!Enum.IsDefined(request.Side) || !Enum.IsDefined(request.Type))
+        {
+            return "Side must be Buy or Sell, and type must be Limit or Market.";
+        }
+
         if (request.Quantity <= 0)
         {
             return "Quantity must be positive.";

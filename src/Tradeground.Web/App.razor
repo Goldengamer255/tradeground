@@ -1,4 +1,6 @@
-@* The router: picks the page for the current address. Unknown addresses show NotFound. *@
+@* The router: picks the page for the current address. Unknown addresses show the lost-in-town page.
+   After each navigation, FocusOnNavigate moves focus to the page's h1 so screen readers announce the
+   new page (app.css hides the ring for that, since nobody tabbed there). *@
 <Router AppAssembly="typeof(App).Assembly">
     <Found Context="routeData">
         <RouteView RouteData="routeData" DefaultLayout="typeof(MainLayout)" />
@@ -6,10 +8,8 @@
     </Found>
     <NotFound>
         <LayoutView Layout="typeof(MainLayout)">
-            <PageTitle>Not found · Tradeground</PageTitle>
-            <Notice Title="That page doesn't exist" Body="Check the address, or head back to the games.">
-                <a class="btn btn-primary" href="">Back to the games</a>
-            </Notice>
+            <PageTitle>Page not found · Tradeground</PageTitle>
+            <LostPage />
         </LayoutView>
     </NotFound>
 </Router>

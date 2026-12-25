@@ -1,3 +1,4 @@
+using System.Globalization;
 using Tradeground.Engine;
 
 namespace Tradeground.Game;
@@ -38,7 +39,21 @@ public sealed class GameRoom
         _round = new HiddenValueRound(mode.HiddenValue, seed);
     }
 
+    /// <summary>
+    /// A limit price can be at most this many times the highest value the contract can settle at.
+    /// Generous (nobody sensible pays even twice the maximum), but it keeps price x quantity tiny next to
+    /// the largest number a long can hold.
+    /// </summary>
+    public const long MaxPriceMultiple = 1_000;
+
     public GameMode Mode { get; }
+
+    /// <summary>The most the contract can ever be worth: every die on its highest face.</summary>
+    public long MaxSettlementValue => (long)Mode.HiddenValue.DiceCount * Mode.HiddenValue.DiceSides * Mode.HiddenValue.ValuePerPip;
+
+    /// <summary>The highest limit price this room accepts.</summary>
+    public long MaxLimitPrice => MaxSettlementValue * MaxPriceMultiple;
+
     public RoomPhase Phase { get; private set; } = RoomPhase.Trading;
     public IReadOnlyCollection<Player> Players => _players.Values;
     public IReadOnlyList<Clue> PublicClues => _round.PublicClues;
@@ -104,6 +119,11 @@ public sealed class GameRoom
         if (!_players.ContainsKey(request.TraderId))
         {
             return OrderResult.Rejected(0, "Unknown player.");
+        }
+
+        if (CheckOrder(request) is { } orderRejection)
+        {
+            return OrderResult.Rejected(0, orderRejection);
         }
 
         var riskRejection = CheckRisk(request);
@@ -186,6 +206,41 @@ public sealed class GameRoom
 
         _settlement = new Settlement(trueValue, _round.Dice, ranked);
         return _settlement;
+    }
+
+    /// <summary>
+    /// Checks the order itself before the risk check does any sums with it.
+    /// </summary>
+    /// <remarks>
+    /// Two real failures this prevents. A side or type that isn't Buy/Sell or Limit/Market (JSON accepts
+    /// any number for an enum) was treated as a sell by the book but not counted as one by the risk
+    /// check, so a player could get round the position limit. And a sell at a price near the largest
+    /// number a long can hold sat on the book until someone bought it; then price x quantity overflowed
+    /// halfway through booking the trade, leaving the book and the ledger disagreeing and the room broken.
+    /// </remarks>
+    private string? CheckOrder(OrderRequest request)
+    {
+        if (!Enum.IsDefined(request.Side) || !Enum.IsDefined(request.Type))
+        {
+            return "Choose buy or sell, and market or limit.";
+        }
+
+        if (request.Quantity <= 0)
+        {
+            return "Choose a quantity of at least 1.";
+        }
+
+        // Also stops a huge quantity wrapping round to a negative number in the risk check's sum.
+        if (request.Quantity > Mode.MaxOrderQuantity)
+        {
+            return string.Create(CultureInfo.InvariantCulture, $"One order can be for at most {Mode.MaxOrderQuantity} {Mode.Asset.Unit}.");
+        }
+
+        return request.Type == OrderType.Limit && request.LimitPrice > MaxLimitPrice
+            ? string.Create(
+                CultureInfo.InvariantCulture,
+                $"That price is too high. The contract can never be worth more than {MaxSettlementValue}, and limit prices can be at most {MaxLimitPrice}.")
+            : null;
     }
 
     /// <summary>

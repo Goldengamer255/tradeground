@@ -7,6 +7,7 @@ using Tradeground.Api.History;
 using Tradeground.Api.Hubs;
 using Tradeground.Api.Records;
 using Tradeground.Api.Rooms;
+using Tradeground.Api.Security;
 using Tradeground.Contracts;
 using Tradeground.Game;
 using Tradeground.Game.Charts;
@@ -38,6 +39,11 @@ builder.Services.AddHealthChecks();
 // NoGameRecords. Without it, the app runs for guests exactly as before.
 builder.AddAccounts();
 
+// Security (Security/): the real client address behind Azure's proxy, HSTS, a cap on request size, and
+// per-client rate limits on starting games and trading. Always on, with or without accounts.
+builder.AddSecurity();
+builder.AddRateLimits();
+
 var app = builder.Build();
 
 app.UseExceptionHandler();
@@ -57,20 +63,9 @@ app.Use(async (context, next) =>
     }
 });
 
-// Security headers on every response. The site loads nothing from other origins (fonts are served
-// from here), so the policy is strict: only this origin, ever. That blocks injected scripts, and no
-// third party learns a player's IP address. 'wasm-unsafe-eval' is the one extra permission Blazor
-// needs: it lets the browser compile the .NET runtime, which is WebAssembly, not script.
-app.Use(async (context, next) =>
-{
-    var headers = context.Response.Headers;
-    headers.ContentSecurityPolicy =
-        "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' data:; " +
-        "base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
-    headers.XContentTypeOptions = "nosniff";
-    headers["Referrer-Policy"] = "no-referrer";
-    await next(context);
-});
+// The real client address and HTTPS behind Azure's proxy, HSTS, and the security headers (the strict
+// Content-Security-Policy and the rest) on every response. See Security/SecurityHeaders.cs.
+app.UseSecurity();
 
 // The fonts never change, so browsers may keep them for a week instead of asking again on every
 // visit. Set just before the response goes out, so it replaces the "no-cache" MapStaticAssets gives
@@ -92,6 +87,10 @@ app.Use((context, next) =>
 // Optional accounts: updates the database schema, then reads the sign-in cookie on every request
 // that reaches an endpoint. Does nothing when accounts are off.
 await app.UseAccountsAsync();
+
+// Per-client rate limits (Security/RateLimits.cs). The page and its files are never limited (only /api
+// requests count), and this comes after sign-in, so the password limit sits behind the same pipeline as before.
+app.UseRateLimits();
 
 // The browser app (Tradeground.Web, Blazor WebAssembly) is served from here: one origin, one
 // container. MapStaticAssets serves the files the build listed, and the build already compressed each
