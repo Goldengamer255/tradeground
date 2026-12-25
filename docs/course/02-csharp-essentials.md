@@ -134,7 +134,7 @@ public sealed class Order
     ...
     public long Remaining { get; internal set; }
 ```
-From [`Orders.cs` lines 50-68](../../src/Tradeground.Engine/Orders.cs#L50-L68). A **class**, because
+From [`Orders.cs` lines 49-68](../../src/Tradeground.Engine/Orders.cs#L49-L68). A **class**, because
 `Remaining` goes down as the order fills and the book must see the same object everywhere.
 
 ```csharp

@@ -643,9 +643,12 @@ random session that breaks the position limit? Undo with `git checkout -- src/Tr
 
 <details><summary>Hint</summary>
 
-`Risk_check_counts_open_orders_not_just_the_current_position` fails. The property test checks
-`Math.Abs(a.Position) <= mode.MaxPosition` after every step, so it should also find a counterexample
-and shrink it to a small one: a few resting orders on one side that all fill.
+`Risk_check_counts_open_orders_not_just_the_current_position` and `Cancelling_frees_up_risk_capacity`
+fail. Surprise: the property test (which checks `Math.Abs(a.Position) <= mode.MaxPosition` after every
+step) will most likely still pass. Its random sessions spread orders across four players and both
+sides, so one player rarely piles up more than 50 on one side. Lesson: random tests are only as good as
+the situations they happen to generate, which is why the important rules also get a targeted example
+test. (Bonus: can you change the property test's generator so it does catch the bug?)
 </details>
 
 ### Exercise 3: Fair value by hand, then check with code
