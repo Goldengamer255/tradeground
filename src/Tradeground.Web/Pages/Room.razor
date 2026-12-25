@@ -24,7 +24,7 @@
 @switch (screen)
 {
     case Screen.Loading:
-        <main class="page"><p class="waiting" role="status"><span class="loader" aria-hidden="true"><i></i><i></i><i></i></span>Opening the room…</p></main>
+        <main class="page game mm"><p class="g-waiting" role="status"><span class="g-loader" aria-hidden="true"><i></i><i></i><i></i></span>Opening the booth…</p></main>
         break;
 
     case Screen.Message:
@@ -32,7 +32,7 @@
             @if (offerJoin)
             {
                 <button class="btn btn-primary" type="button" disabled="@busy" @onclick="JoinNow">Join the game</button>
-                <a class="btn btn-light" href="">Cancel</a>
+                <a class="btn btn-secondary" href="">Cancel</a>
             }
             else if (offerPlayerLink)
             {
@@ -46,54 +46,70 @@
         break;
 
     case Screen.Room:
-        <main class="page">
-            @if (IsHost)
-            {
-                <section class="host-head" aria-label="Room code">
-                    @* One tile per character, like a departures board; they flip in one after another. *@
-                    <p class="room-code">
-                        <span class="visually-hidden">Room code</span>
-                        @foreach (var character in Code)
-                        {
-                            <span>@character</span>
-                        }
-                    </p>
-                    <div>
-                        <div class="title-row">
-                            <h1>@mode!.Name</h1>
-                            <button class="btn btn-light btn-sm" type="button" @onclick="() => HowTo.Show(HowTo.MarketMaker)">How to play</button>
+        <main class="page game mm">
+            @* The exchange booth: a striped awning over the room's sign. When the round ends the shutter
+               comes down over the sign, like a booth closing for the day. *@
+            <section class="mm-booth @(IsHost ? "" : "player") @(settlement is not null ? "closed" : "")" aria-label="@(IsHost ? "Room code" : mode!.Name)">
+                <div class="mm-awning" aria-hidden="true"></div>
+                <div class="mm-booth-body">
+                    @if (IsHost)
+                    {
+                        <div class="mm-sign">
+                            @* One tile per character, like a departures board; they flip in one after another. *@
+                            <p class="mm-code">
+                                <span class="visually-hidden">Room code</span>
+                                @foreach (var character in Code)
+                                {
+                                    <span>@character</span>
+                                }
+                            </p>
+                            <span class="mm-shutter" aria-hidden="true"><span>Closed</span></span>
                         </div>
-                        <p class="muted">Players open <strong>@HostName</strong> and enter this code.</p>
-                        <p class="players @(playerCount == 0 ? "none" : "")" aria-live="polite">
-                            <span class="pulse" aria-hidden="true"></span>
-                            <span class="players-count anim-pop" @key="playerCount">@PlayerCountText</span>
-                        </p>
-                        <div class="host-controls">
-                            @if (phase == RoomPhase.Trading)
+                    }
+                    <div class="mm-booth-text">
+                        <p class="g-scene-place">The exchange booth</p>
+                        <div class="mm-title-row">
+                            <h1>@mode!.Name</h1>
+                            @if (!IsHost)
                             {
-                                <button class="btn btn-primary" type="button" disabled="@(busy || DiceLeft == 0)" @onclick="Reveal">
-                                    @(DiceLeft == 0 ? $"Every {words.Die} revealed" : $"Reveal a {words.Die} ({DiceLeft} left)")
-                                </button>
-                                <button class="btn btn-light @(settleArmed ? "armed" : "")" type="button" disabled="@busy" @onclick="EndRound">
-                                    @(settleArmed ? "Click again to end the round" : "End the round")
-                                </button>
+                                <span class="mm-ticket">Room <strong>@Code</strong></span>
                             }
                             else
                             {
-                                <a class="btn btn-primary" href="">Host another game</a>
+                                <button class="btn btn-secondary btn-sm" type="button" @onclick="() => HowTo.Show(HowTo.MarketMaker)">How to play</button>
                             }
                         </div>
+                        @if (IsHost)
+                        {
+                            <p class="mm-lede">Players open <strong>@HostName</strong> and enter this code.</p>
+                            <p class="g-players @(playerCount == 0 ? "none" : "")" aria-live="polite">
+                                <span class="g-live" aria-hidden="true"></span>
+                                <span class="g-players-count anim-pop" @key="playerCount">@PlayerCountText</span>
+                            </p>
+                            <div class="mm-controls">
+                                @if (phase == RoomPhase.Trading)
+                                {
+                                    <button class="btn btn-primary" type="button" disabled="@(busy || DiceLeft == 0)" @onclick="Reveal">
+                                        @(DiceLeft == 0 ? $"Every {words.Die} revealed" : $"Reveal a {words.Die} ({DiceLeft} left)")
+                                    </button>
+                                    <button class="btn btn-secondary @(settleArmed ? "mm-armed" : "")" type="button" disabled="@busy" @onclick="EndRound">
+                                        @(settleArmed ? "Click again to end the round" : "End the round")
+                                    </button>
+                                }
+                                else
+                                {
+                                    <a class="btn btn-primary" href="">Host another game</a>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <p class="mm-lede">@(settlement is null ? "Buy low, sell high, and use your secret clue. The booth closes when the host ends the round." : "The booth has closed for this round. Here's how everyone did.")</p>
+                        }
                     </div>
-                </section>
-            }
-            else
-            {
-                @* Players get the same title the host has (and a heading for screen readers to land on). *@
-                <div class="page-head room-head">
-                    <h1>@mode!.Name</h1>
-                    <span class="badge badge-quiet">Room @Code</span>
+                    @BoothArt
                 </div>
-            }
+            </section>
 
             @if (settlement is not null)
             {
@@ -102,34 +118,34 @@
 
             <DiceRail Mode="mode!" Words="words" Known="Known" MineDie="me?.PrivateClue.Die" Flip="flip" SettledAt="settlement?.TrueValue" />
 
-            <div class="floor @(IsHost ? "host" : "")">
+            <div class="mm-floor @(IsHost ? "host" : "")">
                 @if (!IsHost && me is not null)
                 {
-                    <div class="stack">
-                        <section class="panel panel-you" aria-labelledby="you-title">
+                    <div class="mm-stack">
+                        <section class="panel mm-you" aria-labelledby="you-title">
                             <div class="panel-head">
                                 <h2 id="you-title">@words.ClueTitle</h2>
-                                <button class="btn btn-light btn-sm" type="button" @onclick="() => HowTo.Show(HowTo.MarketMaker)">How to play</button>
+                                <button class="btn btn-secondary btn-sm" type="button" @onclick="() => HowTo.Show(HowTo.MarketMaker)">How to play</button>
                             </div>
-                            <p class="muted">You're playing as <strong>@me.DisplayName</strong>.</p>
-                            <p class="clue">@me.PrivateClue.Text</p>
-                            <dl class="stats">
+                            <p class="mm-you-name">You're playing as <strong>@me.DisplayName</strong>.</p>
+                            <p class="mm-clue"><span class="mm-clue-seal" aria-hidden="true">?</span><span>@me.PrivateClue.Text</span></p>
+                            <dl class="g-stats">
                                 @* Each value is keyed by itself, so it pops when a trade or news changes it. *@
                                 <div><dt>@words.Cash</dt><dd><span class="anim-pop" @key="me.Cash">@Format.Number(me.Cash)</span></dd></div>
-                                <div><dt>@words.Position</dt><dd><span class="anim-pop" @key="me.Position">@Format.Signed(me.Position)</span> <span class="empty">@mode!.Unit</span></dd></div>
+                                <div><dt>@words.Position</dt><dd><span class="anim-pop" @key="me.Position">@Format.Signed(me.Position)</span> <span class="g-unit">@mode!.Unit</span></dd></div>
                                 <div>
                                     <dt>@(settlement is null ? words.AtFair : "Final profit")</dt>
-                                    <dd class="@(Pnl > 0 ? "up" : Pnl < 0 ? "down" : "")"><span class="anim-pop" @key="Math.Round(Pnl)">@Format.Signed(Math.Round(Pnl))</span></dd>
+                                    <dd class="@(Pnl > 0 ? "g-up" : Pnl < 0 ? "g-down" : "")"><span class="anim-pop" @key="Math.Round(Pnl)">@Format.Signed(Math.Round(Pnl))</span></dd>
                                 </div>
                             </dl>
                         </section>
 
-                        <section class="panel panel-ticket" aria-labelledby="ticket-title">
+                        <section class="panel mm-ticket-panel" aria-labelledby="ticket-title">
                             <div class="panel-head">
                                 <h2 id="ticket-title">@words.TicketTitle</h2>
                                 <small>Up to @mode!.MaxOrderQuantity at a time, @mode.MaxPosition in total</small>
                             </div>
-                            <form class="ticket" @onsubmit="Submit" novalidate>
+                            <form class="g-ticket" @onsubmit="Submit" novalidate>
                                 <div class="segmented" role="group" aria-label="Buy or sell">
                                     <button type="button" class="buy" aria-pressed="@Pressed(side == Side.Buy)" @onclick="() => side = Side.Buy">Buy</button>
                                     <button type="button" class="sell" aria-pressed="@Pressed(side == Side.Sell)" @onclick="() => side = Side.Sell">Sell</button>
@@ -141,20 +157,20 @@
                                         <button type="button" aria-pressed="@Pressed(orderType == OrderType.Market)" @onclick="() => orderType = OrderType.Market">Market</button>
                                     </div>
                                 }
-                                <div class="ticket-row">
+                                <div class="g-ticket-row">
                                     <div class="field">
                                         <label for="quantity">@words.Quantity</label>
-                                        <input id="quantity" type="number" inputmode="numeric" min="1" max="@mode.MaxOrderQuantity" step="1"
+                                        <input id="quantity" class="input" type="number" inputmode="numeric" min="1" max="@mode.MaxOrderQuantity" step="1"
                                                @bind="quantity" @bind:event="oninput" />
                                     </div>
                                     <div class="field" hidden="@(orderType == OrderType.Market)">
                                         <label for="price">@words.Price</label>
-                                        <input id="price" type="number" inputmode="numeric" min="1" step="1" @bind="price" @bind:event="oninput" />
+                                        <input id="price" class="input" type="number" inputmode="numeric" min="1" step="1" @bind="price" @bind:event="oninput" />
                                     </div>
                                 </div>
-                                <button class="btn submit @(side == Side.Buy ? "buy" : "sell")" type="submit"
+                                <button class="btn btn-lg g-submit @(side == Side.Buy ? "btn-buy" : "btn-sell")" type="submit"
                                         disabled="@(submitting || phase != RoomPhase.Trading)">@TicketLabel</button>
-                                <p class="ticket-result @(ticketRejected ? "rejected" : "")" role="status">
+                                <p class="g-ticket-result @(ticketRejected ? "rejected" : "")" role="status">
                                     @if (ticketMessage is not null)
                                     {
                                         <span @key="ticketVersion">@ticketMessage</span>
@@ -163,16 +179,16 @@
                             </form>
                         </section>
 
-                        <section class="panel panel-orders" aria-labelledby="orders-title">
+                        <section class="panel mm-orders" aria-labelledby="orders-title">
                             <h2 id="orders-title">@words.OrdersTitle</h2>
-                            <ul class="orders">
+                            <ul class="g-orders">
                                 @if (phase != RoomPhase.Trading)
                                 {
-                                    <li class="empty">The round is over. Any orders still waiting were cancelled.</li>
+                                    <li class="g-empty">The round is over. Any orders still waiting were cancelled.</li>
                                 }
                                 else if (me.OpenOrders.Count == 0)
                                 {
-                                    <li class="empty">@words.NoOrders</li>
+                                    <li class="g-empty">@words.NoOrders</li>
                                 }
                                 else
                                 {
@@ -180,10 +196,10 @@
                                     {
                                         <li @key="order.OrderId">
                                             <span>
-                                                <span class="@(order.Side == Side.Buy ? "side-buy" : "side-sell")">@order.Side</span>
+                                                <span class="@(order.Side == Side.Buy ? "g-side-buy" : "g-side-sell")">@order.Side</span>
                                                 @Format.Number(order.Remaining) at @Format.Number(order.Price)
                                             </span>
-                                            <button class="btn btn-light btn-sm" type="button"
+                                            <button class="btn btn-secondary btn-sm" type="button"
                                                     aria-label="Cancel @order.Side.ToString().ToLowerInvariant() @order.Remaining at @order.Price"
                                                     @onclick="() => Cancel(order.OrderId)">Cancel</button>
                                         </li>
@@ -194,10 +210,10 @@
                     </div>
                 }
 
-                <section class="panel panel-book" aria-labelledby="book-title">
+                <section class="panel panel-book mm-book" aria-labelledby="book-title">
                     <div class="panel-head">
                         <h2 id="book-title">@words.Book</h2>
-                        @if (!IsHost)
+                        @if (!IsHost && phase == RoomPhase.Trading)
                         {
                             <small>@words.BookHint</small>
                         }
@@ -205,32 +221,49 @@
                     <OrderBook Book="book" Words="words" Clickable="@(!IsHost && phase == RoomPhase.Trading)" OnPick="PickLevel" />
                 </section>
 
-                <div class="stack feeds">
-                    <section class="panel panel-news" aria-labelledby="news-title">
+                <div class="mm-stack mm-feeds">
+                    @if (!IsHost && me is not null && settlement is null)
+                    {
+                        @* A worked hint from the player's own numbers: what their guess of the value says
+                           about the best prices on the book right now. *@
+                        var guess = FairValue.Of(mode!, Known).Value;
+                        <section class="panel mm-notebook" aria-labelledby="notebook-title">
+                            <h2 id="notebook-title">Trader's notebook</h2>
+                            <p>Your best guess of the value is <strong>@Format.Number(guess)</strong>.</p>
+                            <ul>
+                                <li>@BargainHint(guess)</li>
+                                <li>@SellHint(guess)</li>
+                            </ul>
+                        </section>
+                    }
+                    <section class="panel mm-news" aria-labelledby="news-title">
                         <h2 id="news-title">@words.News</h2>
-                        <ul class="feed news" aria-live="polite">
+                        <ul class="g-feed g-news" aria-live="polite">
                             @if (clues.Count == 0)
                             {
-                                <li class="empty">@words.NoNews</li>
+                                <li class="g-empty">@words.NoNews</li>
                             }
                             @foreach (var clue in clues.Values.Reverse())
                             {
-                                <li class="@(freshDice.Contains(clue.Die) ? "fresh" : "")" @key="clue.Die"><span class="tag" aria-hidden="true">@clue.Die</span>@clue.Text</li>
+                                <li class="@(freshDice.Contains(clue.Die) ? "fresh" : "")" @key="clue.Die"><span class="g-die-tag" aria-hidden="true">@clue.Die</span>@clue.Text</li>
                             }
                         </ul>
                     </section>
-                    <section class="panel panel-tape" aria-labelledby="tape-title">
+                    <section class="panel panel-tape mm-tape" aria-labelledby="tape-title">
                         <h2 id="tape-title">@words.Trades</h2>
-                        <ul class="feed tape">
+                        <ul class="g-feed g-tape">
                             @if (tape.Count == 0)
                             {
-                                <li class="empty">@words.NoTrades</li>
+                                <li class="g-empty">@words.NoTrades</li>
                             }
                             @foreach (var t in tape)
                             {
                                 var bought = t.AggressorSide == Side.Buy;
-                                <li class="@(t.Sequence > tapeBaseline ? $"fresh {(bought ? "buy" : "sell")}" : "")" @key="t.Sequence">
-                                    <span class="@(bought ? "side-buy" : "side-sell")">@(bought ? "Bought" : "Sold")</span>
+                                <li class="@((bought ? "buy" : "sell") + (t.Sequence > tapeBaseline ? " fresh" : ""))" @key="t.Sequence">
+                                    <span class="@(bought ? "g-side-buy" : "g-side-sell")">
+                                        <svg viewBox="0 0 10 10" aria-hidden="true"><path d="@(bought ? "M5 8.5V1.5M2 4.5 5 1.5l3 3" : "M5 1.5v7M2 5.5l3 3 3-3")" /></svg>
+                                        @(bought ? "Bought" : "Sold")
+                                    </span>
                                     @if (mode!.Audience == Audience.Explorer)
                                     {
                                         <span>@Format.Number(t.Quantity) @mode.Unit</span>
@@ -239,7 +272,7 @@
                                     else
                                     {
                                         <span>@Format.Number(t.Quantity) @@ @Format.Number(t.Price)</span>
-                                        <span class="muted">#@t.Sequence</span>
+                                        <span class="g-quiet">#@t.Sequence</span>
                                     }
                                 </li>
                             }
@@ -298,6 +331,25 @@
     private bool meInFlight;
     private bool meQueued;
 
+    /// <summary>The booth in the header: a striped awning, a counter, coins and a little two-way arrow sign.</summary>
+    private static readonly RenderFragment BoothArt = __builder =>
+    {
+        <svg class="g-scene-art booth-art" viewBox="0 0 220 150" aria-hidden="true">
+            <path class="art-ground" d="M6 138h208" />
+            <rect class="art-booth" x="44" y="58" width="132" height="80" rx="4" />
+            <rect class="art-window" x="62" y="72" width="96" height="36" rx="4" />
+            <path class="art-arrows" d="M80 84h56l-8-6M140 96H84l8 6" />
+            <rect class="art-counter" x="38" y="108" width="144" height="12" rx="3" />
+            <circle class="art-coin" cx="68" cy="102" r="6" />
+            <circle class="art-coin" cx="80" cy="104" r="5" />
+            <path class="art-awning" d="M34 34h152l8 24H26z" />
+            <path class="art-awning-stripe" d="M56 34h20l-2 24H50zM96 34h20v24H96zM136 34h20l6 24h-20z" />
+            <path class="art-scallops" d="M26 58q7 10 14 0t14 0 14 0 14 0 14 0 14 0 14 0 14 0 14 0 14 0 14 0 14 0" />
+            <path class="art-roof" d="M40 34 110 14l70 20" />
+            <path class="art-outline" d="M44 58v80h132V58" />
+        </svg>
+    };
+
     private bool IsHost => Nav.ToBaseRelativePath(Nav.Uri).StartsWith("host/", StringComparison.OrdinalIgnoreCase);
     private string HostName => new Uri(Nav.BaseUri).Authority;
     private int DiceLeft => mode is null ? 0 : mode.DiceCount - clues.Count;
@@ -329,6 +381,20 @@
             return me.Cash + (me.Position * value) - mode.StartingCash;
         }
     }
+
+    /// <summary>What the cheapest seller means for this player: a bargain below their guess, pricey above it.</summary>
+    private string BargainHint(decimal guess) => book.Asks.Count == 0
+        ? $"Nobody is selling yet. Offer to buy a little under {Format.Number(guess)} and see who takes it."
+        : book.Asks[0].Price < guess
+            ? $"The cheapest seller asks {Format.Number(book.Asks[0].Price)}: below your guess, so buying looks good."
+            : $"The cheapest seller asks {Format.Number(book.Asks[0].Price)}: not below your guess, so buying isn't a bargain.";
+
+    /// <summary>What the best buyer means for this player: selling above their guess is a good deal.</summary>
+    private string SellHint(decimal guess) => book.Bids.Count == 0
+        ? $"Nobody is buying yet. Offer to sell a little over {Format.Number(guess)}."
+        : book.Bids[0].Price > guess
+            ? $"The best buyer pays {Format.Number(book.Bids[0].Price)}: above your guess, so selling looks good."
+            : $"The best buyer pays {Format.Number(book.Bids[0].Price)}: not above your guess, so selling isn't a bargain.";
 
     private string TicketLabel
     {

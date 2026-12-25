@@ -3,15 +3,15 @@
     Each level's bar shows its size compared with the biggest level. Players can click a level to
     trade at its price: an ask becomes a buy, a bid becomes a sell.
 *@
-<div class="ladder">
-    <div class="ladder-head" aria-hidden="true"><span>@Words.Bids</span><span>Price</span><span>@Words.Asks</span></div>
+<div class="g-ladder">
+    <div class="g-ladder-head" aria-hidden="true"><span>@Words.Bids</span><span>Price</span><span>@Words.Asks</span></div>
 
     @foreach (var level in Asks.Reverse())
     {
         @Level(level, isAsk: true)
     }
 
-    <div class="spread"><span @key="Middle">@Middle</span></div>
+    <div class="g-spread"><span @key="Middle">@Middle</span></div>
 
     @foreach (var level in Bids)
     {
@@ -77,7 +77,7 @@
     {
         var width = Math.Round(level.Quantity * 100m / Biggest);
         var side = isAsk ? "ask" : "bid";
-        var css = changed.Contains((isAsk, level.Price)) ? $"level {side} changed" : $"level {side}";
+        var css = changed.Contains((isAsk, level.Price)) ? $"g-level {side} changed" : $"g-level {side}";
         var key = $"{side}{level.Price}x{level.Quantity}";
         var action = isAsk ? Side.Buy : Side.Sell;
         var label = $"{(isAsk ? Words.Asks : Words.Bids)}: {level.Quantity} at {level.Price}."
@@ -98,19 +98,19 @@
     private static RenderFragment Row(DepthLevel level, bool isAsk, decimal width) => __builder =>
     {
         @* The depth bar is SVG: its width is an attribute, which the security policy allows (inline styles it doesn't). *@
-        <svg class="bar" viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true">
+        <svg class="g-bar" viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true">
             <rect x="@(isAsk ? 100 - width : 0)" y="0" width="@width" height="1" />
         </svg>
         @if (isAsk)
         {
             <span></span>
-            <span class="price">@Format.Number(level.Price)</span>
-            <span class="qty-ask">@Format.Number(level.Quantity)</span>
+            <span class="g-price">@Format.Number(level.Price)</span>
+            <span class="g-qty-ask">@Format.Number(level.Quantity)</span>
         }
         else
         {
             <span>@Format.Number(level.Quantity)</span>
-            <span class="price">@Format.Number(level.Price)</span>
+            <span class="g-price">@Format.Number(level.Price)</span>
         }
     };
 }

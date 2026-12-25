@@ -1,32 +1,32 @@
-/* Trade Through History. Builds on app.css and the design system in docs/DESIGN.md: its tokens
-   (--up, --down, --sun, --surface, --r, --s-4 ...), type scale, motion tokens and shared pieces
-   (.btn, .panel, .segmented, .field, .stats, .ticket, .ladder, .feed, .table, .badge, .room-code,
-   .host-head, .confetti, .anim-*). Only what is new to this game lives here, every class starting
-   with "h-". No inline styles anywhere (the security policy forbids them): positions that vary are
-   SVG attributes or percentages (see ChartScale), and timed motion uses tradeground.js. */
+/* Trade Through History: the time museum. A real chart from the past plays out like a time machine
+   travelling through it, and at the end the exhibit's plaque says which market it was.
 
-/* Two colours this file adds: up and down text on the dark scoreboard. The same values app.css uses
-   for the ticker (8:1 on the dark screen), kept as names here so nothing below uses a raw colour. */
+   Builds on the site's tokens (app.css) and the shared game pieces in games.css: the scene header
+   (.g-scene), the ladder, the tape, the ticket, the stats, the room code tiles, the townsfolk slots,
+   the confetti and the g- motion keyframes. Only what is new to this game lives here, every class
+   starting with "h-". No inline styles anywhere (the security policy forbids them): positions that vary
+   are SVG attributes or percentages (see ChartScale), and timed motion uses tradeground.js. */
+
+/* Up and down text on the console's night-blue screen. Mixing each market colour with the fixed tan
+   keeps it light enough to read on navy in both light and dark mode. */
 .h-board {
-  --h-screen-up: #9db0ff;
-  --h-screen-down: #ffa27a;
+  --h-night-up: color-mix(in oklab, var(--up) 40%, var(--tan));
+  --h-night-down: color-mix(in oklab, var(--down) 50%, var(--tan));
 }
 
 /* ===================================================================== Setup page */
-
-.h-intro {
-  display: grid;
-  gap: var(--s-4);
-  justify-items: start;
-  max-width: 48rem;
-  margin-bottom: var(--s-6);
-}
 
 .h-setup-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
   gap: var(--s-5);
   align-items: start;
+}
+
+.h-setup-side {
+  display: grid;
+  gap: var(--s-5);
+  min-width: 0;
 }
 
 .h-skeleton-new { height: 30rem; border-radius: var(--r-lg); }
@@ -42,9 +42,22 @@
 }
 
 .h-choice legend {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
   margin-bottom: var(--s-2);
   padding: 0;
   font-weight: 700;
+}
+
+.h-legend-icon {
+  width: 20px;
+  height: 20px;
+  fill: var(--sun-soft);
+  stroke: var(--line);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .h-modes {
@@ -53,70 +66,132 @@
   gap: var(--s-3);
 }
 
-/* A mode is a pressable card: an edge underneath, which turns cobalt when it's the chosen one. */
+/* A mode is a tactile ticket: a thick outline and a chunky shadow that flattens when pressed. The
+   chosen one lifts into a sun halo with a tick in its corner, so "chosen" never relies on colour. */
 .h-mode {
+  position: relative;
   display: grid;
   gap: var(--s-1);
   align-content: start;
   justify-items: start;
   padding: var(--s-4);
-  border: 2px solid var(--line);
+  border: var(--edge) solid var(--line);
   border-radius: var(--r);
   background: var(--surface);
   color: var(--ink);
   text-align: left;
   cursor: pointer;
-  box-shadow: 0 4px 0 var(--line);
+  box-shadow: var(--lift);
   transition:
-    transform var(--dur-press) var(--ease-out),
-    box-shadow var(--dur-press) var(--ease-out),
-    border-color var(--dur-hover) ease,
-    background-color var(--dur-hover) ease;
+    transform var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) ease;
 }
 
 .h-mode strong {
-  font: 800 var(--step-1) / 1.15 var(--display);
+  font: 650 var(--g-t-lg) / 1.15 var(--display);
   letter-spacing: -0.01em;
 }
 
 .h-mode-art {
+  display: flex;
+  align-items: end;
+  min-height: 40px;
   margin-bottom: var(--s-2);
 }
 
-.h-mode-art svg {
-  display: block;
-}
+.h-mode-art svg { display: block; overflow: visible; }
 
 .h-mode-text {
   color: var(--muted);
-  font-size: var(--step--1);
+  font-size: var(--g-t-sm);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .h-mode:hover {
-    border-color: var(--muted);
+  .h-mode:hover:not([aria-pressed="true"]) {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 0 var(--line);
   }
 }
 
 .h-mode:active {
-  transform: translateY(2px);
-  box-shadow: 0 2px 0 var(--line);
+  transform: translateY(3px);
+  box-shadow: var(--lift-pressed);
 }
 
 .h-mode[aria-pressed="true"] {
-  border-color: var(--up);
-  background: var(--up-soft);
-  box-shadow: 0 4px 0 var(--up-edge);
+  background: var(--sun-soft);
+  box-shadow: var(--lift), 0 0 0 6px color-mix(in srgb, var(--sun) 55%, transparent);
 }
 
-.h-art-up { fill: var(--candle-up); }
-.h-art-down { fill: var(--candle-down); }
-.h-art-sun { fill: var(--sun); }
+.h-mode-tick {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  opacity: 0;
+  transform: scale(0.5);
+  transition: opacity var(--dur-fast) ease, transform var(--dur) var(--ease-back);
+}
+
+.h-mode-tick svg {
+  width: 0.9rem;
+  height: 0.9rem;
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.h-mode[aria-pressed="true"] .h-mode-tick {
+  background: var(--sun);
+  opacity: 1;
+  transform: none;
+}
+
+/* The little people in the mode pictures. */
+.h-art-head,
+.h-art-body,
+.h-art-lantern,
+.h-art-line {
+  stroke: var(--line);
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.h-art-head { fill: var(--tan); }
+.h-art-body { fill: var(--navy-2); }
+.h-art-head.alt, .h-art-head.alt2 { fill: var(--tan); }
+.h-art-body.alt { fill: var(--plum); }
+.h-art-body.alt2 { fill: var(--rust); }
+.h-art-line { fill: none; }
+.h-art-lantern { fill: var(--sun); }
+
+.h-art-folk {
+  display: flex;
+}
+
+.h-art-folk .bot-slot + .bot-slot { margin-left: -6px; }
 
 /* One setting per row: "2 minutes 4 minutes 6 minutes" needs the full width to stay on one line. */
 .h-settings {
   display: grid;
   gap: var(--s-4);
+}
+
+/* Chunkier choices for time and money: they are the two big decisions after the mode. */
+.h-chunky button {
+  min-height: 3rem;
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 .h-friends {
@@ -141,9 +216,15 @@
 
 .h-code-input {
   font-family: var(--display);
-  font-size: var(--step-1);
+  font-variant-numeric: lining-nums;
+  font-size: var(--g-t-lg);
   letter-spacing: 0.2em;
   text-transform: uppercase;
+}
+
+.h-folk-intro {
+  margin: 0;
+  color: var(--muted);
 }
 
 .h-bots {
@@ -156,28 +237,42 @@
 
 .h-bots li {
   display: grid;
-  gap: 2px;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s-3);
   padding: var(--s-2) var(--s-3);
   border-radius: var(--r-sm);
-  background: var(--surface-2);
+  background: var(--paper-2);
 }
 
-.h-bots span {
-  color: var(--muted);
-  font-size: var(--step--1);
-}
-
-/* ===================================================================== Lobby */
-
-.h-lobby-text {
+.h-bots li > span:last-child {
   display: grid;
-  gap: var(--s-3);
-  justify-items: start;
-  min-width: 0;
+  gap: 2px;
 }
 
-.h-lobby-text .players {
-  margin-top: 0;
+.h-bots li span span {
+  color: var(--muted);
+  font-size: var(--g-t-sm);
+}
+
+/* ===================================================================== Lobby: the museum's waiting room */
+
+/* history.css loads before games.css, so these name both classes to win over the plain .g-scene rules. */
+.g-scene.h-lobby {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  padding-bottom: var(--s-5);
+}
+
+.h-lobby-board { padding: var(--s-2) 0; }
+
+.h-lobby-board .g-code { width: max-content; }
+
+.g-scene-text.h-lobby-text { padding-bottom: 0; }
+
+.h-lobby-rules {
+  margin: 0;
+  color: var(--muted);
 }
 
 .h-share {
@@ -190,38 +285,65 @@
 
 .h-share code {
   padding: var(--s-2) var(--s-3);
-  border: 2px solid var(--line);
+  border: 2px solid var(--line-soft);
   border-radius: var(--r-sm);
-  background: var(--surface-2);
-  font-size: var(--step--1);
+  background: var(--surface);
+  font-size: var(--g-t-sm);
   overflow-wrap: anywhere;
 }
 
 .h-people {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
   gap: var(--s-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* Someone arriving: their card pops into the room. */
+/* Someone arriving: their visitor card pops into the room. */
 .h-people li {
   display: flex;
-  justify-content: space-between;
   align-items: center;
   gap: var(--s-2);
-  min-height: 2.75rem;
+  min-height: 3rem;
   padding: var(--s-2) var(--s-3);
+  border: 2px solid var(--line-soft);
   border-radius: var(--r);
-  background: var(--surface-2);
+  background: var(--paper-2);
   font-weight: 600;
-  animation: h-arrive var(--dur-reveal) var(--ease-back) both;
+  animation: h-arrive var(--dur-slow) var(--ease-back) both;
 }
 
 .h-people li.me {
+  border-color: var(--line);
   background: var(--sun-soft);
+}
+
+.h-person-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A person (not one of the townsfolk): a plain circle with their initial. */
+.h-person {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: var(--edge) solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+  font: 700 0.85rem / 1 var(--display);
+}
+
+.h-person.big {
+  width: 3.5rem;
+  height: 3.5rem;
+  font-size: 1.5rem;
 }
 
 .h-join-inline {
@@ -231,73 +353,102 @@
   gap: var(--s-3);
 }
 
-/* ===================================================================== The game: header and scoreboard */
+/* ===================================================================== The game: title and console */
 
 .h-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--s-2) var(--s-4);
   margin-bottom: var(--s-4);
 }
 
 .h-title h1 {
-  font-size: var(--step-3);
+  margin: 0;
+  font-size: clamp(1.6rem, 3.2vw, 2.25rem);
+  font-weight: 650;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-variation-settings: "SOFT" 100, "WONK" 1;
 }
 
-/* The scoreboard is a dark "trading screen", like the streak and the hero chart: the clock on the
-   left, everyone's standing on the right. */
+/* The time machine's console: a navy screen in a brass (tan) bezel, the clock on the left and the
+   live standings on the right. A stitched line inside the bezel ties it to the rest of the town. */
 .h-board {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(12rem, auto) minmax(0, 1fr);
+  grid-template-columns: minmax(13rem, auto) minmax(0, 1fr);
   gap: var(--s-4) var(--s-6);
   align-items: center;
   margin-bottom: var(--s-5);
   padding: var(--s-4) var(--s-5);
+  border: var(--edge) solid var(--line);
   border-radius: var(--r-lg);
-  background: var(--screen);
-  color: var(--on-screen);
+  background: var(--navy);
+  color: var(--g-on-night);
+  box-shadow: inset 0 0 0 5px var(--tan), inset 0 0 0 7px var(--line), var(--lift);
 }
 
-.h-board :focus-visible {
-  outline-color: var(--sun);
-}
+.h-board :focus-visible { outline-color: var(--sun); }
 
 .h-clock {
   display: grid;
-  gap: var(--s-1);
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--s-3);
+  row-gap: var(--s-1);
+  align-items: center;
 }
+
+/* A clock face whose hand turns a full circle over the game. */
+.h-dial {
+  grid-row: span 2;
+  width: 3.25rem;
+  height: 3.25rem;
+}
+
+.h-dial-face { fill: var(--navy-2); stroke: var(--tan); stroke-width: 2.5; }
+.h-dial-ticks { fill: none; stroke: var(--tan); stroke-width: 2; stroke-linecap: round; }
+.h-dial-hand line { stroke: var(--sun); stroke-width: 3; stroke-linecap: round; }
+.h-dial-pin { fill: var(--sun); }
 
 .h-clock-row {
   display: flex;
   align-items: baseline;
   gap: var(--s-2);
+  margin: 0;
 }
 
+/* The time left, glowing like the digits on an old machine. */
 .h-clock-time {
-  font: 800 var(--step-3) / 1 var(--display);
-  font-variant-numeric: tabular-nums;
-  transition: color var(--dur-hover) ease;
+  color: var(--sun);
+  font: 650 var(--g-t-2xl) / 1 var(--display);
+  font-variant-numeric: lining-nums tabular-nums;
+  text-shadow: 0 0 14px color-mix(in srgb, var(--sun) 45%, transparent);
+  transition: color var(--dur-fast) ease;
 }
 
 .h-clock-label,
 .h-clock-meta {
-  color: var(--on-screen-muted);
-  font-size: var(--step--1);
+  font-size: var(--g-t-sm);
 }
 
 .h-clock-meta {
   display: flex;
   align-items: center;
   gap: var(--s-2);
+  margin: 0;
 }
 
-.h-clock-meta .pulse {
-  color: var(--mint);
-}
+.h-clock-meta .g-live { color: var(--h-night-up); }
 
-/* The time left drains as one smooth bar. Its length is a transform set by tradeground.runTimeBar. */
+/* The time left drains as one smooth brass bar. Its length is a transform set by tradeground.runTimeBar. */
 .h-timebar {
-  height: 6px;
+  grid-column: 1 / -1;
+  height: 8px;
   margin-top: var(--s-1);
+  border: 1.5px solid var(--tan);
   border-radius: var(--r-pill);
-  background: rgb(255 255 255 / 0.12);
   overflow: hidden;
 }
 
@@ -307,18 +458,18 @@
   border-radius: inherit;
   background: var(--sun);
   transform-origin: left center;
-  transition: background-color var(--dur-hover) ease;
+  transition: background-color var(--dur-fast) ease;
 }
 
 /* The last 15 seconds: the clock and the bar turn tangerine. */
-.h-clock.urgent .h-clock-time { color: var(--h-screen-down); }
+.h-clock.urgent .h-clock-time { color: var(--h-night-down); }
 .h-clock.urgent .h-timebar i { background: var(--down); }
 
 /* The live standings: places glide when they change (tradeground.flipList), so you can follow an overtake. */
 .h-race {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
   gap: var(--s-2);
   margin: 0;
   padding: 0;
@@ -326,28 +477,33 @@
 }
 
 .h-race li {
-  display: grid;
-  grid-template-columns: 1.4rem minmax(0, 1fr) auto auto;
+  display: flex;
   align-items: center;
   gap: var(--s-2);
-  min-height: 2.5rem;
+  min-height: 2.6rem;
   padding: var(--s-1) var(--s-3) var(--s-1) var(--s-2);
+  border: 1.5px solid color-mix(in srgb, var(--tan) 45%, transparent);
   border-radius: var(--r-sm);
-  background: rgb(255 255 255 / 0.06);
-  font-size: var(--step--1);
+  /* The same navy as the console (not a lighter tile), so the green and orange changes stay 5:1. */
+  background: var(--navy);
+  font-size: var(--g-t-sm);
 }
 
 .h-rank {
   display: grid;
+  flex: none;
   place-items: center;
   width: 1.4rem;
   height: 1.4rem;
   border-radius: 50%;
-  background: rgb(255 255 255 / 0.12);
-  font: 800 var(--step--2) / 1 var(--display);
+  background: var(--navy-2);
+  font: 700 var(--g-t-xs) / 1 var(--display);
 }
 
+.h-race .bot-slot[data-size] { --size: 1.6rem; box-shadow: none; }
+
 .h-racer {
+  flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -355,44 +511,42 @@
   font-weight: 600;
 }
 
-.h-short {
-  display: none;
-}
+.h-short { display: none; }
 
 .h-race-change {
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
-.h-race-change.up { color: var(--h-screen-up); }
-.h-race-change.down { color: var(--h-screen-down); }
+.h-race-change.g-up { color: var(--h-night-up); }
+.h-race-change.g-down { color: var(--h-night-down); }
 
-/* You: a sun-yellow card on the dark screen (ink text only on sun). */
+/* You: a sun-yellow card on the console (navy text on sun). */
 .h-race li.me {
+  border-color: var(--line);
   background: var(--sun);
-  color: #18203a;
+  color: var(--g-on-sun);
 }
 
-.h-race li.me .h-rank { background: rgb(24 32 58 / 0.14); }
-.h-race li.me .h-race-change { color: #18203a; }
+.h-race li.me .h-rank { background: color-mix(in srgb, var(--navy) 16%, transparent); }
+.h-race li.me .h-race-change { color: var(--g-on-sun); }
 
 /* Buy-and-hold is the benchmark, not a player: a dashed ghost with no place. */
 .h-race li.ghost {
+  border: 1.5px dashed var(--tan);
   background: transparent;
-  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.28);
-  color: var(--on-screen-muted);
 }
 
 .h-race li.ghost .h-rank { background: transparent; }
 
 .h-move {
   font-size: 0.625rem;
-  animation: h-arrive var(--dur-reveal) var(--ease-back) both;
+  animation: h-arrive var(--dur-slow) var(--ease-back) both;
 }
 
-.h-move.up { color: var(--h-screen-up); }
-.h-move.down { color: var(--h-screen-down); }
-.h-race li.me .h-move { color: #18203a; }
+.h-move.up { color: var(--h-night-up); }
+.h-move.down { color: var(--h-night-down); }
+.h-race li.me .h-move { color: var(--g-on-sun); }
 
 /* ===================================================================== The trading floor */
 
@@ -434,13 +588,13 @@
   cursor: pointer;
 }
 
-.h-fold > summary::-webkit-details-marker {
-  display: none;
-}
+.h-fold > summary::-webkit-details-marker { display: none; }
+
+.h-fold > summary h2 { margin: 0; }
 
 .h-fold > summary small {
   color: var(--muted);
-  font-size: var(--step--1);
+  font-size: var(--g-t-sm);
 }
 
 /* A chevron that turns when the panel opens. */
@@ -455,24 +609,25 @@
   transition: transform 200ms var(--ease-out);
 }
 
-.h-fold[open] > summary::after {
-  transform: translateY(2px) rotate(-135deg);
-}
-
-.h-fold:not([open]) {
-  padding-bottom: 1.1rem;
-}
+.h-fold[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
 
 /* Prices like 1,234.56 need a little more room than Market Maker's whole numbers. */
-.history-ladder .ladder-head,
-.history-ladder .level {
+.history-ladder .g-ladder-head,
+.history-ladder .g-level {
   grid-template-columns: 1fr 6.5rem 1fr;
 }
 
 /* ---------- Your money ---------- */
 
-.h-stats dd {
-  font-size: var(--step-1);
+/* Prices with two decimals ("9,935.44") need the whole width of a tile, so they never break. */
+.g-stats.h-stats {
+  grid-template-columns: repeat(auto-fit, minmax(6.25rem, 1fr));
+}
+
+.g-stats.h-stats dd {
+  font-size: 1.0625rem;
+  overflow-wrap: normal;
+  white-space: nowrap;
 }
 
 .h-pnl {
@@ -480,45 +635,32 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--s-1) var(--s-3);
+  margin: 0;
   font-weight: 700;
 }
 
-.h-pnl .muted {
+.h-pnl .g-quiet {
   font-weight: 400;
-  font-size: var(--step--1);
+  font-size: var(--g-t-sm);
 }
 
 .h-note {
+  margin: 0;
   color: var(--muted);
-  font-size: var(--step--1);
+  font-size: var(--g-t-sm);
 }
 
-.h-note strong {
-  color: var(--ink);
-}
+.h-note strong { color: var(--ink); }
 
-.h-note .up,
-.h-note .down {
-  font-weight: 700;
-}
+.h-note .g-up,
+.h-note .g-down { font-weight: 700; }
 
 /* ---------- The ticket ---------- */
 
-/* Two fields side by side in a narrow column: let them shrink below an input's default width. */
-.h-ticket .ticket-row {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.h-ticket input {
-  min-width: 0;
-}
-
-.h-size-hint {
-  margin-top: calc(-1 * var(--s-1));
-}
+.h-size-hint { margin: calc(-1 * var(--s-1)) 0 0; }
 
 .h-size-hint.warn {
-  color: var(--bad);
+  color: var(--g-down-text);
   font-weight: 600;
 }
 
@@ -528,61 +670,74 @@
   gap: var(--s-2);
 }
 
-.h-sizes .btn-sm {
-  min-width: 3rem;
-}
+.h-sizes .btn-sm { min-width: 3rem; }
 
 /* A rejection reads as a sentence next to the ticket, with a one-tap fix when there is one. */
-.h-ticket .ticket-result {
+.h-ticket .g-ticket-result {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--s-2) var(--s-3);
 }
 
-.h-ticket .ticket-result.rejected {
+.h-ticket .g-ticket-result.rejected {
   padding: var(--s-2) var(--s-3);
   border-radius: var(--r-sm);
-  background: var(--surface-2);
-  box-shadow: inset 3px 0 0 var(--bad);
+  background: var(--down-soft);
+  box-shadow: inset 4px 0 0 var(--down);
 }
 
-.h-ticket .ticket-result.rejected:has(> span:empty) {
+.h-ticket .g-ticket-result.rejected:has(> span:empty) {
   padding: 0;
+  background: none;
   box-shadow: none;
 }
 
 /* ---------- Your trades ---------- */
 
-.h-fills li {
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-}
+.g-tape.h-fills li { grid-template-columns: auto minmax(0, 1fr) auto; }
 
 .h-fill-letter {
   display: grid;
   place-items: center;
-  width: 1.35rem;
-  height: 1.35rem;
+  width: 1.4rem;
+  height: 1.4rem;
+  border: 1.5px solid var(--line);
   border-radius: 50%;
-  font: 800 0.6875rem / 1 var(--display);
+  color: var(--g-on-fill);
+  font: 700 0.6875rem / 1 var(--display);
 }
 
-.h-fill-letter.buy { background: var(--up); color: var(--on-up); }
-.h-fill-letter.sell { background: var(--down); color: var(--on-down); }
+.h-fill-letter.buy { background: var(--up); }
+.h-fill-letter.sell { background: var(--down); }
 
-/* ===================================================================== The chart */
+/* ===================================================================== The chart: the exhibit case */
 
+/* The chart in a display case: a thick outline, a chunky shadow, a stitched line inside. */
 .h-chart {
+  position: relative;
   display: grid;
   gap: var(--s-3);
   padding: var(--s-4) var(--s-4) var(--s-3);
+  border: var(--edge) solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--lift);
+  isolation: isolate;
+}
+
+.h-chart::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  z-index: -1;
+  border: var(--g-stitch);
+  border-radius: calc(var(--r-lg) - 9px);
+  pointer-events: none;
 }
 
 /* Taller than Up or Down's chart: it is the centre of the game, and the marks need room. */
-.h-chart .chart-plot {
-  height: clamp(18rem, 46vh, 26rem);
-}
+.h-chart .chart-plot { height: clamp(18rem, 46vh, 26rem); }
 
 .h-chart-head {
   display: flex;
@@ -597,6 +752,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--s-1) var(--s-3);
+  margin: 0;
 }
 
 /* The price ticks: it nudges in from the direction it came and flashes that direction's colour. */
@@ -605,52 +761,48 @@
   margin-left: calc(-1 * var(--s-2));
   padding: 0 var(--s-2);
   border-radius: var(--r-sm);
-  font: 800 var(--step-3) / 1.1 var(--display);
-  font-variant-numeric: tabular-nums;
+  font: 650 var(--g-t-2xl) / 1.1 var(--display);
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
-.h-price.tick-up {
-  animation: tick-up 420ms var(--ease-out), h-flash-up var(--dur-flash) ease-out;
-}
-
-.h-price.tick-down {
-  animation: tick-down 420ms var(--ease-out), h-flash-down var(--dur-flash) ease-out;
-}
+.h-price.tick-up { animation: h-tick-up 420ms var(--ease-out); }
+.h-price.tick-down { animation: h-tick-down 420ms var(--ease-out); }
 
 .h-change {
   font-weight: 700;
-  font-size: var(--step--1);
+  font-size: var(--g-t-sm);
 }
+
+.h-change.up { color: var(--g-up-text); }
+.h-change.down { color: var(--g-down-text); }
 
 .h-identity {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--s-2);
+  margin: 0;
 }
 
 /* At the end the market's real name stamps on, just after the curtain starts to lift. */
 .h-name {
-  --stamp-tilt: -1.5deg;
   padding: 0.3rem 0.8rem;
-  font-size: var(--step-0);
+  font-size: var(--g-t-md);
   animation-delay: 450ms;
 }
 
 .h-dates {
   color: var(--muted);
-  font-size: var(--step--1);
-  animation: fade var(--dur-enter) var(--ease-out) 650ms both;
+  font-size: var(--g-t-sm);
+  animation: g-fade var(--dur) var(--ease-out) 650ms both;
 }
 
 /* The shared chart puts its "?" at a fixed 75% across; here "now" moves, so the overlay draws its own. */
-.h-chart .future-q {
-  display: none;
-}
+.h-chart .future-q { display: none; }
 
 .h-future-q text {
-  font: 800 2.75rem var(--display);
   fill: var(--muted);
+  font: 700 2.75rem var(--display);
   opacity: 0.45;
 }
 
@@ -668,63 +820,63 @@
   stroke-width: 1.5;
   transform-box: fill-box;
   transform-origin: left center;
-  animation: draw-x 600ms var(--ease-out) both;
+  animation: g-draw-x 600ms var(--ease-out) both;
 }
 
 .h-level text {
-  font: 700 var(--step--2) var(--ui);
+  font: 700 0.75rem var(--ui);
   /* A halo in the card's colour keeps the label readable over candles and hatching. */
   paint-order: stroke;
   stroke: var(--surface);
   stroke-width: 4px;
   stroke-linejoin: round;
-  animation: fade var(--dur-enter) ease-out 200ms both;
+  animation: g-fade var(--dur) ease-out 200ms both;
 }
 
 .h-average line { stroke: var(--ink); }
 .h-average text { fill: var(--ink); }
 
 .h-stop line {
-  stroke: var(--down-text);
+  stroke: var(--g-down-text);
   stroke-dasharray: 6 4;
 }
 
-.h-stop text { fill: var(--down-text); }
+.h-stop text { fill: var(--g-down-text); }
 
 .h-mark circle {
-  stroke: var(--surface);
+  stroke: var(--line);
   stroke-width: 2;
 }
 
-.h-mark text {
-  font: 800 11px var(--display);
-}
+.h-mark text { font: 700 11px var(--display); }
 
 .h-mark.buy circle { fill: var(--up); }
-.h-mark.buy text { fill: var(--on-up); }
+.h-mark.buy text { fill: var(--g-on-fill); }
 .h-mark.sell circle { fill: var(--down); }
-.h-mark.sell text { fill: var(--on-down); }
+.h-mark.sell text { fill: var(--g-on-fill); }
 
 /* A new mark lands on the chart with a little overshoot, where the trade happened. */
 .h-mark-in {
   transform-box: fill-box;
   transform-origin: center;
-  animation: h-mark-in var(--dur-reveal) var(--ease-back) both;
+  animation: h-mark-in var(--dur-slow) var(--ease-back) both;
 }
 
-/* The finish: a hatched curtain over the whole chart lifts upward, revealing the market you traded. */
+/* The finish: a hatched curtain over the whole chart lifts upward, revealing the market you traded.
+   Its normal style is "lifted" (scaled to nothing), so with motion off it simply isn't there. */
 .h-curtain {
   fill: url(#tg-hatch);
   transform-box: fill-box;
   transform-origin: center top;
-  animation: h-lift 640ms var(--ease-in-out) 120ms forwards;
+  transform: scaleY(0);
+  animation: h-lift 640ms var(--g-ease-in-out) 120ms both;
 }
 
 .h-caption {
   display: grid;
   gap: var(--s-2);
-  font-size: var(--step--2);
   color: var(--muted);
+  font-size: 0.75rem;
 }
 
 /* The legend teaches what the marks mean before the player has made any. */
@@ -735,7 +887,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: var(--step--1);
+  font-size: var(--g-t-sm);
 }
 
 .h-legend li {
@@ -750,75 +902,98 @@
   overflow: visible;
 }
 
-.h-legend li:nth-child(n + 3) svg {
-  width: 22px;
-}
+.h-legend li:nth-child(n + 3) svg { width: 22px; }
 
-.h-legend text {
-  font: 800 10px var(--display);
-}
+.h-legend text { font: 700 10px var(--display); }
 
-.h-key-buy { fill: var(--up); }
-.h-key-buy + text { fill: var(--on-up); }
-.h-key-sell { fill: var(--down); }
-.h-key-sell + text { fill: var(--on-down); }
+.h-key-buy { fill: var(--up); stroke: var(--line); stroke-width: 1.5; }
+.h-key-buy + text { fill: var(--g-on-fill); }
+.h-key-sell { fill: var(--down); stroke: var(--line); stroke-width: 1.5; }
+.h-key-sell + text { fill: var(--g-on-fill); }
 .h-key-average { stroke: var(--ink); stroke-width: 2; }
-.h-key-stop { stroke: var(--down-text); stroke-width: 2; stroke-dasharray: 4 3; }
+.h-key-stop { stroke: var(--g-down-text); stroke-width: 2; stroke-dasharray: 4 3; }
 
-/* ===================================================================== The finish
-   One sequence, timed with delays: the curtain lifts (0.1s), the name stamps (0.45s), the story rises
-   (0.7s), the result card (0.8s) grows its two bars (1s), then the ranking settles in (1.4s) and,
-   if you beat buy-and-hold, confetti (1.6s, from C#). Reduced motion collapses it to a still page. */
+/* ===================================================================== The finish: the exhibit is revealed
+   One sequence, timed with delays: the curtain lifts (0.1s), the name stamps (0.45s), the plaque is
+   stamped on (0.7s), the result card turns over (0.8s) and grows its two bars (1s), then the podium
+   rises (1.4s) and, if you beat buy-and-hold, confetti (1.6s, from C#). */
 
+/* The museum plaque: brass (tan) with four screws, navy lettering and a bevelled edge. */
 .h-story {
+  position: relative;
   display: grid;
   gap: var(--s-3);
-  padding: var(--s-5);
-  border: 2px solid var(--sun);
-  background: var(--sun-soft);
-  animation: enter var(--dur-reveal) var(--ease-out) 700ms both;
+  padding: var(--s-6) var(--s-6) var(--s-5);
+  border: var(--edge) solid var(--line);
+  border-radius: var(--r);
+  background:
+    linear-gradient(160deg, color-mix(in srgb, var(--sun) 22%, var(--tan)) 0%, var(--tan) 55%, color-mix(in srgb, var(--rust) 14%, var(--tan)) 100%);
+  color: var(--g-on-sun);
+  box-shadow:
+    inset 0 0 0 5px color-mix(in srgb, var(--sun) 18%, var(--tan)),
+    inset 0 0 0 7px color-mix(in srgb, var(--line) 45%, var(--tan)),
+    var(--lift);
+  animation: h-plaque 640ms var(--ease-back) 700ms both;
 }
 
-.h-story h2 {
-  font-size: var(--step-2);
+.h-screw {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--line);
+  border-radius: 50%;
+  /* The slot across the screw head. */
+  background: linear-gradient(45deg, var(--tan) 42%, var(--line) 42% 58%, var(--tan) 58%);
 }
+
+.h-screw.tl { top: 14px; left: 14px; }
+.h-screw.tr { top: 14px; right: 14px; }
+.h-screw.bl { bottom: 14px; left: 14px; }
+.h-screw.br { bottom: 14px; right: 14px; }
+
+.h-story p { margin: 0; }
 
 .h-story-lead {
+  font: italic 500 var(--g-t-lg) var(--display);
+}
+
+.h-story-title {
+  margin: 0;
+  font-size: clamp(1.75rem, 3.6vw, 2.5rem);
   font-weight: 700;
-  color: var(--muted);
-  font-size: var(--step--1);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-variation-settings: "SOFT" 0, "WONK" 0;
 }
 
 .h-story-what {
-  font-size: var(--step-1);
+  font-size: var(--g-t-lg);
   line-height: 1.4;
 }
 
 .h-source {
-  color: var(--muted);
-  font-size: var(--step--2);
+  font-size: 0.75rem;
+  opacity: 0.85;
 }
 
-/* The result: like Market Maker's settlement panel, an ink edge because it's the answer. */
+/* The result: a card that turns over, an ink outline because it's the answer. */
 .h-result {
   position: relative;
   display: grid;
   gap: var(--s-4);
-  padding: 1.1rem 1.25rem 1.25rem;
-  border: 2px solid var(--ink);
+  padding: var(--s-4) var(--s-4) var(--s-5);
+  border: var(--edge) solid var(--line);
   border-radius: var(--r-lg);
   background: var(--surface);
-  box-shadow: 0 6px 0 var(--ink);
-  animation: verdict-in var(--dur-reveal) var(--ease-back) 800ms both;
+  box-shadow: var(--lift);
+  animation: g-card-in 560ms var(--ease-out) 800ms both;
 }
 
-.h-result.win {
-  border-color: var(--mint-edge);
-  box-shadow: 0 6px 0 var(--mint-edge);
-}
+.h-result.win { background: var(--up-soft); }
 
 .h-result h2 {
-  font-size: var(--step-2);
+  margin: 0;
+  font-size: var(--g-t-xl);
 }
 
 .h-bars {
@@ -833,13 +1008,11 @@
 }
 
 .h-bar-row dt {
-  font-size: var(--step--1);
+  font-size: var(--g-t-sm);
   font-weight: 700;
 }
 
-.h-bar-row.hold dt {
-  color: var(--muted);
-}
+.h-bar-row.hold dt { color: var(--muted); }
 
 .h-bar-row dd {
   display: grid;
@@ -857,6 +1030,9 @@
 }
 
 .h-bar-row rect {
+  stroke: var(--line);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
   transform-box: fill-box;
   transform-origin: left center;
   animation: h-grow-x 700ms var(--ease-out) 1000ms both;
@@ -880,32 +1056,93 @@
 
 .h-bar-value {
   text-align: right;
-  font: 800 var(--step-1) / 1 var(--display);
-  font-variant-numeric: tabular-nums;
-  animation: fade var(--dur-enter) ease-out 1300ms both;
+  font: 650 var(--g-t-lg) / 1 var(--display);
+  font-variant-numeric: lining-nums tabular-nums;
+  animation: g-fade var(--dur) ease-out 1300ms both;
 }
 
 .h-gap {
+  margin: 0;
   font-weight: 700;
-  animation: enter var(--dur-enter) var(--ease-out) 1450ms both;
+  animation: g-rise var(--dur) var(--ease-out) 1450ms both;
 }
 
 .h-result.win .h-gap {
   justify-self: start;
   padding: var(--s-1) var(--s-3);
+  border: 2px solid var(--line);
   border-radius: var(--r-sm);
-  background: var(--mint);
-  color: var(--mint-ink);
+  background: var(--sun);
+  color: var(--g-on-sun);
 }
 
-.h-ranking {
-  animation: enter var(--dur-reveal) var(--ease-out) 1400ms both;
+.h-ranking { animation: g-rise var(--dur-slow) var(--ease-out) 1400ms both; }
+
+/* The podium: winner in the middle and tallest, second on the left, third on the right. The steps
+   rise from the floor one after another; the place is written on each step. */
+.h-podium {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: var(--s-2);
+  max-width: 30rem;
+  margin: 0 auto;
+  padding: var(--s-3) 0 0;
+  list-style: none;
 }
 
-.h-ranking tbody tr {
-  animation: enter 360ms var(--ease-out) both;
+.h-podium li {
+  display: grid;
+  justify-items: center;
+  gap: var(--s-1);
+  min-width: 0;
+  text-align: center;
 }
 
+.h-podium .place-1 { order: 2; }
+.h-podium .place-2 { order: 1; }
+.h-podium .place-3 { order: 3; }
+
+.h-podium-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+  font-size: var(--g-t-sm);
+}
+
+.h-podium-change {
+  font-size: var(--g-t-sm);
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.h-podium-step {
+  display: grid;
+  place-items: start center;
+  width: 100%;
+  padding-top: var(--s-2);
+  border: var(--edge) solid var(--line);
+  border-bottom: 0;
+  border-radius: var(--r-sm) var(--r-sm) 0 0;
+  color: var(--g-on-sun);
+  font: 700 var(--g-t-lg) var(--display);
+  transform-origin: bottom center;
+  animation: h-step-up 600ms var(--ease-back) both;
+}
+
+.h-podium .place-1 .h-podium-step { height: 5rem; background: var(--sun); animation-delay: 1700ms; }
+.h-podium .place-2 .h-podium-step { height: 3.75rem; background: var(--line-soft); color: var(--ink); animation-delay: 1550ms; }
+.h-podium .place-3 .h-podium-step { height: 3rem; background: var(--tan); animation-delay: 1620ms; }
+
+.h-podium li.me .h-podium-name {
+  padding: 0 var(--s-2);
+  border-radius: var(--r-pill);
+  background: var(--sun-soft);
+}
+
+.h-ranking tbody tr { animation: g-rise 360ms var(--ease-out) both; }
 .h-ranking tbody tr:nth-child(1) { animation-delay: 1500ms; }
 .h-ranking tbody tr:nth-child(2) { animation-delay: 1570ms; }
 .h-ranking tbody tr:nth-child(3) { animation-delay: 1640ms; }
@@ -914,83 +1151,69 @@
 .h-ranking tbody tr:nth-child(6) { animation-delay: 1850ms; }
 .h-ranking tbody tr:nth-child(n + 7) { animation-delay: 1920ms; }
 
+.h-ranking .table th,
+.h-ranking .table td {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.h-ranking .table th:first-child,
+.h-ranking .table td:first-child,
 .h-ranking .table td.h-player,
 .h-ranking .table th:nth-child(2) {
   text-align: left;
-  white-space: normal;
 }
 
-.h-player .badge {
-  margin-left: var(--s-1);
+.h-ranking .table td.h-player { white-space: normal; }
+
+.h-ranking tr.me td {
+  background: var(--sun-soft);
+  font-weight: 700;
 }
 
-.h-benchmark td {
-  color: var(--muted);
+.h-player .badge { margin-left: var(--s-1); }
+
+.h-benchmark td { color: var(--muted); }
+
+.h-again { animation: g-rise var(--dur) var(--ease-out) 1900ms both; }
+
+/* ===================================================================== Motion keyframes (this game's own) */
+
+@keyframes h-arrive { from { opacity: 0; transform: translateY(6px) scale(0.92); } }
+@keyframes h-mark-in { from { opacity: 0; transform: scale(0.3); } }
+@keyframes h-lift { from { transform: scaleY(1); } }
+@keyframes h-grow-x { from { transform: scaleX(0); } }
+@keyframes h-step-up { from { transform: scaleY(0); } }
+
+/* The plaque is pressed on: it starts a little big and tilted, and lands flat. */
+@keyframes h-plaque {
+  0% { opacity: 0; transform: scale(1.08) rotate(-1.5deg); }
+  60% { opacity: 1; }
+  100% { opacity: 1; transform: none; }
 }
 
-.h-again {
-  animation: enter var(--dur-enter) var(--ease-out) 1900ms both;
-}
+@keyframes h-tick-up { from { opacity: 0.4; transform: translateY(8px); } }
+@keyframes h-tick-down { from { opacity: 0.4; transform: translateY(-8px); } }
 
-/* ===================================================================== Motion keyframes */
-
-@keyframes h-arrive {
-  from { opacity: 0; transform: translateY(6px) scale(0.92); }
-}
-
-@keyframes h-mark-in {
-  from { opacity: 0; transform: scale(0.3); }
-}
-
-@keyframes h-lift {
-  to { transform: scaleY(0); }
-}
-
-@keyframes h-grow-x {
-  from { transform: scaleX(0); }
-}
-
-@keyframes h-flash-up {
-  from { background-color: var(--up-soft); color: var(--up-text); }
-}
-
-@keyframes h-flash-down {
-  from { background-color: var(--down-soft); color: var(--down-text); }
-}
-
-/* Dark screens sit on a dark page: a hairline keeps the scoreboard's edge visible. */
-@media (prefers-color-scheme: dark) {
-  .h-board {
-    outline: 1px solid rgb(255 255 255 / 0.07);
-    outline-offset: -1px;
-  }
-}
-
-/* Reduced motion: app.css already collapses every animation and transition to 1ms, so each finish
-   step simply appears in place (the curtain ends lifted). tradeground.js skips the time bar's glide
-   and the standings' glide; the C# side doesn't need to know. */
+/* Reduced motion: games.css switches off every animation and transition inside .game, so each finish
+   step simply appears in place (the curtain's normal style is already lifted). tradeground.js skips
+   the time bar's glide and the standings' glide; the C# side doesn't need to know. */
 
 /* ===================================================================== Smaller screens */
 
 /* Below 1100px the two stacks dissolve (display: contents) so every panel can be placed on its own,
    in the order a player needs: the chart and price, your money, the ticket, then the rest. */
 @media (max-width: 1100px) {
-  .h-floor {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+  .h-floor { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
   .h-main,
   .h-side,
-  .h-pair {
-    display: contents;
-  }
+  .h-pair { display: contents; }
 
   .h-chart,
   .h-story,
   .h-ranking,
-  .h-again {
-    grid-column: 1 / -1;
-  }
+  .h-again { grid-column: 1 / -1; }
 
   .h-chart { order: 1; }
   .h-money,
@@ -1004,21 +1227,18 @@
   .h-tape { order: 7; }
   .h-again { order: 8; }
 
-  .h-setup-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
+  .h-setup-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 760px) {
-  .h-modes {
-    grid-template-columns: minmax(0, 1fr);
-  }
+  .h-modes { grid-template-columns: minmax(0, 1fr); }
 
   /* On a phone the modes are rows: picture, title and text side by side, so all three fit on screen. */
   .h-mode {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: 4.5rem minmax(0, 1fr);
     column-gap: var(--s-3);
     align-items: center;
+    padding-right: 2.75rem;
   }
 
   .h-mode-art {
@@ -1026,13 +1246,27 @@
     margin-bottom: 0;
   }
 
-  .h-title h1 {
-    font-size: var(--step-2);
+  /* The four townsfolk sit two by two so they fit the picture column. */
+  .h-art-folk {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    gap: 3px;
   }
+
+  .h-art-folk .bot-slot[data-size] { --size: 1.6rem; box-shadow: none; }
+  .h-art-folk .bot-slot + .bot-slot { margin-left: 0; }
+
+  .h-chunky button,
+  .h-ticket .segmented button {
+    padding-inline: var(--s-1);
+    white-space: nowrap;
+  }
+
+  .g-scene.h-lobby { grid-template-columns: minmax(0, 1fr); }
 
   .h-board {
     grid-template-columns: minmax(0, 1fr);
-    padding: var(--s-3) var(--s-4) var(--s-4);
+    padding: var(--s-4);
     margin-bottom: var(--s-4);
   }
 
@@ -1042,11 +1276,12 @@
   }
 
   .h-race li {
-    grid-template-columns: 1.25rem minmax(0, 1fr) auto;
     gap: 6px;
-    min-height: 2rem;
+    min-height: 2.2rem;
     padding-inline: 6px var(--s-2);
   }
+
+  .h-race .bot-slot { display: none; }
 
   /* Short names and no arrows: two columns of traders fit at 360px without cutting names to "Ho…". */
   .h-long {
@@ -1058,26 +1293,17 @@
     white-space: nowrap;
   }
 
-  .h-short {
-    display: inline;
-  }
-
-  .h-move {
-    display: none;
-  }
-
-  .h-race-change {
-    font-size: var(--step--2);
-  }
+  .h-short { display: inline; }
+  .h-move { display: none; }
+  .h-race-change { font-size: var(--g-t-xs); }
 
   .h-rank {
     width: 1.25rem;
     height: 1.25rem;
   }
 
-  .h-clock-time {
-    font-size: var(--step-2);
-  }
+  .h-clock-time { font-size: var(--g-t-xl); }
+  .h-dial { width: 2.75rem; height: 2.75rem; }
 
   /* One column, same order as above. */
   .h-floor {
@@ -1085,43 +1311,22 @@
     gap: var(--s-4);
   }
 
-  .h-chart {
-    padding: var(--s-3) var(--s-3) var(--s-2);
-  }
-
-  .h-chart .chart-plot {
-    height: 260px;
-  }
-
-  .h-price {
-    font-size: var(--step-2);
-  }
-
-  .h-stats dd {
-    font-size: var(--step-0);
-  }
+  .h-chart { padding: var(--s-3) var(--s-3) var(--s-2); }
+  .h-chart .chart-plot { height: 260px; }
+  .h-price { font-size: var(--g-t-xl); }
 
   .h-legend {
     gap: var(--s-1) var(--s-3);
-    font-size: var(--step--2);
+    font-size: 0.75rem;
   }
 
-  .h-story {
-    padding: var(--s-4);
-  }
+  .h-story { padding: var(--s-5) var(--s-4) var(--s-4); }
+  .h-story-what { font-size: var(--g-t-md); }
 
   /* The ranking keeps place, player and change on a phone; your own value is in the result card. */
   .h-ranking .table th:nth-child(3),
-  .h-ranking .table td:nth-child(3) {
-    display: none;
-  }
+  .h-ranking .table td:nth-child(3) { display: none; }
 
   .h-ranking .table th,
-  .h-ranking .table td {
-    padding-inline: var(--s-2);
-  }
-
-  .h-story-what {
-    font-size: var(--step-0);
-  }
+  .h-ranking .table td { padding-inline: var(--s-2); }
 }

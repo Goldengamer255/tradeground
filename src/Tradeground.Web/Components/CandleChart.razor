@@ -7,7 +7,7 @@
 <div class="chart">
     <div class="chart-plot @(Compact ? "compact" : "")">
         <svg viewBox="0 0 @Width @Height" preserveAspectRatio="none" role="img" aria-label="@Description">
-            @* Diagonal hatching for the unknown future (colours come from app.css). *@
+            @* Diagonal hatching for the unknown future (colours come from games.css). *@
             <defs>
                 <pattern id="tg-hatch" width="16" height="44" patternUnits="userSpaceOnUse">
                     <rect class="hatch-bg" width="16" height="44" />
@@ -35,6 +35,13 @@
                 <line class="call-level" x1="@F(NowX)" x2="@Width" y1="@F(Y(level))" y2="@F(Y(level))" />
             }
 
+            @* The replay's "reading head": a glowing line that travels with the newest candle as the future prints. *@
+            @if (Cursor && FreshIndex is { } fresh && fresh >= 0)
+            {
+                var cx = (fresh * Slot) + (Slot / 2);
+                <line class="replay-cursor" x1="@F(cx)" x2="@F(cx)" y1="0" y2="@Height" />
+            }
+
             @for (var i = 0; i < Candles.Count; i++)
             {
                 var k = Candles[i];
@@ -48,7 +55,21 @@
                 </g>
             }
         </svg>
-        @if (ShowFuture)
+        @if (ShowFuture && Oracle)
+        {
+            @* Up or Down's fortune-teller look: a crystal ball sits over the unknown future instead of a plain "?". *@
+            <div class="future-q oracle" aria-hidden="true">
+                <svg class="oracle-ball" viewBox="0 0 64 72">
+                    <ellipse class="oracle-glow" cx="32" cy="30" rx="30" ry="30" />
+                    <path class="oracle-stand" d="M14 60h36l-5-9H19z" />
+                    <rect class="oracle-base" x="10" y="60" width="44" height="7" rx="3.5" />
+                    <circle class="oracle-glass" cx="32" cy="30" r="22" />
+                    <path class="oracle-shine" d="M20 22a14 14 0 0 1 10-9" />
+                    <g class="oracle-q"><text x="32" y="38" text-anchor="middle">?</text></g>
+                </svg>
+            </div>
+        }
+        else if (ShowFuture)
         {
             <div class="future-q" aria-hidden="true">?</div>
         }
@@ -90,6 +111,12 @@
 
     [Parameter] public bool Compact { get; set; }
 
+    /// <summary>Draws a crystal ball over the unknown future instead of a "?" (Up or Down's fortune-teller tent).</summary>
+    [Parameter] public bool Oracle { get; set; }
+
+    /// <summary>Draws a glowing line through <see cref="FreshIndex"/>, so the eye can follow a replay as it prints.</summary>
+    [Parameter] public bool Cursor { get; set; }
+
     /// <summary>
     /// Drawn on top of the plot, given the chart's scale so it can line up with the candles. It should
     /// be an unstretched SVG positioned with <see cref="ChartScale"/> percentages.
@@ -102,7 +129,7 @@
     private const double Width = 800;
     private const double Height = 1000;
 
-    // Must match the .y0 to .y4 positions in app.css.
+    // Must match the .y0 to .y4 positions in games.css.
     private static readonly double[] GridFractions = [0.08, 0.29, 0.50, 0.71, 0.92];
 
     private double min;

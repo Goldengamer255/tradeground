@@ -7,15 +7,15 @@
     land. When a new candle arrives the house moves every price at once; flashing the whole ladder then
     would say nothing, so that case only fades the gap line.
 *@
-<div class="ladder history-ladder">
-    <div class="ladder-head" aria-hidden="true"><span>Buyers want</span><span>Price</span><span>Sellers offer</span></div>
+<div class="g-ladder history-ladder">
+    <div class="g-ladder-head" aria-hidden="true"><span>Buyers want</span><span>Price</span><span>Sellers offer</span></div>
 
     @foreach (var level in Asks.Reverse())
     {
         @Level(level, isAsk: true)
     }
 
-    <div class="spread"><span @key="Middle">@Middle</span></div>
+    <div class="g-spread"><span @key="Middle">@Middle</span></div>
 
     @foreach (var level in Bids)
     {
@@ -83,7 +83,7 @@
         var width = Math.Round(level.Quantity * 100m / Biggest);
         var price = HistoryFormat.Money(level.Price);
         var side = isAsk ? "ask" : "bid";
-        var css = changed.Contains((isAsk, level.Price)) ? $"level {side} changed" : $"level {side}";
+        var css = changed.Contains((isAsk, level.Price)) ? $"g-level {side} changed" : $"g-level {side}";
 
         // A new key whenever the size changes, so a changed level is a fresh element and its flash replays.
         var key = $"{side}{level.Price}x{level.Quantity}";
@@ -106,19 +106,19 @@
     private static RenderFragment Row(DepthLevel level, bool isAsk, decimal width, string price) => __builder =>
     {
         @* The depth bar is SVG: its width is an attribute, which the security policy allows (inline styles it doesn't). *@
-        <svg class="bar" viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true">
+        <svg class="g-bar" viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true">
             <rect x="@(isAsk ? 100 - width : 0)" y="0" width="@width" height="1" />
         </svg>
         @if (isAsk)
         {
             <span></span>
-            <span class="price">@price</span>
-            <span class="qty-ask">@Format.Number(level.Quantity)</span>
+            <span class="g-price">@price</span>
+            <span class="g-qty-ask">@Format.Number(level.Quantity)</span>
         }
         else
         {
             <span>@Format.Number(level.Quantity)</span>
-            <span class="price">@price</span>
+            <span class="g-price">@price</span>
         }
     };
 }

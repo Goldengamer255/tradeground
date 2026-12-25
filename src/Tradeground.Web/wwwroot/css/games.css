@@ -1,0 +1,2316 @@
+/* Tradeground's game pages: the market town's buildings.
+   Up or Down is the fortune-teller's tent, Market Maker the exchange booth, Trade Through History the
+   time museum (its own pieces live in history.css). This file styles the inside of each building, plus
+   the candle chart, the order book ladder and the trade tape that the games share.
+
+   Rules this file follows:
+   - Colours, fonts, corners, shadows and timings come from the site's token names in app.css
+     (--paper, --ink, --line, --up, --down, --sun, --display, --r, --lift, --ease-out ...). The few extra
+     names below (all starting --g-) are mixes of those tokens, so they follow light and dark mode too.
+   - Up and down never rely on colour alone: arrows, words ("Bought", "right") or shapes come with them.
+   - No inline styles anywhere (the security policy forbids them): positions that vary are SVG
+     attributes or fixed classes (.y0 to .y4, .heat-0 to .heat-4, .order-1 to .order-9).
+   - Only transform and opacity animate. The end state of every animation is the element's normal
+     style, so with motion switched off (bottom of this file) everything still shows, finished.
+   - Every class here starts with g- (shared by the games), uod- (Up or Down), mm- (Market Maker) or
+     belongs to the candle chart, so nothing here can restyle another page by accident. */
+
+
+/* ===================================================================== TEMPORARY: remove when app.css defines the token contract
+   The new design system (app.css) is being written at the same time as these pages. Until it lands,
+   these are the agreed token values, so the game pages can be previewed with the real palette. The old
+   names at the end of each block point the previous app.css at the new colours, so shared pieces
+   (buttons, panels, fields) look roughly right meanwhile. Delete this whole section at merge. */
+
+:root {
+  --paper: #fbf4e6;
+  --paper-2: #f3e7d0;
+  --surface: #fffdf8;
+  --ink: #1e1620;
+  --muted: #554c69;
+  --line: #2c3256;
+  --line-soft: #d9c9ae;
+  --navy: #232a4d;
+  --navy-2: #34407a;
+  --plum: #6b3e75;
+  --maroon: #7e2f3e;
+  --rust: #b9552f;
+  --tan: #d9b98c;
+  --sun: #ffc93c;
+  --sun-soft: #ffedb5;
+  --up: #1f8a5b;
+  --up-soft: #d6eedf;
+  --down: #d9532f;
+  --down-soft: #fadbd0;
+  --focus: #34407a;
+
+  --display: "Fraunces", Georgia, "Times New Roman", serif;
+  --ui: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+
+  --r: 14px;
+  --r-sm: 10px;
+  --r-lg: 22px;
+  --r-pill: 999px;
+  --edge: 2.5px;
+  --lift: 0 4px 0 var(--line);
+  --lift-pressed: 0 1px 0 var(--line);
+
+  --s-1: 0.25rem;
+  --s-2: 0.5rem;
+  --s-3: 0.75rem;
+  --s-4: 1rem;
+  --s-5: 1.5rem;
+  --s-6: 2rem;
+  --s-7: 3rem;
+  --s-8: 4rem;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-back: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-fast: 140ms;
+  --dur: 240ms;
+  --dur-slow: 420ms;
+
+  /* Old names, pointed at the new palette (temporary). */
+  --surface-2: var(--paper-2);
+  --up-edge: var(--line);
+  --down-edge: var(--line);
+  --sun-edge: var(--line);
+  --up-text: color-mix(in oklab, var(--up) 78%, var(--ink));
+  --down-text: color-mix(in oklab, var(--down) 72%, var(--ink));
+  --on-up: var(--surface);
+  --on-down: var(--surface);
+  --screen: var(--navy);
+  --screen-2: var(--navy);
+  --on-screen: var(--sun-soft);
+  --on-screen-muted: var(--tan);
+  --mint: var(--up);
+  --mint-edge: var(--line);
+  --mint-ink: var(--surface);
+  --bad: var(--down-text);
+  --candle-up: var(--up);
+  --candle-down: var(--down);
+  --grid: var(--line-soft);
+  --hatch: var(--line-soft);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #161a2e;
+    --paper-2: #1d2239;
+    --surface: #252b48;
+    --ink: #f7efdf;
+    --muted: #c2b9d2;
+    --line: #0b0e1e;
+    --line-soft: #3a4166;
+    --sun-soft: #4b3f1d;
+    --up: #46c38b;
+    --up-soft: #1c3d33;
+    --down: #ff8461;
+    --down-soft: #4d2b25;
+    --focus: #ffc93c;
+
+    --surface-2: var(--paper-2);
+    --candle-up: var(--up);
+    --candle-down: var(--down);
+    --grid: var(--line-soft);
+    --hatch: var(--line-soft);
+    --on-screen: var(--sun);
+  }
+}
+
+/* The new system's secondary button, which the old app.css doesn't have yet (temporary). */
+.btn-secondary {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--line), 0 var(--edge) 0 var(--line);
+}
+
+/* ===================================================================== END OF TEMPORARY SECTION */
+
+
+/* ===================================================================== 1. Game-wide names
+   Mixes of the site tokens that the games need. Mixing a market colour with --ink darkens it on cream
+   paper and lightens it on the dark-mode night sky, so the same name stays readable (4.5:1) in both. */
+
+.game,
+.chart {
+  --g-up-text: color-mix(in oklab, var(--up) 78%, var(--ink));
+  --g-down-text: color-mix(in oklab, var(--down) 72%, var(--ink));
+  /* Text on a filled market colour: the card colour (cream in light mode, deep navy in dark mode). */
+  --g-on-fill: var(--surface);
+  /* Text on sun yellow, tan and the other fixed brand fills is always the deep navy. */
+  --g-on-sun: var(--navy);
+  /* Light text on the fixed navy "night" surfaces (the streak, the museum console). */
+  --g-on-night: var(--tan);
+  --g-stitch: 1.5px dashed color-mix(in srgb, var(--line) 35%, transparent);
+  --g-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* A small type scale for the games (rem, so it follows the reader's text size). */
+  --g-t-xs: 0.75rem;
+  --g-t-sm: 0.8125rem;
+  --g-t-md: 1rem;
+  --g-t-lg: 1.25rem;
+  --g-t-xl: 1.625rem;
+  --g-t-2xl: 2.125rem;
+}
+
+.game h1,
+.game h2 {
+  font-family: var(--display);
+  text-wrap: balance;
+}
+
+/* Blazor moves focus to the page's h1 after each navigation (so screen readers announce the new
+   page). The heading isn't something to press, so it shouldn't wear a focus ring. */
+.game h1:focus {
+  outline: none;
+}
+
+.game h2 {
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+/* Numbers in the display face line up and stay one width as they change (some serifs default to
+   "old-style" figures that bob up and down, which reads badly for prices and scores). */
+.game {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* Text helpers. Each comes with a sign, an arrow or a word in the markup, never colour alone. */
+.g-up { color: var(--g-up-text); }
+.g-down { color: var(--g-down-text); }
+.g-quiet { color: var(--muted); }
+
+.g-side-buy,
+.g-side-sell {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  font-weight: 700;
+}
+
+.g-side-buy { color: var(--g-up-text); }
+.g-side-sell { color: var(--g-down-text); }
+
+.g-side-buy svg,
+.g-side-sell svg {
+  width: 0.7em;
+  height: 0.7em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.g-empty {
+  color: var(--muted);
+  font-size: var(--g-t-sm);
+}
+
+.g-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.game kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0 0.35em;
+  border: 1.5px solid var(--line);
+  border-bottom-width: 3px;
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 600 0.75rem / 1.5 var(--ui);
+  text-align: center;
+}
+
+
+/* ===================================================================== 2. The scene header
+   Every game opens on its building: a sky-coloured band with the place's name, the title, one line on
+   how it works, and a small drawing of the building sitting on the bottom edge like on a street. */
+
+.g-scene {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--s-4) var(--s-6);
+  margin-bottom: var(--s-5);
+  padding: var(--s-5) var(--s-6) 0;
+  border: var(--edge) solid var(--line);
+  border-radius: var(--r-lg);
+  /* A warm glow in the top-right corner, where the building stands. */
+  background:
+    radial-gradient(circle at 88% 18%, color-mix(in srgb, var(--sun) 32%, transparent) 0, transparent 38%),
+    var(--paper-2);
+  box-shadow: var(--lift);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.g-scene-text {
+  display: grid;
+  gap: var(--s-3);
+  justify-items: start;
+  padding-bottom: var(--s-5);
+  min-width: 0;
+}
+
+/* The place's name, like a sign over the door: small, italic, with a little star. */
+.g-scene-place {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  margin: 0;
+  color: var(--muted);
+  font: italic 500 var(--g-t-md) / 1.2 var(--display);
+}
+
+.g-scene-place::before {
+  content: "";
+  width: 0.7em;
+  height: 0.7em;
+  background: var(--rust);
+  /* A four-pointed star, cut out with a polygon so no image file is needed. */
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+}
+
+.g-scene h1 {
+  margin: 0;
+  font-size: clamp(2rem, 4.4vw, 3.25rem);
+  font-weight: 650;
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+  font-variation-settings: "SOFT" 100, "WONK" 1;
+}
+
+.g-scene-lede {
+  max-width: 54ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+
+.g-scene-art {
+  display: block;
+  width: clamp(150px, 22vw, 240px);
+  height: auto;
+  align-self: end;
+  overflow: visible;
+}
+
+/* The drawings share one hand: thick navy outlines, round ends, flat fills from the palette. */
+.g-scene-art * {
+  stroke: var(--line);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.g-scene-art .art-ground { fill: none; stroke-width: 3; }
+.g-scene-art .art-outline { fill: none; }
+.g-scene-art .art-stars path { fill: var(--sun); stroke-width: 1.5; }
+
+/* The tent: plum canvas with sun stripes, a scalloped valance and a glowing crystal ball. */
+.tent-art .art-tent { fill: var(--plum); stroke: none; }
+.tent-art .art-stripe { fill: var(--sun-soft); stroke: none; }
+.tent-art .art-pole { stroke-width: 3; }
+.tent-art .art-pennant { fill: var(--rust); }
+.tent-art .art-valance { fill: none; stroke: var(--sun); stroke-width: 4; }
+.tent-art .art-door { fill: var(--navy); }
+.tent-art .art-ball { fill: var(--sun); stroke-width: 2; }
+.tent-art .art-ball-stand { fill: var(--tan); stroke-width: 2; }
+
+/* The ball in the doorway breathes slowly: the only thing in the scene that moves by itself. */
+.tent-art .art-ball {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: g-glow 3.2s ease-in-out infinite;
+}
+
+/* The exchange booth: tan walls, a rust-and-cream striped awning, coins on the counter. */
+.booth-art .art-booth { fill: var(--tan); }
+.booth-art .art-window { fill: var(--navy); }
+.booth-art .art-arrows { fill: none; stroke: var(--sun); stroke-width: 3; }
+.booth-art .art-counter { fill: var(--maroon); }
+.booth-art .art-coin { fill: var(--sun); stroke-width: 2; }
+.booth-art .art-awning { fill: var(--surface); }
+.booth-art .art-awning-stripe { fill: var(--rust); stroke: none; }
+.booth-art .art-scallops { fill: none; stroke: var(--rust); stroke-width: 4; }
+.booth-art .art-roof { fill: none; stroke-width: 3; }
+
+/* The museum: sandstone hall, a clock tower whose hands really turn (very slowly). */
+.museum-art .art-tower { fill: var(--tan); }
+.museum-art .art-tower-roof { fill: var(--maroon); }
+.museum-art .art-clock { fill: var(--surface); }
+.museum-art .art-clock-pin { fill: var(--line); stroke: none; }
+.museum-art .art-hand-hour line,
+.museum-art .art-hand-minute line { stroke-width: 3; }
+.museum-art .art-pediment { fill: var(--rust); }
+.museum-art .art-hall { fill: var(--paper); }
+.museum-art .art-columns { fill: none; stroke-width: 5; stroke: var(--tan); }
+.museum-art .art-door { fill: var(--navy); }
+.museum-art .art-steps { fill: var(--line-soft); stroke-width: 2; }
+
+.museum-art .art-hand-minute,
+.museum-art .art-hand-hour {
+  transform-box: view-box;
+  transform-origin: 120px 46px;
+}
+
+.museum-art .art-hand-minute { animation: g-spin 40s linear infinite; }
+.museum-art .art-hand-hour { animation: g-spin 480s linear infinite; }
+
+
+/* ===================================================================== 3. Shared pieces */
+
+/* ---------- Waiting: three little candles printing ---------- */
+
+.g-waiting {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  margin: 0;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.g-loader {
+  display: inline-flex;
+  align-items: end;
+  gap: 3px;
+  height: 18px;
+}
+
+.g-loader i {
+  width: 5px;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--up);
+  transform-origin: bottom;
+  animation: g-loader 900ms var(--g-ease-in-out) infinite alternate;
+}
+
+.g-loader i:nth-child(1) { animation-delay: -600ms; }
+.g-loader i:nth-child(2) { animation-delay: -300ms; }
+.g-loader i:nth-child(3) { background: var(--down); }
+
+.g-skeleton {
+  display: grid;
+  gap: var(--s-4);
+}
+
+.g-skeleton-scene { height: 11rem; border-radius: var(--r-lg); }
+.g-skeleton-plot { height: 380px; border-radius: var(--r-lg); }
+
+/* ---------- A live dot and the "who's here" pill ---------- */
+
+.g-live {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: g-breathe 1.6s ease-in-out infinite;
+}
+
+.g-players {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0.3rem 0.85rem;
+  border: 2px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  font-size: var(--g-t-sm);
+  font-weight: 600;
+}
+
+.g-players .g-live { color: var(--up); }
+.g-players.none .g-live { color: var(--down); }
+.g-players-count { display: inline-block; }
+
+/* ---------- A room code as a departures board: one tile per character, flipping in ---------- */
+
+.g-code,
+.mm-code {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 10px;
+  border: var(--edge) solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--sun);
+  box-shadow: var(--lift);
+  perspective: 600px;
+}
+
+.g-code span:not(.visually-hidden),
+.mm-code span:not(.visually-hidden) {
+  display: grid;
+  place-items: center;
+  width: clamp(2.3rem, 6.5vw, 3.9rem);
+  height: clamp(3rem, 8.5vw, 5rem);
+  border-radius: 10px;
+  /* The split across the middle of each tile, like a real flap display. */
+  background:
+    linear-gradient(to bottom, transparent calc(50% - 1px), var(--line) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)),
+    var(--navy);
+  color: var(--sun);
+  font: 700 clamp(1.75rem, 5.5vw, 3.25rem) / 1 var(--display);
+  transform-origin: center top;
+  animation: g-tile-flip 520ms var(--ease-out) both;
+}
+
+.g-code span:nth-of-type(3), .mm-code span:nth-of-type(3) { animation-delay: 70ms; }
+.g-code span:nth-of-type(4), .mm-code span:nth-of-type(4) { animation-delay: 140ms; }
+.g-code span:nth-of-type(5), .mm-code span:nth-of-type(5) { animation-delay: 210ms; }
+.g-code span:nth-of-type(6), .mm-code span:nth-of-type(6) { animation-delay: 280ms; }
+.g-code span:nth-of-type(7), .mm-code span:nth-of-type(7) { animation-delay: 350ms; }
+
+/* ---------- Your numbers: value above its label ---------- */
+
+.g-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-2);
+  margin: 0;
+}
+
+.g-stats > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: start;
+  min-width: 0;
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-sm);
+  background: var(--paper-2);
+}
+
+.g-stats dt {
+  color: var(--muted);
+  font-size: var(--g-t-sm);
+}
+
+.g-stats dd {
+  margin: 0;
+  font: 650 var(--g-t-lg) / 1.15 var(--display);
+  font-variant-numeric: lining-nums tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.g-stats dd .anim-pop { transform-origin: left center; }
+
+.g-unit {
+  color: var(--muted);
+  font: 500 var(--g-t-sm) var(--ui);
+}
+
+/* ---------- The order ticket ---------- */
+
+.g-ticket {
+  display: grid;
+  gap: var(--s-3);
+}
+
+.g-ticket-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-3);
+}
+
+.g-ticket input { min-width: 0; }
+
+.g-submit {
+  width: 100%;
+  white-space: normal;
+}
+
+.g-ticket-result {
+  min-height: 1.5em;
+  margin: 0;
+  font-size: var(--g-t-sm);
+}
+
+.g-ticket-result > span {
+  display: block;
+  animation: g-rise var(--dur) var(--ease-out) both;
+}
+
+.g-ticket-result.rejected {
+  color: var(--g-down-text);
+  font-weight: 600;
+}
+
+.g-ticket-result.rejected > span {
+  animation: g-shake 320ms var(--g-ease-in-out);
+}
+
+/* ---------- Waiting orders ---------- */
+
+.g-orders {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.g-orders li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-2) 0;
+  border-top: 1px solid var(--line-soft);
+  animation: g-drop var(--dur) var(--ease-out) both;
+}
+
+.g-orders li:first-child { border-top: 0; }
+.g-orders li.g-empty { animation: none; }
+
+/* ---------- The order book ladder ----------
+   Sellers (asks) on top, buyers (bids) below, the gap between them in the middle like a price tag.
+   Each row's bar shows its size; a row that just changed lights up sun yellow, then fades back. */
+
+.g-ladder {
+  display: grid;
+  gap: 3px;
+}
+
+.g-ladder-head,
+.g-level {
+  display: grid;
+  grid-template-columns: 1fr 5rem 1fr;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.g-ladder-head {
+  padding: 0 var(--s-2) var(--s-1);
+  color: var(--muted);
+  font-size: var(--g-t-sm);
+  font-weight: 600;
+}
+
+.g-ladder-head span:first-child { color: var(--g-up-text); }
+.g-ladder-head span:nth-child(2) { text-align: center; }
+.g-ladder-head span:last-child { text-align: right; color: var(--g-down-text); }
+
+.g-level {
+  position: relative;
+  width: 100%;
+  min-height: 2.35rem;
+  padding: 0 var(--s-2);
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font: 500 var(--g-t-md) var(--ui);
+  font-variant-numeric: lining-nums tabular-nums;
+  text-align: left;
+  isolation: isolate;
+}
+
+button.g-level {
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  button.g-level.ask:hover { box-shadow: inset 0 0 0 2px var(--down); }
+  button.g-level.bid:hover { box-shadow: inset 0 0 0 2px var(--up); }
+}
+
+button.g-level:active { transform: scale(0.98); }
+
+.g-bar {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+}
+
+.g-level.ask .g-bar rect { fill: var(--down-soft); }
+.g-level.bid .g-bar rect { fill: var(--up-soft); }
+
+.g-price {
+  text-align: center;
+  font-weight: 700;
+}
+
+.g-level.ask .g-price { color: var(--g-down-text); }
+.g-level.bid .g-price { color: var(--g-up-text); }
+
+.g-qty-ask {
+  grid-column: 3;
+  text-align: right;
+}
+
+.g-level.changed::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--sun);
+  opacity: 0;
+  animation: g-flash 900ms ease-out;
+}
+
+.g-spread {
+  display: flex;
+  justify-content: center;
+  margin: var(--s-1) 0;
+}
+
+.g-spread span {
+  display: inline-block;
+  padding: 0.25rem 0.85rem;
+  border: 2px dashed var(--line-soft);
+  border-radius: var(--r-pill);
+  background: var(--paper-2);
+  color: var(--muted);
+  font-size: var(--g-t-sm);
+  text-align: center;
+  animation: g-fade var(--dur) ease-out;
+}
+
+/* ---------- Feeds: the news and the trade tape ----------
+   The tape is a stack of paper tickets: each trade drops onto the top with a little tilt and a flash
+   of its side's colour. The word ("Bought", "Sold") and an arrow say the side; the colour only helps. */
+
+.g-feed {
+  display: grid;
+  gap: 4px;
+  max-height: 22rem;
+  margin: 0;
+  padding: 2px;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.g-feed li {
+  position: relative;
+  padding: var(--s-2) var(--s-3);
+  border-radius: 10px;
+  font-size: var(--g-t-sm);
+  isolation: isolate;
+}
+
+.g-tape li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--s-3);
+  border: 1.5px solid var(--line-soft);
+  border-left-width: 5px;
+  background: var(--surface);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.g-tape li.buy { border-left-color: var(--up); }
+.g-tape li.sell { border-left-color: var(--down); }
+
+/* The ticket's perforated edge. */
+.g-tape li::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 6px;
+  border-left: 1.5px dashed var(--line-soft);
+}
+
+.g-tape li > :first-child { padding-left: 6px; }
+
+.g-feed li.fresh {
+  transform-origin: left top;
+  animation: g-drop var(--dur-slow) var(--ease-back) both;
+}
+
+.g-feed li.fresh::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--sun-soft);
+  opacity: 0;
+  animation: g-flash 1.2s ease-out;
+}
+
+.g-tape li.fresh.buy::after { background: var(--up-soft); }
+.g-tape li.fresh.sell::after { background: var(--down-soft); }
+
+.g-news li {
+  border-bottom: 1px solid var(--line-soft);
+  border-radius: 0;
+  font-size: var(--g-t-md);
+}
+
+.g-news li:last-child { border-bottom: 0; }
+
+.g-die-tag {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.7rem;
+  margin-right: 0.5rem;
+  padding: 0 0.35rem;
+  border: 1.5px solid var(--line);
+  border-radius: 6px;
+  background: var(--sun);
+  color: var(--g-on-sun);
+  font: 700 var(--g-t-sm) / 1.6 var(--display);
+}
+
+.g-feed li.g-empty,
+.g-tape li.g-empty {
+  display: block;
+  border: 0;
+  background: none;
+  padding: var(--s-2) 0;
+}
+
+.g-tape li.g-empty::before { content: none; }
+
+/* ---------- Confetti on a win: eighteen pieces with fixed places, colours and timings, all CSS ---------- */
+
+.g-confetti {
+  position: absolute;
+  inset: -40px 0 auto;
+  height: 0;
+  pointer-events: none;
+}
+
+.g-confetti i {
+  position: absolute;
+  top: 0;
+  width: 8px;
+  height: 14px;
+  border-radius: 2px;
+  opacity: 0;
+  animation: g-confetti 1.4s var(--ease-out) forwards;
+}
+
+.g-confetti i:nth-child(5n + 1) { background: var(--up); }
+.g-confetti i:nth-child(5n + 2) { background: var(--sun); }
+.g-confetti i:nth-child(5n + 3) { background: var(--down); }
+.g-confetti i:nth-child(5n + 4) { background: var(--plum); border-radius: 50%; width: 10px; height: 10px; }
+.g-confetti i:nth-child(5n + 5) { background: var(--navy-2); }
+
+.g-confetti i:nth-child(1) { left: 4%; animation-delay: 120ms; }
+.g-confetti i:nth-child(2) { left: 10%; animation-delay: 180ms; }
+.g-confetti i:nth-child(3) { left: 16%; animation-delay: 140ms; }
+.g-confetti i:nth-child(4) { left: 22%; animation-delay: 230ms; }
+.g-confetti i:nth-child(5) { left: 28%; animation-delay: 160ms; }
+.g-confetti i:nth-child(6) { left: 34%; animation-delay: 260ms; }
+.g-confetti i:nth-child(7) { left: 40%; animation-delay: 130ms; }
+.g-confetti i:nth-child(8) { left: 46%; animation-delay: 210ms; }
+.g-confetti i:nth-child(9) { left: 52%; animation-delay: 150ms; }
+.g-confetti i:nth-child(10) { left: 58%; animation-delay: 240ms; }
+.g-confetti i:nth-child(11) { left: 64%; animation-delay: 170ms; }
+.g-confetti i:nth-child(12) { left: 70%; animation-delay: 270ms; }
+.g-confetti i:nth-child(13) { left: 76%; animation-delay: 120ms; }
+.g-confetti i:nth-child(14) { left: 82%; animation-delay: 200ms; }
+.g-confetti i:nth-child(15) { left: 88%; animation-delay: 145ms; }
+.g-confetti i:nth-child(16) { left: 94%; animation-delay: 250ms; }
+.g-confetti i:nth-child(17) { left: 13%; animation-delay: 290ms; }
+.g-confetti i:nth-child(18) { left: 67%; animation-delay: 310ms; }
+
+.g-confetti i:nth-child(odd) { --drift: 18px; --spin: 220deg; }
+.g-confetti i:nth-child(even) { --drift: -16px; --spin: -260deg; }
+.g-confetti i:nth-child(3n) { --rise: -34px; }
+
+/* ---------- The townsfolk (placeholder) ----------
+   Where one of the four computer traders appears, the page has <span class="bot-slot" data-bot="tom"
+   data-mood="happy">. Until the character drawings (the BotAvatar component) are swapped in, each slot is
+   a neat circle with the trader's initial in their own colour. Moods show as a ring, not a colour. */
+
+.bot-slot {
+  --size: 2.25rem;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--size);
+  height: var(--size);
+  border: var(--edge) solid var(--line);
+  border-radius: 50%;
+  background: var(--tan);
+  color: var(--g-on-sun, var(--navy));
+  font: 700 calc(var(--size) * 0.46) / 1 var(--display);
+  box-shadow: 0 2px 0 var(--line);
+}
+
+.bot-slot[data-size="sm"] { --size: 1.75rem; }
+.bot-slot[data-size="md"] { --size: 2.5rem; }
+.bot-slot[data-size="lg"] { --size: 3.5rem; }
+
+.bot-slot[data-bot="holly"]::before { content: "H"; }
+.bot-slot[data-bot="tom"]::before { content: "T"; }
+.bot-slot[data-bot="pete"]::before { content: "P"; }
+.bot-slot[data-bot="dana"]::before { content: "D"; }
+
+.bot-slot[data-bot="tom"] { background: var(--navy-2); color: var(--sun); }
+.bot-slot[data-bot="pete"] { background: var(--rust); color: var(--sun); }
+.bot-slot[data-bot="dana"] { background: var(--plum); color: var(--sun); }
+
+.bot-slot[data-mood="celebrating"] { box-shadow: 0 0 0 3px var(--sun), 0 0 0 5px var(--line); }
+.bot-slot[data-mood="worried"] { border-style: dashed; }
+
+
+/* ===================================================================== 4. Candle charts
+   Shared by Up or Down, Trade Through History and the home page's live chart. The fallbacks in each
+   var() let a page re-point the chart's colours (the home page's dark screen does). */
+
+.chart {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 3.25rem;
+  gap: var(--s-2);
+}
+
+.chart-plot {
+  position: relative;
+  height: 320px;
+  transition: opacity 240ms ease;
+}
+
+.chart-plot.compact { height: 220px; }
+
+.chart-plot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.chart-axis {
+  position: relative;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* Gridlines sit at fixed fractions of the plot, so the labels can be fixed classes too. */
+.chart-axis span {
+  position: absolute;
+  right: 0;
+  transform: translateY(-50%);
+}
+
+.chart-axis .y0 { top: 8%; }
+.chart-axis .y1 { top: 29%; }
+.chart-axis .y2 { top: 50%; }
+.chart-axis .y3 { top: 71%; }
+.chart-axis .y4 { top: 92%; }
+
+.grid-line {
+  stroke: var(--grid, var(--line-soft));
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.candle {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.candle line {
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.candle.up line { stroke: var(--candle-up, var(--up)); }
+.candle.up rect { fill: var(--candle-up, var(--up)); }
+.candle.down line { stroke: var(--candle-down, var(--down)); }
+.candle.down rect { fill: var(--candle-down, var(--down)); }
+
+/* The newest candle grows out of its own middle as it prints. */
+.candle.fresh { animation: g-grow 280ms var(--ease-out); }
+
+/* The unknown future: hatched, like a page not printed yet. */
+.future-zone {
+  fill: url(#tg-hatch);
+  animation: g-fade var(--dur) ease-out;
+}
+
+.hatch-bg { fill: var(--surface-2, var(--paper-2)); }
+.hatch-line { stroke: var(--hatch, var(--line-soft)); stroke-width: 2; }
+
+.now-line {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 5;
+  vector-effect: non-scaling-stroke;
+}
+
+/* The price at the call, drawn from "now" to the right edge. */
+.call-level {
+  stroke: var(--ink);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+  vector-effect: non-scaling-stroke;
+  transform-box: fill-box;
+  transform-origin: left;
+  animation: g-draw-x 600ms var(--ease-out) both;
+}
+
+/* The replay's reading head: a soft sun-coloured beam on the candle that is printing. */
+.replay-cursor {
+  stroke: var(--sun);
+  stroke-width: 10;
+  stroke-linecap: round;
+  opacity: 0.55;
+  vector-effect: non-scaling-stroke;
+}
+
+/* The "?" over the unknown future: the future always starts 75% across (60 of 80 slots, 30 of 40). */
+.future-q {
+  position: absolute;
+  inset: 0 0 0 75%;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font: 700 2.75rem var(--display);
+  opacity: 0.6;
+  pointer-events: none;
+  animation: g-breathe 2.8s ease-in-out infinite;
+}
+
+/* Up or Down's crystal ball in place of the "?". It floats gently over the future. */
+.future-q.oracle {
+  opacity: 1;
+  animation: none;
+}
+
+.oracle-ball {
+  width: min(72%, 92px);
+  height: auto;
+  overflow: visible;
+  animation: g-float 3.6s ease-in-out infinite;
+}
+
+.oracle-glow { fill: color-mix(in srgb, var(--sun) 28%, transparent); stroke: none; }
+.oracle-glass { fill: color-mix(in srgb, var(--plum) 16%, var(--surface)); stroke: var(--line); stroke-width: 2.5; }
+.oracle-shine { fill: none; stroke: var(--surface); stroke-width: 3; stroke-linecap: round; }
+.oracle-stand { fill: var(--tan); stroke: var(--line); stroke-width: 2.5; stroke-linejoin: round; }
+.oracle-base { fill: var(--rust); stroke: var(--line); stroke-width: 2.5; }
+.oracle-q text { fill: var(--plum); font: 700 26px var(--display); }
+
+.oracle-glow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: g-glow 3.2s ease-in-out infinite;
+}
+
+
+/* ===================================================================== 5. Up or Down: the fortune-teller's tent */
+
+.uod-play {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20rem;
+  gap: var(--s-5);
+  align-items: start;
+}
+
+.uod-table { min-width: 0; }
+
+.uod-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3) var(--s-4);
+  margin-bottom: var(--s-4);
+}
+
+.uod-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--g-t-sm);
+}
+
+.uod-name {
+  font-size: var(--g-t-sm);
+}
+
+/* The chart as a reading on the fortune-teller's table: a thick outline, a scalloped plum valance
+   along the top (the tent's edge) and a stitched line inside, like embroidered cloth. */
+.uod-ball {
+  position: relative;
+  padding: 2.4rem var(--s-4) var(--s-3);
+  border: var(--edge) solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--lift);
+  isolation: isolate;
+  transition: box-shadow var(--dur) ease;
+}
+
+.uod-ball::before {
+  content: "";
+  position: absolute;
+  inset: 30px 8px 8px;
+  z-index: -1;
+  border: var(--g-stitch);
+  border-radius: calc(var(--r-lg) - 10px);
+  pointer-events: none;
+}
+
+.uod-ball::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 22px;
+  border-radius: calc(var(--r-lg) - 3px) calc(var(--r-lg) - 3px) 0 0;
+  /* A plum band with half-circles hanging from it: the tent's valance. */
+  background:
+    radial-gradient(circle at 12px 7px, var(--plum) 9.5px, transparent 10.5px) 0 0 / 24px 22px repeat-x,
+    linear-gradient(var(--plum), var(--plum)) 0 0 / 100% 8px no-repeat;
+  pointer-events: none;
+}
+
+/* While another timeframe loads, the old chart steps back. */
+.uod-ball.loading .chart-plot {
+  opacity: 0.4;
+  transition-duration: 120ms;
+}
+
+/* While a call goes in, the crystal ball glows brighter: the future is being read. */
+.uod-ball.consulting {
+  box-shadow: var(--lift), 0 0 0 6px color-mix(in srgb, var(--sun) 45%, transparent);
+}
+
+.uod-ball.consulting .oracle-glow {
+  animation-duration: 0.8s;
+}
+
+.uod-caption {
+  margin-top: var(--s-2);
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.uod-question {
+  margin: var(--s-5) 0 var(--s-4);
+  font: 600 var(--g-t-lg) / 1.35 var(--display);
+}
+
+.uod-question mark {
+  padding: 0 0.45rem;
+  border-radius: 8px;
+  background: var(--sun-soft);
+  color: inherit;
+  box-shadow: inset 0 -3px 0 var(--sun);
+}
+
+.uod-question-after {
+  color: var(--muted);
+  font-size: var(--g-t-md);
+}
+
+/* The two calls: big, tactile, with an arrow that leans the way it means. */
+.uod-calls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s-4);
+}
+
+.uod-call {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-3);
+  min-height: 5rem;
+  border: var(--edge) solid var(--line);
+  border-radius: var(--r-lg);
+  color: var(--g-on-fill);
+  font: 650 var(--g-t-2xl) / 1 var(--display);
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  box-shadow: 0 6px 0 var(--line);
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    filter var(--dur-fast) ease,
+    opacity var(--dur-fast) ease;
+}
+
+.uod-call svg {
+  width: 30px;
+  height: 30px;
+  transition: transform 240ms var(--ease-back);
+}
+
+.uod-call-up { background: var(--up); }
+.uod-call-down { background: var(--down); }
+
+@media (hover: hover) and (pointer: fine) {
+  .uod-call:hover:not(:disabled) { filter: brightness(1.06); }
+  .uod-call-up:hover:not(:disabled) svg { transform: translateY(-5px); }
+  .uod-call-down:hover:not(:disabled) svg { transform: translateY(5px); }
+}
+
+.uod-call:active:not(:disabled) {
+  transform: translateY(5px);
+  box-shadow: 0 1px 0 var(--line);
+}
+
+.uod-call:disabled {
+  cursor: progress;
+  opacity: 0.45;
+}
+
+/* The call you made stays pressed in, with a sun halo, while it goes in. */
+.uod-call.chosen:disabled {
+  opacity: 1;
+  transform: translateY(5px);
+  box-shadow: 0 1px 0 var(--line), 0 0 0 6px color-mix(in srgb, var(--sun) 55%, transparent);
+}
+
+.uod-keys {
+  margin: var(--s-4) 0 0;
+  color: var(--muted);
+  font-size: var(--g-t-sm);
+}
+
+.uod-side {
+  display: grid;
+  gap: var(--s-4);
+  align-items: start;
+  min-width: 0;
+}
+
+/* ---------- The run: a candle and a string of lanterns under a night sky ---------- */
+
+.uod-streak {
+  position: relative;
+  padding: var(--s-4) var(--s-4) var(--s-5);
+  border: var(--edge) solid var(--line);
+  border-radius: var(--r-lg);
+  /* A few tiny stars over navy. */
+  background:
+    radial-gradient(1.5px 1.5px at 18% 22%, var(--tan) 99%, transparent),
+    radial-gradient(1.5px 1.5px at 72% 14%, var(--tan) 99%, transparent),
+    radial-gradient(1px 1px at 88% 40%, var(--tan) 99%, transparent),
+    radial-gradient(1px 1px at 46% 30%, var(--tan) 99%, transparent),
+    var(--navy);
+  color: var(--g-on-night);
+  box-shadow: var(--lift);
+}
+
+.uod-streak-top {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.uod-candle {
+  flex: none;
+  width: 40px;
+  height: 56px;
+  overflow: visible;
+}
+
+.uod-wax { fill: var(--tan); stroke: var(--line); stroke-width: 2.5; }
+.uod-drip { fill: none; stroke: var(--line); stroke-width: 2; stroke-linecap: round; }
+
+.uod-flame {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transition: transform var(--dur-slow) var(--ease-back), opacity var(--dur) ease;
+}
+
+.uod-flame path { fill: var(--sun); stroke: var(--rust); stroke-width: 2; stroke-linejoin: round; }
+
+/* The flame grows with the streak: unlit, then small, then tall and glowing at five or more. */
+.uod-streak.heat-0 .uod-flame { transform: scale(0.45); opacity: 0.35; }
+.uod-streak.heat-0 .uod-flame path { fill: var(--tan); stroke: var(--tan); }
+.uod-streak.heat-1 .uod-flame { transform: scale(0.7); }
+.uod-streak.heat-2 .uod-flame { transform: scale(0.85); }
+.uod-streak.heat-3 .uod-flame { transform: scale(1); }
+.uod-streak.heat-4 .uod-flame { transform: scale(1.18); }
+
+.uod-streak:not(.heat-0) .uod-flame path {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: g-flicker 1.8s ease-in-out infinite alternate;
+}
+
+.uod-streak.heat-4 .uod-candle {
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--sun) 70%, transparent));
+}
+
+.uod-streak-count {
+  display: inline-block;
+  color: var(--sun);
+  font: 650 3rem / 1 var(--display);
+  font-variant-numeric: lining-nums tabular-nums;
+  transform-origin: left bottom;
+}
+
+.uod-streak small {
+  display: block;
+  font-size: var(--g-t-sm);
+}
+
+/* The lanterns hang from a sagging string: each one sits a little lower towards the middle. */
+.uod-lanterns {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin-top: var(--s-4);
+  padding-top: 6px;
+  min-height: 52px;
+}
+
+.uod-string {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 24px;
+  overflow: visible;
+}
+
+.uod-string path {
+  fill: none;
+  stroke: var(--tan);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.lantern {
+  position: relative;
+  justify-self: center;
+  width: 18px;
+  height: 24px;
+  margin-top: 10px;
+  border: 2px dashed color-mix(in srgb, var(--tan) 55%, transparent);
+  border-radius: 7px 7px 9px 9px;
+  transform-origin: 50% -8px;
+}
+
+/* The cord from the string down to the lantern's cap. */
+.lantern::before {
+  content: "";
+  position: absolute;
+  top: -10px;
+  left: calc(50% - 1px);
+  width: 2px;
+  height: 8px;
+  background: var(--tan);
+}
+
+.lantern:nth-of-type(1), .lantern:nth-of-type(7) { translate: 0 2px; }
+.lantern:nth-of-type(2), .lantern:nth-of-type(6) { translate: 0 7px; }
+.lantern:nth-of-type(3), .lantern:nth-of-type(5) { translate: 0 10px; }
+.lantern:nth-of-type(4) { translate: 0 11px; }
+
+/* A right call: a lit lantern, glowing. */
+.lantern.lit {
+  border: 2px solid var(--line);
+  background: var(--sun);
+  box-shadow: 0 0 14px 2px color-mix(in srgb, var(--sun) 60%, transparent);
+}
+
+/* A wrong call: the lantern is out, with a slash through it (the shape says it, not only the colour). */
+.lantern.out {
+  border: 2px solid var(--tan);
+  background: linear-gradient(135deg, transparent 42%, var(--down) 42% 58%, transparent 58%);
+}
+
+/* Flat: half lit. */
+.lantern.flat {
+  border: 2px solid var(--tan);
+  background: linear-gradient(to top, var(--tan) 50%, transparent 50%);
+}
+
+.lantern.new { animation: g-swing-in 700ms var(--ease-back) both; }
+
+/* ---------- Right and wrong tallies ---------- */
+
+.uod-tally {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s-3);
+  margin: 0;
+}
+
+.uod-tally > div {
+  display: flex;
+  flex-direction: column-reverse;
+  padding: var(--s-3) var(--s-4);
+  border: var(--edge) solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+  box-shadow: var(--lift);
+}
+
+.uod-tally dt {
+  color: var(--muted);
+  font-size: var(--g-t-sm);
+}
+
+.uod-tally dd {
+  margin: 0;
+  font: 650 var(--g-t-xl) / 1.1 var(--display);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.uod-tally .right dd { color: var(--g-up-text); }
+.uod-tally .wrong dd { color: var(--g-down-text); }
+.uod-tally .anim-pop { transform-origin: left center; }
+
+/* ---------- The verdict: a tarot card turning over ---------- */
+
+.uod-verdict {
+  position: relative;
+  display: grid;
+  gap: var(--s-3);
+  padding: var(--s-4) var(--s-4) var(--s-5);
+  border: var(--edge) solid var(--line);
+  border-radius: var(--r-lg);
+  color: var(--ink);
+  box-shadow: var(--lift);
+  transform-origin: 50% 100%;
+  animation: g-card-in 560ms var(--ease-out) both;
+}
+
+.uod-verdict::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border: var(--g-stitch);
+  border-radius: calc(var(--r-lg) - 9px);
+  pointer-events: none;
+}
+
+.uod-verdict.win { background: var(--up-soft); }
+.uod-verdict.flat { background: var(--paper-2); }
+
+/* A wrong call wobbles gently once the card has turned over: "not this time", not "error". */
+.uod-verdict.loss {
+  background: var(--down-soft);
+  animation:
+    g-card-in 560ms var(--ease-out) both,
+    g-wobble 600ms var(--g-ease-in-out) 560ms;
+}
+
+.uod-sigil {
+  justify-self: center;
+  width: 64px;
+  height: 40px;
+  overflow: visible;
+  animation: g-stamp 480ms var(--ease-back) 260ms both;
+}
+
+.uod-sigil * {
+  stroke: var(--line);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sigil-sun circle { fill: var(--sun); }
+.sigil-sun path { fill: none; }
+.sigil-cloud path { fill: var(--surface); }
+.sigil-cloud .sigil-rain { fill: none; stroke: var(--navy-2); }
+.sigil-moon path { fill: var(--tan); }
+
+.uod-verdict-top {
+  display: flex;
+  align-items: start;
+  gap: var(--s-3);
+}
+
+.uod-verdict h2 {
+  margin: 0;
+  font-size: var(--g-t-lg);
+  line-height: 1.2;
+}
+
+.uod-verdict p {
+  margin: 0;
+  font-size: var(--g-t-sm);
+  line-height: 1.55;
+}
+
+.uod-verdict-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  color: var(--g-on-fill);
+  animation: g-stamp 480ms var(--ease-back) 180ms both;
+}
+
+.uod-verdict-mark path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.uod-verdict.win .uod-verdict-mark { background: var(--up); }
+.uod-verdict.loss .uod-verdict-mark { background: var(--down); }
+.uod-verdict.flat .uod-verdict-mark { background: var(--muted); }
+
+.uod-verdict-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.uod-verdict-actions small { font-size: var(--g-t-sm); }
+
+.uod-replaying {
+  padding: var(--s-4);
+  border: 2px dashed var(--line-soft);
+  border-radius: var(--r-lg);
+}
+
+/* ---------- The townsfolk's calls ----------
+   Under the chart: four small cards, two by two on a wide screen, one per trader. */
+
+.uod-folk {
+  margin-top: var(--s-5);
+}
+
+.uod-folk ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--s-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.uod-folk li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--s-1) var(--s-3);
+  padding: var(--s-3);
+  border-radius: var(--r);
+  background: var(--paper-2);
+}
+
+.uod-folk .bot-slot { margin-top: 2px; }
+
+.uod-folk-who {
+  display: grid;
+  min-width: 0;
+  font-size: var(--g-t-sm);
+  line-height: 1.35;
+}
+
+.uod-folk-who span { color: var(--muted); }
+
+.uod-folk-call {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0.15rem 0.6rem;
+  border-radius: var(--r-pill);
+  font-size: var(--g-t-sm);
+  font-weight: 700;
+}
+
+.uod-folk-call svg {
+  width: 0.75em;
+  height: 0.75em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.uod-folk-call.up { background: var(--up-soft); color: var(--g-up-text); }
+.uod-folk-call.down { background: var(--down-soft); color: var(--g-down-text); }
+
+/* Right or wrong, once the answer is in: a word in a stamp, on the row under the name. */
+.uod-folk-result {
+  grid-column: 2 / -1;
+  justify-self: start;
+  padding: 0 0.5rem;
+  border: 1.5px solid currentColor;
+  border-radius: 6px;
+  font-size: var(--g-t-xs);
+  font-weight: 700;
+}
+
+.uod-folk-result.right { color: var(--g-up-text); }
+.uod-folk-result.wrong { color: var(--g-down-text); }
+
+.uod-tip {
+  display: flex;
+  align-items: start;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  border: 2px dashed var(--line-soft);
+  border-radius: var(--r);
+  font-size: var(--g-t-sm);
+}
+
+.uod-tip svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  fill: var(--sun-soft);
+  stroke: var(--rust);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.uod-tip p { margin: 0; }
+
+
+/* ===================================================================== 6. Market Maker: the exchange booth */
+
+/* ---------- The booth: a striped awning over the room's sign ---------- */
+
+.mm-booth {
+  position: relative;
+  margin-bottom: var(--s-5);
+  border: var(--edge) solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--paper-2);
+  box-shadow: var(--lift);
+  overflow: hidden;
+}
+
+.mm-awning {
+  position: relative;
+  height: 38px;
+  background: repeating-linear-gradient(90deg, var(--rust) 0 36px, var(--surface) 36px 72px);
+  box-shadow: inset 0 calc(-1 * var(--edge)) 0 var(--line);
+}
+
+/* The awning's scalloped edge: alternating rust and cream half-circles under each stripe. */
+.mm-awning::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 18px;
+  background:
+    radial-gradient(circle at 18px 0, var(--rust) 16px, transparent 17px) 0 0 / 72px 18px repeat-x,
+    radial-gradient(circle at 54px 0, var(--surface) 16px, transparent 17px) 0 0 / 72px 18px repeat-x;
+}
+
+.mm-booth-body {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--s-4) var(--s-6);
+  padding: var(--s-6) var(--s-6) 0;
+}
+
+.mm-booth.player .mm-booth-body {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+/* The sign hangs from the awning on two strings and settles with a small swing when it appears. */
+.mm-sign {
+  position: relative;
+  align-self: start;
+  margin-bottom: var(--s-5);
+  transform-origin: 50% -30px;
+  animation: g-sign-swing 1.2s var(--ease-out) both;
+}
+
+.mm-sign::before,
+.mm-sign::after {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  width: 2.5px;
+  height: calc(var(--s-6) + 4px);
+  background: var(--line);
+}
+
+.mm-sign::before { left: 22%; }
+.mm-sign::after { right: 22%; }
+
+/* When the round ends a ribbed shutter rolls down over the code: the booth is closed. */
+.mm-shutter {
+  position: absolute;
+  inset: 0;
+  display: none;
+  place-items: center;
+  border: var(--edge) solid var(--line);
+  border-radius: var(--r-lg);
+  background: repeating-linear-gradient(to bottom, var(--tan) 0 9px, color-mix(in srgb, var(--line) 70%, var(--tan)) 9px 11px);
+  transform-origin: center top;
+}
+
+.mm-booth.closed .mm-shutter {
+  display: grid;
+  animation: g-shutter 700ms var(--ease-out) 300ms both;
+}
+
+.mm-shutter span {
+  padding: 0.2rem 0.9rem;
+  border: 2px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--maroon);
+  color: var(--sun);
+  font: 700 var(--g-t-lg) var(--display);
+  rotate: -3deg;
+}
+
+.mm-booth-text {
+  display: grid;
+  gap: var(--s-3);
+  justify-items: start;
+  min-width: 0;
+  padding-bottom: var(--s-5);
+}
+
+.mm-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-4);
+}
+
+.mm-title-row h1 {
+  margin: 0;
+  font-size: clamp(1.75rem, 3.6vw, 2.6rem);
+  font-weight: 650;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-variation-settings: "SOFT" 100, "WONK" 1;
+}
+
+/* A player's room code as a little admission ticket, with a perforation between the two halves. */
+.mm-ticket {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.3rem 0.9rem;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  background: var(--sun);
+  color: var(--g-on-sun);
+  font-size: var(--g-t-sm);
+  font-weight: 600;
+  box-shadow: 0 3px 0 var(--line);
+  rotate: -2deg;
+}
+
+.mm-ticket strong {
+  padding-left: 0.6rem;
+  border-left: 2px dashed var(--line);
+  font: 700 var(--g-t-lg) / 1 var(--display);
+  letter-spacing: 0.08em;
+}
+
+.mm-lede {
+  max-width: 54ch;
+  margin: 0;
+  color: var(--muted);
+}
+
+.mm-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+  margin-top: var(--s-1);
+}
+
+/* "Click again to end the round": the button turns tangerine and nudges, so the second click is a choice. */
+.btn.mm-armed {
+  background: var(--down);
+  color: var(--g-on-fill);
+  animation: g-shake 320ms var(--g-ease-in-out);
+}
+
+.booth-art {
+  width: clamp(140px, 18vw, 210px);
+}
+
+/* ---------- The hidden dice, on a felt tray, with the price tag beside them ---------- */
+
+.mm-rail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-4) var(--s-6);
+  margin-bottom: var(--s-5);
+  padding: var(--s-4) var(--s-5);
+  border: var(--edge) solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--lift);
+}
+
+.mm-tray {
+  display: grid;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-4) var(--s-4);
+  border: var(--edge) solid var(--line);
+  border-radius: var(--r);
+  /* Felt: plum with a faint woven texture. */
+  background:
+    repeating-linear-gradient(45deg, color-mix(in srgb, var(--line) 12%, transparent) 0 2px, transparent 2px 6px),
+    var(--plum);
+  box-shadow: inset 0 4px 0 color-mix(in srgb, var(--line) 35%, transparent);
+}
+
+.mm-rail-title {
+  margin: 0;
+  color: var(--sun);
+  font: italic 600 var(--g-t-md) var(--display);
+}
+
+.mm-dice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mm-die {
+  --size: 3rem;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 24%;
+  font: 700 var(--g-t-lg) var(--display);
+  perspective: 400px;
+}
+
+.mm-die-face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  backface-visibility: hidden;
+}
+
+.mm-die.hidden .mm-die-face {
+  border: 2px dashed var(--tan);
+  color: var(--tan);
+}
+
+.mm-die.known .mm-die-face {
+  border: var(--edge) solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 3px 0 var(--line);
+}
+
+.mm-die.mine .mm-die-face {
+  background: var(--sun);
+  color: var(--g-on-sun);
+}
+
+.mm-die.mine { margin-bottom: 1.1rem; }
+
+.mm-die.mine::after {
+  content: "You";
+  position: absolute;
+  bottom: -1.3rem;
+  color: var(--sun);
+  font: 700 0.75rem var(--ui);
+}
+
+.mm-pips {
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  width: 70%;
+  height: 70%;
+}
+
+.mm-pips i {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: currentColor;
+  place-self: center;
+}
+
+/* A die being revealed tumbles in: it drops, spins and lands with a small bounce. */
+.mm-die.flip .mm-die-face { animation: g-die-roll 720ms var(--ease-out) both; }
+
+/* At the end of a round every hidden die tumbles in, one after another. */
+.mm-die.flip.order-1 .mm-die-face { animation-delay: 110ms; }
+.mm-die.flip.order-2 .mm-die-face { animation-delay: 220ms; }
+.mm-die.flip.order-3 .mm-die-face { animation-delay: 330ms; }
+.mm-die.flip.order-4 .mm-die-face { animation-delay: 440ms; }
+.mm-die.flip.order-5 .mm-die-face { animation-delay: 550ms; }
+.mm-die.flip.order-6 .mm-die-face { animation-delay: 660ms; }
+.mm-die.flip.order-7 .mm-die-face { animation-delay: 770ms; }
+.mm-die.flip.order-8 .mm-die-face { animation-delay: 880ms; }
+.mm-die.flip.order-9 .mm-die-face { animation-delay: 990ms; }
+
+/* The price tag: a card with a punched hole, hung at a slight angle. */
+.mm-estimate {
+  position: relative;
+  display: grid;
+  gap: 0.1rem;
+  margin-left: auto;
+  padding: var(--s-3) var(--s-5) var(--s-3) 2.4rem;
+  border: var(--edge) solid var(--line);
+  border-radius: var(--r-sm) var(--r) var(--r) var(--r-sm);
+  background: var(--sun-soft);
+  box-shadow: var(--lift);
+  rotate: 1.5deg;
+}
+
+.mm-estimate::before {
+  content: "";
+  position: absolute;
+  top: calc(50% - 6px);
+  left: 12px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.mm-estimate-value {
+  display: inline-block;
+  justify-self: start;
+  font: 650 var(--g-t-2xl) / 1 var(--display);
+  font-variant-numeric: lining-nums tabular-nums;
+  transform-origin: left center;
+}
+
+.mm-estimate-label,
+.mm-estimate-range {
+  color: var(--muted);
+  font-size: var(--g-t-sm);
+}
+
+/* ---------- The trading floor ---------- */
+
+.mm-floor {
+  display: grid;
+  grid-template-columns: minmax(16rem, 1fr) minmax(18rem, 1.15fr) minmax(15rem, 0.9fr);
+  gap: var(--s-5);
+  align-items: start;
+}
+
+.mm-floor.host {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+}
+
+.mm-stack {
+  display: grid;
+  gap: var(--s-5);
+  min-width: 0;
+  align-content: start;
+}
+
+.mm-you-name { margin: 0; color: var(--muted); }
+
+/* Your secret clue: a folded note under a wax seal. */
+.mm-clue {
+  display: flex;
+  align-items: start;
+  gap: var(--s-3);
+  margin: 0;
+  padding: var(--s-3) var(--s-4);
+  border: 2px dashed var(--line);
+  border-radius: var(--r);
+  background: var(--sun-soft);
+  font-weight: 600;
+}
+
+.mm-clue-seal {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: var(--maroon);
+  color: var(--sun);
+  font: 700 var(--g-t-md) var(--display);
+}
+
+/* The notebook: the player's own worked hint, with a margin line like a page from an exercise book. */
+.mm-notebook {
+  box-shadow: inset 6px 0 0 var(--sun-soft), inset 8px 0 0 var(--rust);
+}
+
+.mm-notebook p,
+.mm-notebook ul {
+  margin: 0;
+  font-size: var(--g-t-sm);
+}
+
+.mm-notebook ul {
+  display: grid;
+  gap: var(--s-2);
+  padding-left: 1.1rem;
+  color: var(--muted);
+}
+
+/* ---------- The end of the round: the booth closes ---------- */
+
+.mm-results {
+  position: relative;
+  margin-bottom: var(--s-5);
+  border-width: var(--edge);
+  border-color: var(--line);
+  box-shadow: var(--lift);
+  animation: g-rise var(--dur-slow) var(--ease-out) both;
+}
+
+/* The "Closed" sign swings in on its nail like a pendulum, and settles. */
+.mm-closed-sign {
+  position: absolute;
+  top: -6px;
+  right: var(--s-5);
+  width: 120px;
+  height: 70px;
+  overflow: visible;
+  transform-box: view-box;
+  transform-origin: 60px 4px;
+  animation: g-pendulum 1.6s var(--ease-out) 200ms both;
+}
+
+.sign-string { fill: none; stroke: var(--line); stroke-width: 2.5; stroke-linecap: round; }
+.sign-nail { fill: var(--line); }
+.sign-board { fill: var(--maroon); stroke: var(--line); stroke-width: 2.5; }
+.sign-word text { fill: var(--sun); font: 700 22px var(--display); }
+
+.mm-results-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3) var(--s-4);
+  padding-right: 136px;
+}
+
+.mm-results-head h2 { margin: 0; font-size: var(--g-t-xl); }
+
+.mm-results-value {
+  margin: 0;
+  padding: 0.15rem 0.9rem 0.3rem;
+  border: var(--edge) solid var(--line);
+  border-radius: 12px;
+  background: var(--sun);
+  color: var(--g-on-sun);
+  font: 700 var(--g-t-xl) var(--display);
+  font-variant-numeric: lining-nums tabular-nums;
+  box-shadow: var(--lift);
+  rotate: -2deg;
+  animation: g-stamp 520ms var(--ease-back) 250ms both;
+}
+
+.mm-results-why {
+  max-width: 72ch;
+  margin: 0;
+  color: var(--muted);
+}
+
+.mm-results table { width: 100%; }
+
+.mm-results th,
+.mm-results td {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.mm-results th:nth-child(-n + 2),
+.mm-results td:nth-child(-n + 2) { text-align: left; }
+
+.mm-results tbody tr { animation: g-rise 360ms var(--ease-out) both; }
+.mm-results tbody tr:nth-child(1) { animation-delay: 300ms; }
+.mm-results tbody tr:nth-child(2) { animation-delay: 360ms; }
+.mm-results tbody tr:nth-child(3) { animation-delay: 420ms; }
+.mm-results tbody tr:nth-child(4) { animation-delay: 480ms; }
+.mm-results tbody tr:nth-child(5) { animation-delay: 540ms; }
+.mm-results tbody tr:nth-child(6) { animation-delay: 600ms; }
+.mm-results tbody tr:nth-child(n + 7) { animation-delay: 660ms; }
+
+.mm-results tr.me td {
+  background: var(--sun-soft);
+  font-weight: 700;
+}
+
+/* Medals for the top three: gold, silver, bronze, with the place written on each. */
+.mm-medal {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.4rem;
+  height: 1.7rem;
+  padding: 0 0.4rem;
+  border: 2px solid var(--line);
+  border-radius: var(--r-pill);
+  font: 700 var(--g-t-xs) / 1 var(--ui);
+}
+
+.mm-medal.place-1 { background: var(--sun); color: var(--g-on-sun); }
+.mm-medal.place-2 { background: var(--line-soft); color: var(--ink); }
+.mm-medal.place-3 { background: var(--tan); color: var(--g-on-sun); }
+
+
+/* ===================================================================== 7. Motion
+   Enter with ease-out, land with ease-back, move with ease-in-out. Each keyframe animates only
+   transform and opacity, from a starting point back to the element's normal style. */
+
+@keyframes g-rise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes g-fade { from { opacity: 0; } }
+@keyframes g-flash { from { opacity: 1; } to { opacity: 0; } }
+@keyframes g-breathe { 50% { opacity: 0.45; } }
+@keyframes g-grow { from { opacity: 0; transform: scaleY(0.15); } }
+@keyframes g-draw-x { from { transform: scaleX(0); } }
+@keyframes g-spin { to { transform: rotate(360deg); } }
+@keyframes g-loader { from { transform: scaleY(0.35); } to { transform: scaleY(1); } }
+
+/* Something new on a list drops in from above with a slight tilt, like a ticket landing. */
+@keyframes g-drop {
+  from { opacity: 0; transform: translateY(-14px) rotate(-1.5deg); }
+}
+
+@keyframes g-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  50% { transform: translateX(4px); }
+  75% { transform: translateX(-2px); }
+}
+
+/* A result landing like a rubber stamp. */
+@keyframes g-stamp {
+  0% { opacity: 0; transform: scale(1.4); }
+  60% { opacity: 1; }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+/* A card turning over from its edge (the verdict, the museum's result). */
+@keyframes g-card-in {
+  0% { opacity: 0; transform: perspective(800px) rotateY(-75deg) translateY(10px); }
+  60% { opacity: 1; }
+  100% { opacity: 1; transform: perspective(800px) rotateY(0) translateY(0); }
+}
+
+/* A gentle "not this time": two small tilts, not an alarm. */
+@keyframes g-wobble {
+  0%, 100% { transform: rotate(0); }
+  30% { transform: rotate(-1.6deg); }
+  65% { transform: rotate(1.1deg); }
+}
+
+@keyframes g-glow {
+  50% { opacity: 0.6; transform: scale(1.08); }
+}
+
+@keyframes g-float {
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes g-flicker {
+  0% { transform: scaleY(1) skewX(0); }
+  40% { transform: scaleY(1.06) skewX(-3deg); }
+  100% { transform: scaleY(0.96) skewX(2deg); }
+}
+
+/* A new lantern swings in on its cord and settles. */
+@keyframes g-swing-in {
+  0% { opacity: 0; transform: rotate(-28deg); }
+  45% { opacity: 1; transform: rotate(12deg); }
+  75% { transform: rotate(-5deg); }
+  100% { transform: rotate(0); }
+}
+
+@keyframes g-sign-swing {
+  0% { transform: rotate(-4deg); }
+  45% { transform: rotate(2.5deg); }
+  75% { transform: rotate(-1deg); }
+  100% { transform: rotate(0); }
+}
+
+@keyframes g-pendulum {
+  0% { opacity: 0; transform: rotate(16deg); }
+  20% { opacity: 1; }
+  40% { transform: rotate(-10deg); }
+  62% { transform: rotate(5deg); }
+  82% { transform: rotate(-2deg); }
+  100% { opacity: 1; transform: rotate(0); }
+}
+
+@keyframes g-shutter { from { transform: scaleY(0); } }
+
+@keyframes g-tile-flip { from { opacity: 0; transform: rotateX(-90deg); } }
+
+@keyframes g-die-roll {
+  0% { opacity: 0; transform: translateY(-22px) rotate(-220deg) scale(0.7); }
+  55% { opacity: 1; transform: translateY(3px) rotate(12deg) scale(1.06); }
+  78% { transform: translateY(-2px) rotate(-4deg) scale(1); }
+  100% { opacity: 1; transform: none; }
+}
+
+@keyframes g-confetti {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0); }
+  30% { opacity: 1; transform: translate(calc(var(--drift) / 2), var(--rise, -22px)) rotate(calc(var(--spin) / 3)); }
+  100% { opacity: 0; transform: translate(var(--drift), 80px) rotate(var(--spin)); }
+}
+
+
+/* ===================================================================== 8. Smaller screens */
+
+/* No keyboard on a touch screen: drop the "press Enter" and arrow-key hints. */
+@media (hover: none) and (pointer: coarse) {
+  .uod-verdict-actions small,
+  .uod-keys { display: none; }
+}
+
+@media (max-width: 1040px) {
+  .uod-play { grid-template-columns: minmax(0, 1fr); }
+
+  .uod-side { grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
+
+  /* One column: the verdict comes straight after the chart, before the run's tallies. */
+  .uod-status {
+    order: -1;
+    grid-column: 1 / -1;
+  }
+
+  .uod-status:empty { display: none; }
+
+  .mm-floor { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+
+  .mm-floor:not(.host) > .mm-feeds {
+    grid-column: 1 / -1;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .mm-booth-body { grid-template-columns: auto minmax(0, 1fr); }
+  .booth-art { display: none; }
+}
+
+@media (max-width: 720px) {
+  .g-scene {
+    grid-template-columns: minmax(0, 1fr) 96px;
+    gap: var(--s-3);
+    padding: var(--s-4) var(--s-4) 0;
+  }
+
+  .g-scene-text { padding-bottom: var(--s-4); }
+  .g-scene-art { width: 96px; align-self: start; margin-top: var(--s-2); }
+  .g-scene-lede { font-size: var(--g-t-md); }
+
+  .uod-ball { padding: 2.1rem var(--s-3) var(--s-2); }
+  .uod-ball .chart-plot { height: 240px; }
+
+  .uod-call {
+    min-height: 4.25rem;
+    font-size: var(--g-t-xl);
+  }
+
+  .uod-toolbar .uod-tabs { width: 100%; }
+
+  .uod-toolbar .uod-tabs button {
+    min-width: 0;
+    padding: 0;
+  }
+
+  .g-skeleton-plot { height: 300px; }
+
+  /* The booth: the sign on top, the words below, all in one column. */
+  .mm-booth-body,
+  .mm-booth.player .mm-booth-body {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--s-5) var(--s-4) 0;
+  }
+
+  .mm-sign { justify-self: start; margin-bottom: 0; }
+
+  .mm-floor,
+  .mm-floor.host { grid-template-columns: minmax(0, 1fr); }
+
+  /* One column, in the order a player needs: what I know, the prices and what they mean, then the ticket. */
+  .mm-floor > .mm-stack,
+  .mm-floor:not(.host) > .mm-feeds { display: contents; }
+
+  .mm-you { order: 1; }
+  .mm-book { order: 2; }
+  .mm-notebook { order: 3; }
+  .mm-ticket-panel { order: 4; }
+  .mm-orders { order: 5; }
+  .mm-news { order: 6; }
+  .mm-tape { order: 7; }
+
+  .mm-rail { padding: var(--s-3); }
+  .mm-tray { width: 100%; }
+  .mm-die { --size: 2.5rem; }
+
+  .mm-estimate { margin-left: var(--s-2); }
+
+  .g-stats dd { font-size: var(--g-t-md); }
+
+  .mm-results { padding-inline: var(--s-3); }
+  .mm-results-head { padding-right: 96px; }
+  .mm-closed-sign { width: 90px; height: 54px; right: var(--s-3); }
+}
+
+@media (max-width: 400px) {
+  .g-scene { grid-template-columns: minmax(0, 1fr) 72px; }
+  .g-scene-art { width: 72px; }
+
+  .g-code,
+  .mm-code {
+    gap: 4px;
+    padding: 8px;
+  }
+
+  .chart { grid-template-columns: minmax(0, 1fr) 2.75rem; }
+
+  .g-ladder-head,
+  .g-level { grid-template-columns: 1fr 4.25rem 1fr; }
+}
+
+
+/* ===================================================================== 9. Reduced motion
+   Everything that moves stops, and every element shows in its finished state (each animation above
+   only animates *from* a start towards the normal style, so switching it off loses nothing).
+   !important is deliberate here: this must beat every rule above, including the shared .anim-* classes. */
+
+@media (prefers-reduced-motion: reduce) {
+  .game *,
+  .game *::before,
+  .game *::after,
+  .chart *,
+  .chart *::before,
+  .chart *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .g-confetti { display: none; }
+}
