@@ -18,6 +18,3 @@ BenchmarkDotNet.Artifacts/
 # Local secrets
 .env
 appsettings.*.local.json
-
-# Local copies of the repository made for parallel work
-.claude/worktrees/
