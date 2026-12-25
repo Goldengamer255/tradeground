@@ -1,3 +1,4 @@
+using System.Globalization;
 using Tradeground.Engine;
 using Tradeground.Game.Charts;
 
@@ -95,6 +96,28 @@ public sealed class HistoryRoom
     /// <summary>At least 25,000 credits (in cents) at every house price, so big orders feel slippage but small ones don't.</summary>
     public const long MinLevelNotional = 2_500_000;
 
+    /// <summary>
+    /// The most units one order or stop-loss can be for. The book refuses anything bigger anyway, but
+    /// the risk checks multiply quantity by price BEFORE the book sees the order, so the cap has to be
+    /// checked first: a quantity of 9,000,000,000,000,000,000 would otherwise overflow that sum and crash
+    /// the request instead of getting a polite "no".
+    /// </summary>
+    public const long MaxOrderQuantity = 1_000_000_000;
+
+    /// <summary>
+    /// A limit price can be at most this many times the current price. Nobody needs a price 1,000 times
+    /// the market, and the cap keeps every price x quantity sum far below the largest number a long can
+    /// hold (1,000 x a few hundred thousand cents x a billion units still fits with room to spare).
+    /// </summary>
+    public const long MaxPriceMultiple = 1_000;
+
+    /// <summary>
+    /// How many resting limit orders and stop-losses one person can have waiting at once. Every risk check
+    /// looks through a player's waiting orders, so without a cap someone could post thousands of tiny
+    /// orders and make every request in the room slow. 50 is far more than anyone uses in a real game.
+    /// </summary>
+    public const int MaxWaitingOrders = 50;
+
     private const int ActivityKept = 20;
 
     /// <summary>Plenty for one game's chart marks, and it stops one player growing the room's memory without limit.</summary>
@@ -128,7 +151,7 @@ public sealed class HistoryRoom
         }
 
         StartingCash = startingCash;
-        _book = new OrderBook("HIST", maxOrderQuantity: 1_000_000_000);
+        _book = new OrderBook("HIST", MaxOrderQuantity);
         _ledger = new Ledger(startingCash);
         _ledger.Open(HouseId);
     }
@@ -149,6 +172,9 @@ public sealed class HistoryRoom
 
     /// <summary>The latest close: 100.00 until the first play candle.</summary>
     public long Price => _candles[WarmupCandles + Played - 1].Close;
+
+    /// <summary>The highest limit price allowed right now: <see cref="MaxPriceMultiple"/> times the latest close.</summary>
+    public long MaxLimitPrice => Price * MaxPriceMultiple;
 
     public IReadOnlyCollection<HistorySeat> Seats => _seats.Values;
 
@@ -276,14 +302,43 @@ public sealed class HistoryRoom
             return OrderResult.Rejected(0, "Unknown player.");
         }
 
+        // A number that isn't Buy/Sell or Limit/Market (JSON accepts any integer for an enum) would
+        // otherwise slip past the checks below, which only look for the values they know.
+        if (!Enum.IsDefined(request.Side) || !Enum.IsDefined(request.Type))
+        {
+            return OrderResult.Rejected(0, "Choose buy or sell, and market or limit.");
+        }
+
         if (request.Quantity <= 0)
         {
             return OrderResult.Rejected(0, "Choose a quantity of at least 1.");
         }
 
+        // Size and price limits come BEFORE the risk check, because the risk check multiplies them.
+        if (request.Quantity > MaxOrderQuantity)
+        {
+            return OrderResult.Rejected(0, QuantityTooBig());
+        }
+
         if (request.Type == OrderType.Limit && request.LimitPrice is null or <= 0)
         {
             return OrderResult.Rejected(0, "A limit order needs a price above zero.");
+        }
+
+        // Sells too: a sell at an absurd price would sit on the book, and the next player's market buy
+        // would have to add it into their cost.
+        if (request.Type == OrderType.Limit && request.LimitPrice > MaxLimitPrice)
+        {
+            return OrderResult.Rejected(
+                0,
+                string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"That price is too far from the market. A limit price can be at most {MaxPriceMultiple:N0} times the current price, so {PriceIndex.Format(MaxLimitPrice)} right now."));
+        }
+
+        if (request.Type == OrderType.Limit && WaitingOrders(request.TraderId) >= MaxWaitingOrders)
+        {
+            return OrderResult.Rejected(0, TooManyWaiting());
         }
 
         if (CheckRisk(request) is { } rejection)
@@ -324,6 +379,16 @@ public sealed class HistoryRoom
         if (quantity <= 0)
         {
             return new StopResult(null, "Choose a quantity of at least 1.");
+        }
+
+        if (quantity > MaxOrderQuantity)
+        {
+            return new StopResult(null, QuantityTooBig());
+        }
+
+        if (WaitingOrders(traderId) >= MaxWaitingOrders)
+        {
+            return new StopResult(null, TooManyWaiting());
         }
 
         if (stopPrice <= 0 || stopPrice >= Price)
@@ -585,6 +650,18 @@ public sealed class HistoryRoom
             }
         }
     }
+
+    /// <summary>A person's resting limit orders plus their stop-losses.</summary>
+    private int WaitingOrders(string traderId) =>
+        _openOrders.Values.Count(o => o.TraderId == traderId) + _stops.Count(s => s.TraderId == traderId);
+
+    private static string QuantityTooBig() =>
+        string.Create(CultureInfo.InvariantCulture, $"One order can be for at most {MaxOrderQuantity:N0} units.");
+
+    private static string TooManyWaiting() =>
+        string.Create(
+            CultureInfo.InvariantCulture,
+            $"You already have {MaxWaitingOrders} orders and stop-losses waiting. Cancel some before adding more.");
 
     private long ReservedCash(string traderId) =>
         _openOrders.Values.Where(o => o.TraderId == traderId && o.Side == Side.Buy).Sum(o => checked(o.Price * o.Remaining));

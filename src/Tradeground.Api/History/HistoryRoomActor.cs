@@ -27,10 +27,12 @@ public sealed class HistoryRoomActor : Actor<HistoryRoom>
         HistoryMode mode,
         int minutes,
         HistoryRoom room,
-        DateTimeOffset createdAt)
+        DateTimeOffset createdAt,
+        string owner)
         : base(room)
     {
         Code = code;
+        Owner = owner;
         HostKey = hostKey;
         HostPlayerKey = hostPlayerKey;
         Mode = mode;
@@ -44,6 +46,9 @@ public sealed class HistoryRoomActor : Actor<HistoryRoom>
     }
 
     public string Code { get; }
+
+    /// <summary>The client address that opened the room (see ClientAddress), so one client can't hold every room.</summary>
+    public string Owner { get; }
 
     /// <summary>Proves the caller may start the game.</summary>
     public string HostKey { get; }
