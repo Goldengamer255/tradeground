@@ -364,9 +364,10 @@ await Expect(buyer.Locator(".panel-tape")).ToContainTextAsync("40");
 ```
 
 The seller's offer appears in the *buyer's* browser without a refresh, then both see the trade.
-`Expect(...).ToContainTextAsync` **waits and retries** (up to the 15-second default set in
-`NewVisitorAsync`) instead of failing immediately, which is what makes Playwright tests stable rather
-than flaky. Never use `Thread.Sleep` in a browser test.
+`Expect(...).ToContainTextAsync` **waits and retries** until the condition is true or a timeout passes
+(Playwright's assertion timeout; `NewVisitorAsync` separately gives actions like clicks up to 15
+seconds with `SetDefaultTimeout`), instead of failing immediately. That's what makes Playwright tests
+stable rather than flaky. Never use `Thread.Sleep` in a browser test.
 
 **A timed game, finished instantly.** [HistoryAndAccountTests.cs](../../tests/Tradeground.E2E/HistoryAndAccountTests.cs#L12-L30):
 
