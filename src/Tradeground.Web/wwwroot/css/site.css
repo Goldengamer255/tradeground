@@ -1335,9 +1335,11 @@
   margin-top: var(--s-5);
 }
 
-/* ---------- Your house (accounts) ---------- */
+/* ---------- Your house (the home page's teaser for accounts) ----------
+   Prefixed home-house, not house: the dashboard's own header is .house (account.css), and sharing the
+   name made it inherit this two-column grid, squeezing the player's name under the streak. */
 
-.house {
+.home-house {
   display: grid;
   grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
   gap: var(--s-7);
@@ -1349,18 +1351,18 @@
   box-shadow: 0 6px 0 var(--line);
 }
 
-.house-art {
+.home-house-art {
   position: relative;
   justify-self: center;
 }
 
-.house-art .bld {
+.home-house-art .bld {
   width: 220px;
   height: auto;
 }
 
 /* An example streak, stuck on like a sticker. */
-.house-note {
+.home-house-note {
   position: absolute;
   right: -1.5rem;
   top: 1rem;
@@ -1375,33 +1377,33 @@
   transform: rotate(6deg);
 }
 
-.house-note.stitched::after {
+.home-house-note.stitched::after {
   border-radius: calc(var(--r) - 4px);
   inset: 4px;
 }
 
-.house-flame {
+.home-house-flame {
   font: 700 var(--step-3) / 1 var(--display);
   font-variation-settings: var(--display-axes);
   font-variant-numeric: lining-nums;
   color: var(--down-text);
 }
 
-.house-copy {
+.home-house-copy {
   display: grid;
   gap: var(--s-4);
   justify-items: start;
 }
 
-.house-copy h2 {
+.home-house-copy h2 {
   font-size: var(--step-3);
 }
 
-.house-copy .lede {
+.home-house-copy .lede {
   color: var(--ink);
 }
 
-.house-list {
+.home-house-list {
   display: grid;
   gap: var(--s-2);
   margin: 0;
@@ -1409,13 +1411,13 @@
   list-style: none;
 }
 
-.house-list li {
+.home-house-list li {
   position: relative;
   padding-left: 2rem;
 }
 
 /* A little tick in a circle. */
-.house-list li::before {
+.home-house-list li::before {
   content: "";
   position: absolute;
   left: 0;
@@ -1427,7 +1429,7 @@
   background: var(--surface);
 }
 
-.house-list li::after {
+.home-house-list li::after {
   content: "";
   position: absolute;
   left: 0.48rem;
@@ -1989,7 +1991,7 @@
 @media (max-width: 960px) {
   .hero-copy,
   .tryit,
-  .house,
+  .home-house,
   .mm-join,
   .lost {
     grid-template-columns: minmax(0, 1fr);
@@ -2004,7 +2006,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .house {
+  .home-house {
     padding: var(--s-6) var(--s-5);
   }
 
@@ -2189,7 +2191,7 @@
     height: 56px;
   }
 
-  .house-note {
+  .home-house-note {
     right: -0.5rem;
   }
 }
