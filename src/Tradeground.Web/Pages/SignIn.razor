@@ -3,11 +3,17 @@
 @inject AccountSession Account
 @inject NavigationManager Navigation
 
+@*
+    Sign in and create an account: the town gate. The form sits under an arch with bunting and a
+    hanging sign; beside it, a short list of what an account keeps, drawn with the same lantern, quilt
+    and postcard the dashboard uses, so the promise matches what the player will find inside.
+*@
+
 <PageTitle>@(creating ? "Create an account" : "Sign in") · Tradeground</PageTitle>
 
 @if (!loaded)
 {
-    <main class="page"><p class="waiting">Loading…</p></main>
+    <main class="page gate-page"><p class="house-waiting" role="status"><span class="house-waiting-dot" aria-hidden="true"></span> Loading…</p></main>
 }
 else if (!Account.Enabled)
 {
@@ -17,91 +23,127 @@ else if (!Account.Enabled)
 }
 else if (Account.User is { } user)
 {
-    <Notice Title="@($"You're signed in as {user.DisplayName}")" Body="Your Up or Down calls and Trade Through History games are being saved.">
-        <a class="btn btn-primary" href="me">Open your dashboard</a>
-        <a class="btn btn-light" href="">Back to the games</a>
-    </Notice>
+    <main class="page gate-page gate-page-single">
+        <section class="gate" aria-labelledby="signed-in-title">
+            @Arch("The gate is open")
+            <div class="gate-card">
+                <h1 id="signed-in-title">You're signed in as @user.DisplayName</h1>
+                <p class="gate-lede">Your Up or Down calls and Trade Through History games are being saved.</p>
+                <div class="house-buttons">
+                    <a class="btn btn-primary" href="me">Open your dashboard</a>
+                    <a class="btn btn-secondary" href="">Back to the games</a>
+                </div>
+            </div>
+        </section>
+    </main>
 }
 else
 {
-    <main class="page account-page">
-        <section class="account-card" aria-labelledby="account-title">
-            <h1 id="account-title">@(creating ? "Create an account" : "Sign in")</h1>
-            <p class="account-lede">
-                Your calls, streaks and games are saved, and you can appear on the <a href="leaderboard">leaderboards</a>.
-            </p>
+    <main class="page gate-page">
+        <section class="gate" aria-labelledby="account-title">
+            @Arch(creating ? "New in town?" : "Welcome back")
+            <div class="gate-card">
+                <h1 id="account-title">@(creating ? "Create an account" : "Sign in")</h1>
+                <p class="gate-lede">
+                    Your calls, streaks and games are saved, and you can appear on the <a href="leaderboard">leaderboards</a>.
+                </p>
 
-            <div class="segmented account-switch" role="group" aria-label="Sign in or create an account">
-                <button type="button" aria-pressed="@(creating ? "false" : "true")" @onclick="() => Switch(false)">Sign in</button>
-                <button type="button" aria-pressed="@(creating ? "true" : "false")" @onclick="() => Switch(true)">Create account</button>
-            </div>
-
-            @if (error is not null)
-            {
-                <p class="account-alert" role="alert">@error</p>
-            }
-
-            <form class="account-form" @onsubmit="Submit" @onsubmit:preventDefault>
-                <div class="field">
-                    <label for="email">Email</label>
-                    <input id="email" type="email" required maxlength="254" autocomplete="email" inputmode="email" spellcheck="false"
-                           aria-invalid="@Invalid("Email")" aria-describedby="@Described("Email", "email-hint")"
-                           @bind="email" @bind:event="oninput" />
-                    <small id="email-hint" class="field-hint">Only used to sign in. Never shown to anyone.</small>
-                    <FieldError Id="Email-error" Message="@FieldError("Email")" />
+                @* Two tactile tabs. They are toggle buttons (aria-pressed), the same as before, so the page
+                   keeps working the same way for keyboards and screen readers. *@
+                <div class="gate-tabs" role="group" aria-label="Sign in or create an account">
+                    <button type="button" aria-pressed="@(creating ? "false" : "true")" @onclick="() => Switch(false)">Sign in</button>
+                    <button type="button" aria-pressed="@(creating ? "true" : "false")" @onclick="() => Switch(true)">Create account</button>
                 </div>
 
-                @if (creating)
+                @if (error is not null)
                 {
-                    <div class="field">
-                        <label for="display-name">Display name</label>
-                        <input id="display-name" type="text" required minlength="3" maxlength="20" autocomplete="nickname" spellcheck="false"
-                               aria-invalid="@Invalid("DisplayName")" aria-describedby="@Described("DisplayName", "name-hint")"
-                               @bind="displayName" @bind:event="oninput" />
-                        <small id="name-hint" class="field-hint">Shown on leaderboards. 3 to 20 letters, numbers, spaces, dots, dashes or underscores.</small>
-                        <FieldError Id="DisplayName-error" Message="@FieldError("DisplayName")" />
-                    </div>
+                    <p class="account-alert anim-shake" role="alert">@error</p>
                 }
 
-                <div class="field">
-                    <label for="password">Password</label>
-                    <input id="password" type="password" required minlength="@(creating ? 10 : 1)" maxlength="128"
-                           autocomplete="@(creating ? "new-password" : "current-password")"
-                           aria-invalid="@Invalid("Password")" aria-describedby="@Described("Password", creating ? "password-hint" : null)"
-                           @bind="password" @bind:event="oninput" />
+                <form class="gate-form" @onsubmit="Submit" @onsubmit:preventDefault>
+                    <div class="field">
+                        <label for="email">Email</label>
+                        <input id="email" class="input" type="email" required maxlength="254" autocomplete="email" inputmode="email" spellcheck="false"
+                               aria-invalid="@Invalid("Email")" aria-describedby="@Described("Email", "email-hint")"
+                               @bind="email" @bind:event="oninput" />
+                        <small id="email-hint" class="field-hint">Only used to sign in. Never shown to anyone.</small>
+                        <FieldError Id="Email-error" Message="@FieldError("Email")" />
+                    </div>
+
                     @if (creating)
                     {
-                        <small id="password-hint" class="field-hint">At least 10 characters. A few random words together make a strong one.</small>
+                        <div class="field gate-field-new">
+                            <label for="display-name">Display name</label>
+                            <input id="display-name" class="input" type="text" required minlength="3" maxlength="20" autocomplete="nickname" spellcheck="false"
+                                   aria-invalid="@Invalid("DisplayName")" aria-describedby="@Described("DisplayName", "name-hint")"
+                                   @bind="displayName" @bind:event="oninput" />
+                            <small id="name-hint" class="field-hint">Your name on the town noticeboard. 3 to 20 letters, numbers, spaces, dots, dashes or underscores.</small>
+                            <FieldError Id="DisplayName-error" Message="@FieldError("DisplayName")" />
+                        </div>
                     }
-                    <FieldError Id="Password-error" Message="@FieldError("Password")" />
-                </div>
 
-                <button class="btn btn-primary btn-block account-submit" type="submit" disabled="@busy">
-                    @(busy ? "One moment…" : creating ? "Create account" : "Sign in")
-                </button>
-            </form>
+                    <div class="field">
+                        <label for="password">Password</label>
+                        <input id="password" class="input" type="password" required minlength="@(creating ? 10 : 1)" maxlength="128"
+                               autocomplete="@(creating ? "new-password" : "current-password")"
+                               aria-invalid="@Invalid("Password")" aria-describedby="@Described("Password", creating ? "password-hint" : null)"
+                               @bind="password" @bind:event="oninput" />
+                        @if (creating)
+                        {
+                            <small id="password-hint" class="field-hint">At least 10 characters. A few random words together make a strong one.</small>
+                        }
+                        <FieldError Id="Password-error" Message="@FieldError("Password")" />
+                    </div>
 
-            <p class="account-note">
-                There's no email sending yet, so there's no "forgot password" link: a password manager is the easy way
-                to keep it. After 5 wrong passwords in a row, an account is paused for 15 minutes.
-            </p>
+                    <button class="btn btn-primary btn-lg btn-block gate-submit" type="submit" disabled="@busy">
+                        @(busy ? "One moment…" : creating ? "Create account" : "Sign in")
+                    </button>
+                </form>
+
+                <p class="gate-note">
+                    There's no email sending yet, so there's no "forgot password" link: a password manager is the easy way
+                    to keep it. After 5 wrong passwords in a row, an account is paused for 15 minutes.
+                </p>
+            </div>
         </section>
 
-        @* What an account adds, beside the form on wide screens and under it on phones. *@
-        <section class="account-pitch" aria-labelledby="pitch-title">
-            <svg class="notice-art" viewBox="0 0 96 64" aria-hidden="true">
-                <rect class="na-up" x="2" y="34" width="12" height="24" rx="3" />
-                <rect class="na-down" x="20" y="26" width="12" height="20" rx="3" />
-                <rect class="na-up" x="38" y="14" width="12" height="28" rx="3" />
-                <rect class="na-up" x="56" y="4" width="12" height="30" rx="3" />
-            </svg>
-            <h2 id="pitch-title">Keep score while you learn</h2>
-            <ul class="account-perks">
-                <li><strong>Streaks that last.</strong> Your best run of right calls, and how many days in a row you've played.</li>
-                <li><strong>Where you're sharp.</strong> How often you're right on each timeframe and market, and whether it's improving.</li>
-                <li><strong>Every game kept.</strong> Your Trade Through History results against simply buying and holding.</li>
+        @* What an account keeps, beside the form on wide screens and under it on phones. *@
+        <section class="gate-keeps" aria-labelledby="pitch-title">
+            <p class="house-guide">
+                <BotAvatar Kind="BotKind.HollyHolder" Mood="BotMood.Happy" Size="48" />
+                <span>Holly Holder keeps things for the long run. So does an account.</span>
+            </p>
+            <h2 id="pitch-title">What an account keeps</h2>
+            <ul class="keeps">
+                <li>
+                    <svg class="keeps-icon" width="44" height="44" viewBox="0 0 44 44" aria-hidden="true" focusable="false">
+                        <path class="ki-line" d="M22 4 V9" />
+                        <path class="ki-navy" d="M13 15 L22 9 L31 15 Z" />
+                        <rect class="ki-glass" x="14" y="15" width="16" height="20" rx="4" />
+                        <path class="ki-flame" d="M22 19 C25 23 26 25 26 27 A4 4 0 0 1 18 27 C18 25 19 23 22 19 Z" />
+                        <rect class="ki-navy" x="12" y="35" width="20" height="5" rx="2" />
+                    </svg>
+                    <div><strong>Streaks that last.</strong> Your best run of right calls lights a lantern by your door, and the days you play in a row are counted.</div>
+                </li>
+                <li>
+                    <svg class="keeps-icon" width="44" height="44" viewBox="0 0 44 44" aria-hidden="true" focusable="false">
+                        <rect class="ki-patch-1" x="5" y="5" width="15" height="15" rx="3" />
+                        <rect class="ki-patch-2" x="24" y="5" width="15" height="15" rx="3" />
+                        <rect class="ki-patch-3" x="5" y="24" width="15" height="15" rx="3" />
+                        <rect class="ki-patch-4" x="24" y="24" width="15" height="15" rx="3" />
+                    </svg>
+                    <div><strong>Where you're sharp.</strong> A quilt of the days you played, and how often you're right on each timeframe and market.</div>
+                </li>
+                <li>
+                    <svg class="keeps-icon" width="44" height="44" viewBox="0 0 44 44" aria-hidden="true" focusable="false">
+                        <rect class="ki-card" x="3" y="9" width="38" height="27" rx="4" />
+                        <rect class="ki-stamp" x="28" y="13" width="9" height="11" rx="1.5" />
+                        <path class="ki-line" d="M8 18 H22 M8 24 H20 M8 30 H24" />
+                    </svg>
+                    <div><strong>Every game kept.</strong> A postcard from each Trade Through History game, against simply buying and holding.</div>
+                </li>
             </ul>
-            <p class="account-note">Optional: every game works the same without an account.</p>
+            <p class="gate-note">Optional: every game works the same without an account.</p>
         </section>
     </main>
 }
@@ -165,6 +207,47 @@ else
         var joined = string.Join(' ', ids);
         return joined.Length == 0 ? null : joined;
     }
+
+    /// <summary>
+    /// The town gate drawn over the form: two posts, an arched beam with bunting, and a sign hanging
+    /// from the middle. Pure decoration (screen readers skip it); the page's heading says the same thing.
+    /// The sign swings once when the page opens (account.css), unless the player prefers less motion.
+    /// </summary>
+    private RenderFragment Arch(string sign) =>
+        @<svg class="gate-arch" viewBox="0 0 480 132" aria-hidden="true" focusable="false">
+            <rect class="gate-post" x="9" y="62" width="26" height="74" rx="5" />
+            <rect class="gate-post" x="445" y="62" width="26" height="74" rx="5" />
+            <path class="gate-beam-edge" d="M22 74 Q240 -32 458 74" />
+            <path class="gate-beam" d="M22 74 Q240 -32 458 74" />
+            <circle class="gate-finial" cx="22" cy="58" r="10" />
+            <circle class="gate-finial" cx="458" cy="58" r="10" />
+            <path class="gate-string" d="M38 86 Q240 0 442 86" />
+            @foreach (var (x, y, colour) in Flags)
+            {
+                <polygon class="gate-flag flag-@colour" points="@FlagPoints(x, y)" />
+            }
+            <g class="gate-sign">
+                <path class="gate-chain" d="M226 22 L210 42 M254 22 L270 42" />
+                <rect class="gate-sign-board" x="150" y="40" width="180" height="42" rx="9" />
+                <text class="gate-sign-text" x="240" y="67" text-anchor="middle">@sign</text>
+            </g>
+        </svg>;
+
+    /// <summary>
+    /// Where the bunting flags hang: points along the same curve as the string (a quadratic Bézier
+    /// from (38,86) through control point (240,0) to (442,86)), leaving a gap in the middle for the sign.
+    /// </summary>
+    private static readonly IReadOnlyList<(double X, double Y, int Colour)> Flags =
+        new[] { 0.07, 0.15, 0.23, 0.31, 0.69, 0.77, 0.85, 0.93 }
+            .Select((t, i) => (
+                X: ((1 - t) * (1 - t) * 38) + (2 * (1 - t) * t * 240) + (t * t * 442),
+                Y: ((1 - t) * (1 - t) * 86) + (2 * (1 - t) * t * 0) + (t * t * 86),
+                Colour: (i % 4) + 1))
+            .ToList();
+
+    /// <summary>A pennant hanging from a point on the string: 18px wide, 16px long. Always dots for decimals.</summary>
+    private static string FlagPoints(double x, double y) =>
+        FormattableString.Invariant($"{x - 9:0.#},{y:0.#} {x + 9:0.#},{y:0.#} {x:0.#},{y + 16:0.#}");
 
     private void Redraw() => InvokeAsync(StateHasChanged);
 

@@ -3,11 +3,18 @@
 @inject AccountSession Account
 @inject AccountApi Api
 
+@*
+    The leaderboards, drawn as the town noticeboard: a wooden board with two notices pinned to it, one
+    per game. Each notice has a podium for the top three (an ordered list, so screen readers hear the
+    places in order) and a plain table for everyone after them. A sticky note explains why Up or Down
+    only ranks players with enough calls.
+*@
+
 <PageTitle>Leaderboards · Tradeground</PageTitle>
 
 @if (!loaded)
 {
-    <main class="page"><p class="waiting">Loading the leaderboards…</p></main>
+    <main class="page board-page"><p class="house-waiting" role="status"><span class="house-waiting-dot" aria-hidden="true"></span> Loading the leaderboards…</p></main>
 }
 else if (!Account.Enabled)
 {
@@ -17,93 +24,139 @@ else if (!Account.Enabled)
 }
 else
 {
-    <main class="page leaderboards">
-        <header class="page-head leaderboard-head">
+    <main class="page board-page">
+        <header class="board-head">
             <div>
-                <h1>Leaderboards</h1>
-                <p class="account-lede">Players with an account. Only display names are shown, never emails.</p>
+                <h1>The town noticeboard</h1>
+                <p class="board-lede">Leaderboards for players with an account. Only display names are shown, never emails.</p>
             </div>
             @if (Account.SignedIn)
             {
-                <a class="btn btn-light btn-sm" href="me">Your dashboard</a>
+                <a class="btn btn-secondary" href="me">Your dashboard</a>
             }
             else
             {
-                <a class="btn btn-primary btn-sm" href="account?create=true">Create an account to join</a>
+                <a class="btn btn-primary" href="account?create=true">Create an account to join</a>
             }
         </header>
 
         @if (error is not null)
         {
-            <p class="account-alert" role="alert">@error</p>
+            <p class="account-alert anim-shake" role="alert">@error</p>
         }
 
-        <div class="leaderboard-grid">
-            <section class="panel board-panel" aria-labelledby="uod-board">
-                <div class="panel-head">
+        <div class="noticeboard">
+            @* ---------- Up or Down ---------- *@
+            <section class="notice-sheet" aria-labelledby="uod-board">
+                <span class="notice-pin" aria-hidden="true"></span>
+                <div class="notice-sheet-head">
                     <h2 id="uod-board">Up or Down: most accurate</h2>
-                    <small>at least @(upOrDown?.MinimumCalls ?? 20) calls</small>
+                    <p>Share of decided calls right, for players with at least @(upOrDown?.MinimumCalls ?? 20) of them.</p>
                 </div>
-                <p class="field-hint">Anyone can be lucky a few times in a row. Being right more than half the time over many calls is the real test.</p>
+
                 @if (upOrDown is null)
                 {
-                    <p class="waiting"><span class="loader" aria-hidden="true"><i></i><i></i><i></i></span> Loading…</p>
+                    <p class="house-waiting" role="status"><span class="house-waiting-dot" aria-hidden="true"></span> Loading…</p>
                 }
                 else if (upOrDown.Entries.Count == 0)
                 {
-                    <p class="empty">Nobody has made @upOrDown.MinimumCalls calls yet. <a href="chart">Be the first</a>.</p>
+                    <div class="notice-empty">
+                        <BotAvatar Kind="BotKind.TrendTom" Mood="BotMood.Idle" Size="48" />
+                        <p>Nobody has made @upOrDown.MinimumCalls decided calls yet, so this notice is blank. <a href="chart">Be the first</a>.</p>
+                    </div>
                 }
                 else
                 {
-                    <div class="table-wrap"><table class="table board">
-                        <caption class="visually-hidden">Up or Down players ranked by the share of calls they got right</caption>
-                        <thead><tr><th scope="col"><span class="visually-hidden">Rank</span></th><th scope="col">Player</th><th scope="col">Right</th><th scope="col">Accuracy</th></tr></thead>
-                        <tbody>
-                            @foreach (var row in upOrDown.Entries)
-                            {
-                                <tr class="@(IsMe(row.DisplayName) ? "me" : null)">
-                                    <td><span class="board-rank rank-@Math.Min(row.Rank, 4)">@row.Rank</span></td>
-                                    <th scope="row">@row.DisplayName</th>
-                                    <td>@row.Right of @row.Decided</td>
-                                    <td>@Format.PercentSize(row.AccuracyPercent)</td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table></div>
+                    @Podium("Up or Down top three", upOrDown.Entries.Take(3).Select(r => new Place(r.Rank, r.DisplayName, $"{Format.PercentSize(r.AccuracyPercent)} right", $"{r.Right} of {r.Decided} calls", null)).ToList())
+
+                    @if (upOrDown.Entries.Count > 3)
+                    {
+                        <div class="table-wrap"><table class="table board-table">
+                            <caption class="visually-hidden">Up or Down players from 4th place down, ranked by the share of calls they got right</caption>
+                            <thead><tr><th scope="col">Place</th><th scope="col">Player</th><th scope="col">Right</th><th scope="col">Accuracy</th></tr></thead>
+                            <tbody>
+                                @foreach (var row in upOrDown.Entries.Skip(3))
+                                {
+                                    <tr class="@(IsMe(row.DisplayName) ? "me" : null)">
+                                        <td><span class="board-rank">@row.Rank</span></td>
+                                        <th scope="row">
+                                            @row.DisplayName
+                                            @if (IsMe(row.DisplayName))
+                                            {
+                                                <span class="you-tag">you</span>
+                                            }
+                                        </th>
+                                        <td>@row.Right of @row.Decided</td>
+                                        <td>@Format.PercentSize(row.AccuracyPercent)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table></div>
+                    }
                 }
+
+                @* The rule, explained where it applies, by the trader most likely to fall for a lucky streak. *@
+                <aside class="sticky-note" aria-labelledby="rule-title">
+                    <BotAvatar Kind="BotKind.PanicPete" Mood="BotMood.Worried" Size="48" />
+                    <div>
+                        <h3 id="rule-title">Why at least @(upOrDown?.MinimumCalls ?? 20) calls?</h3>
+                        <p>
+                            Anyone can be right three times in a row by luck: a coin manages it one time in eight.
+                            Panic Pete once called that genius. Over @(upOrDown?.MinimumCalls ?? 20) or more calls luck
+                            evens out, so being right more than half the time starts to mean something.
+                            Flat charts don't count either way.
+                        </p>
+                    </div>
+                </aside>
             </section>
 
-            <section class="panel board-panel" aria-labelledby="tth-board">
-                <div class="panel-head">
+            @* ---------- Trade Through History ---------- *@
+            <section class="notice-sheet notice-sheet-plum" aria-labelledby="tth-board">
+                <span class="notice-pin" aria-hidden="true"></span>
+                <div class="notice-sheet-head">
                     <h2 id="tth-board">Trade Through History: best return</h2>
-                    <small>best single game</small>
+                    <p>Each player's best single game: the return on their starting cash, in any scenario.</p>
                 </div>
-                <p class="field-hint">Each player's best return on their starting cash, in any scenario.</p>
+
                 @if (history is null)
                 {
-                    <p class="waiting"><span class="loader" aria-hidden="true"><i></i><i></i><i></i></span> Loading…</p>
+                    <p class="house-waiting" role="status"><span class="house-waiting-dot" aria-hidden="true"></span> Loading…</p>
                 }
                 else if (history.Entries.Count == 0)
                 {
-                    <p class="empty">No games saved yet.</p>
+                    <div class="notice-empty">
+                        <BotAvatar Kind="BotKind.DipDana" Mood="BotMood.Idle" Size="48" />
+                        <p>No games saved yet. <a href="history">Play Trade Through History</a> while signed in to pin the first result.</p>
+                    </div>
                 }
                 else
                 {
-                    <div class="table-wrap"><table class="table board">
-                        <caption class="visually-hidden">Trade Through History players ranked by their best return</caption>
-                        <thead><tr><th scope="col"><span class="visually-hidden">Rank</span></th><th scope="col">Player</th><th scope="col">Games</th><th scope="col">Best</th></tr></thead>
-                        <tbody>
-                            @foreach (var row in history.Entries)
-                            {
-                                <tr class="@(IsMe(row.DisplayName) ? "me" : null)">
-                                    <td><span class="board-rank rank-@Math.Min(row.Rank, 4)">@row.Rank</span></td>
-                                    <th scope="row">@row.DisplayName</th>
-                                    <td>@row.Games</td>
-                                    <td class="@(row.BestReturnPercent >= 0 ? "up" : "down")">@Format.Percent(row.BestReturnPercent)</td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table></div>
+                    @Podium("Trade Through History top three", history.Entries.Take(3).Select(r => new Place(r.Rank, r.DisplayName, Format.Percent(r.BestReturnPercent), Format.Plural(r.Games, "game"), r.BestReturnPercent >= 0 ? "up" : "down")).ToList())
+
+                    @if (history.Entries.Count > 3)
+                    {
+                        <div class="table-wrap"><table class="table board-table">
+                            <caption class="visually-hidden">Trade Through History players from 4th place down, ranked by their best return</caption>
+                            <thead><tr><th scope="col">Place</th><th scope="col">Player</th><th scope="col">Games</th><th scope="col">Best</th></tr></thead>
+                            <tbody>
+                                @foreach (var row in history.Entries.Skip(3))
+                                {
+                                    <tr class="@(IsMe(row.DisplayName) ? "me" : null)">
+                                        <td><span class="board-rank">@row.Rank</span></td>
+                                        <th scope="row">
+                                            @row.DisplayName
+                                            @if (IsMe(row.DisplayName))
+                                            {
+                                                <span class="you-tag">you</span>
+                                            }
+                                        </th>
+                                        <td>@row.Games</td>
+                                        <td class="@(row.BestReturnPercent >= 0 ? "up" : "down")">@Format.Percent(row.BestReturnPercent)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table></div>
+                    }
                 }
             </section>
         </div>
@@ -115,6 +168,38 @@ else
     private UpOrDownLeaderboard? upOrDown;
     private HistoryLeaderboard? history;
     private string? error;
+
+    /// <summary>One spot on a podium: the place, who, the headline number and a smaller fact under it.</summary>
+    /// <param name="Tone">"up" or "down" to colour the number (it always carries its own sign too), or null.</param>
+    private sealed record Place(int Rank, string Name, string Value, string Detail, string? Tone);
+
+    /// <summary>
+    /// The podium for the top three. In the page's order they are 1st, 2nd, 3rd (so a screen reader
+    /// reads them in order); CSS moves 2nd to the left and 3rd to the right, like a real podium.
+    /// Steps are classed by position (step-1 to step-3), not by rank, so a tie still draws three steps.
+    /// </summary>
+    private RenderFragment Podium(string label, IReadOnlyList<Place> places) =>
+        @<ol class="podium podium-@places.Count" aria-label="@label">
+            @for (var i = 0; i < places.Count; i++)
+            {
+                var place = places[i];
+                var me = IsMe(place.Name);
+                <li class="podium-spot step-@(i + 1) @(me ? "me" : null)">
+                    @* The place comes first, so it's read first; CSS draws it as the step underneath. *@
+                    <span class="podium-step">@HistoryFormat.Ordinal(place.Rank)</span>
+                    <div class="podium-who">
+                        <span class="podium-medal" aria-hidden="true">@place.Rank</span>
+                        <strong class="podium-name">@place.Name</strong>
+                        @if (me)
+                        {
+                            <span class="you-tag">you</span>
+                        }
+                        <span class="podium-value @place.Tone">@place.Value</span>
+                        <small>@place.Detail</small>
+                    </div>
+                </li>
+            }
+        </ol>;
 
     protected override async Task OnInitializedAsync()
     {
