@@ -232,7 +232,7 @@ public IReadOnlyList<Candle> Revealed => _candles.Take(WarmupCandles + Played).T
 /// <summary>The latest close: 100.00 until the first play candle.</summary>
 public long Price => _candles[WarmupCandles + Played - 1].Close;
 ```
-From [`HistoryRoom.cs` lines 147-151](../../src/Tradeground.Game/History/HistoryRoom.cs#L147-L151).
+From [`HistoryRoom.cs` lines 170-174](../../src/Tradeground.Game/History/HistoryRoom.cs#L170-L174).
 
 The API only ever sends `Revealed` to the browser. The rest stays in server memory.
 
@@ -263,7 +263,7 @@ private void QuoteHouse()
     }
 }
 ```
-From [`HistoryRoom.cs` lines 413-435](../../src/Tradeground.Game/History/HistoryRoom.cs#L413-L435).
+From [`HistoryRoom.cs` lines 478-500](../../src/Tradeground.Game/History/HistoryRoom.cs#L478-L500).
 
 1. Cancel every old house order (the `.ToList()` copies the ids first, because you can't remove from a
    dictionary while looping over it).
@@ -282,7 +282,7 @@ public const long FirstLevelBasisPoints = 5;
 public const long LevelStepBasisPoints = 7;
 public const long MinLevelNotional = 2_500_000;
 ```
-From [`HistoryRoom.cs` lines 88-96](../../src/Tradeground.Game/History/HistoryRoom.cs#L88-L96).
+From [`HistoryRoom.cs` lines 89-97](../../src/Tradeground.Game/History/HistoryRoom.cs#L89-L97).
 
 Note `Execute`, not `Submit`. The house skips player risk checks (it has no cash limit), but its trades
 still go through the book and the ledger. And here's the clever bit: if a new house order **crosses** a
@@ -298,7 +298,7 @@ var me = room.Account("alice");
 me.Units.ShouldBe(10);
 me.Cash.ShouldBe(Cash - (10 * 9_500), "a resting order always fills at its own price");
 ```
-From [`HistoryRoomTests.cs` lines 227-240](../../tests/Tradeground.Game.Tests/HistoryRoomTests.cs#L227-L240).
+From [`HistoryRoomTests.cs` lines 230-236](../../tests/Tradeground.Game.Tests/HistoryRoomTests.cs#L230-L236).
 
 ### B4. A player's order: checks, then `Execute`
 
@@ -339,7 +339,7 @@ private long ReservedUnits(string traderId) =>
     _openOrders.Values.Where(o => o.TraderId == traderId && o.Side == Side.Sell).Sum(o => o.Remaining) +
     _stops.Where(s => s.TraderId == traderId).Sum(s => s.Quantity);
 ```
-From [`HistoryRoom.cs` lines 589-594](../../src/Tradeground.Game/History/HistoryRoom.cs#L589-L594).
+From [`HistoryRoom.cs` lines 666-671](../../src/Tradeground.Game/History/HistoryRoom.cs#L666-L671).
 
 - Reserved cash = for each of my resting buys, price x remaining (the most it could cost).
 - Reserved units = my resting sells plus my stop-losses.
@@ -403,7 +403,7 @@ private (long Units, long Cost) CostToBuy(string traderId, long quantity)
     return (units, cost);
 }
 ```
-From [`HistoryRoom.cs` lines 559-575](../../src/Tradeground.Game/History/HistoryRoom.cs#L559-L575).
+From [`HistoryRoom.cs` lines 624-640](../../src/Tradeground.Game/History/HistoryRoom.cs#L624-L640).
 
 `OthersAsks` lists the asks **minus the player's own sells**, because the engine's self-trade prevention
 would cancel those rather than fill them
@@ -432,7 +432,7 @@ private string? UnitsRejection(string traderId, long quantity, string verb)
         : $"You can {verb} at most {free}. You own {owned}, but {owned - free} are already set aside for your other sell orders and stop-losses.";
 }
 ```
-From [`HistoryRoom.cs` lines 536-553](../../src/Tradeground.Game/History/HistoryRoom.cs#L536-L553).
+From [`HistoryRoom.cs` lines 601-618](../../src/Tradeground.Game/History/HistoryRoom.cs#L601-L618).
 
 The same check protects stop-losses (with the verb "protect"), so you can't sell the same units twice.
 
@@ -464,7 +464,7 @@ private OrderResult Execute(OrderRequest request, bool byStop = false)
     }
     ...
 ```
-From [`HistoryRoom.cs` lines 597-619](../../src/Tradeground.Game/History/HistoryRoom.cs#L597-L619).
+From [`HistoryRoom.cs` lines 674-696](../../src/Tradeground.Game/History/HistoryRoom.cs#L674-L696).
 
 For each trade: move cash and units (ledger), record it (tape), shrink the maker's open order, update
 average costs, and if a **person's resting order** filled while they weren't clicking, add a line to
@@ -500,7 +500,7 @@ public readonly record struct CostBasis(long Units, long Cost)
     }
 }
 ```
-From [`CostBasis.cs` lines 14-40](../../src/Tradeground.Game/History/CostBasis.cs#L14-L40).
+From [`CostBasis.cs` lines 14-41](../../src/Tradeground.Game/History/CostBasis.cs#L14-L41).
 
 - **Buy**: add the units and what you paid. Buy 10 at 100 and 10 at 110: 20 units, cost 2,100,
   average 105.
@@ -526,7 +526,7 @@ if (UnitsRejection(traderId, quantity, "protect") is { } rejection)
     return new StopResult(null, rejection);
 }
 ```
-From [`HistoryRoom.cs` lines 329-337](../../src/Tradeground.Game/History/HistoryRoom.cs#L329-L337).
+From [`HistoryRoom.cs` lines 394-402](../../src/Tradeground.Game/History/HistoryRoom.cs#L394-L402).
 
 On each candle:
 
@@ -545,7 +545,7 @@ private void TriggerStops(long close)
     }
 }
 ```
-From [`HistoryRoom.cs` lines 437-452](../../src/Tradeground.Game/History/HistoryRoom.cs#L437-L452).
+From [`HistoryRoom.cs` lines 502-517](../../src/Tradeground.Game/History/HistoryRoom.cs#L502-L517).
 
 Worked example from the test
 ([`HistoryRoomTests.cs` lines 209-225](../../tests/Tradeground.Game.Tests/HistoryRoomTests.cs#L209-L225)):
@@ -580,7 +580,7 @@ private void RunBots()
     }
 }
 ```
-From [`HistoryRoom.cs` lines 454-475](../../src/Tradeground.Game/History/HistoryRoom.cs#L454-L475).
+From [`HistoryRoom.cs` lines 519-540](../../src/Tradeground.Game/History/HistoryRoom.cs#L519-L540).
 
 Bots trade through `Submit`, the **same risk checks as people**. They only see `Revealed` closes.
 `AffordableBuy` walks up the asks to find how many units their free cash buys
@@ -667,7 +667,7 @@ Only now, after `Finish`, does the API's mapping read the scenario's title, stor
 /// Not thread-safe, like GameRoom: the API gives each room one worker. No clock either: the API's
 /// ticker calls <see cref="Advance"/>, so tests can play a whole game in microseconds.
 ```
-From [`HistoryRoom.cs` lines 69-70](../../src/Tradeground.Game/History/HistoryRoom.cs#L69-L70).
+From [`HistoryRoom.cs` lines 70-71](../../src/Tradeground.Game/History/HistoryRoom.cs#L70-L71).
 
 The time-keeping lives in the API.
 
@@ -677,7 +677,7 @@ The time-keeping lives in the API.
 // Seconds per candle = time limit / play candles: 2 minutes over 90 candles is 1.33 s each.
 Interval = TimeSpan.FromMinutes(minutes) / room.PlayCandles;
 ```
-From [`HistoryRoomActor.cs` lines 42-43](../../src/Tradeground.Api/History/HistoryRoomActor.cs#L42-L43).
+From [`HistoryRoomActor.cs` lines 44-45](../../src/Tradeground.Api/History/HistoryRoomActor.cs#L44-L45).
 
 ### C2. Candle *n* is due at start + *n* x interval
 
@@ -732,7 +732,7 @@ through DI (lesson 02). In production it's the real clock:
 ```csharp
 builder.Services.AddSingleton(TimeProvider.System);
 ```
-From [`Program.cs` line 23](../../src/Tradeground.Api/Program.cs#L23).
+From [`Program.cs` line 24](../../src/Tradeground.Api/Program.cs#L24).
 
 In tests it's a `FakeTimeProvider` that only moves when told. A whole two-minute game in one line:
 
@@ -767,7 +767,7 @@ private async Task<T> AskWithRetry<T>(HistoryRoomActor room, Func<HistoryRoom, T
     }
 }
 ```
-From [`HistoryTicker.cs` lines 99-116](../../src/Tradeground.Api/History/HistoryTicker.cs#L99-L116).
+From [`HistoryTicker.cs` lines 100-116](../../src/Tradeground.Api/History/HistoryTicker.cs#L100-L116).
 
 A player's request can simply get a 503 and retry. The clock can't be allowed to lose a candle, so it
 retries itself (lesson 06 explains the mailbox and `RoomBusyException`).
@@ -784,7 +784,7 @@ public void MarkStarted(DateTimeOffset at) => Volatile.Write(ref _startedAtTicks
 private static DateTimeOffset? Read(ref long ticks) =>
     Volatile.Read(ref ticks) is var value and > 0 ? new DateTimeOffset(value, TimeSpan.Zero) : null;
 ```
-From [`HistoryRoomActor.cs` lines 81 and 105-106](../../src/Tradeground.Api/History/HistoryRoomActor.cs#L81-L106).
+From [`HistoryRoomActor.cs` lines 86 and 110-111](../../src/Tradeground.Api/History/HistoryRoomActor.cs#L86-L111).
 
 And "finished" is marked **inside the room's worker**, in the same step as the last `Advance`, so no
 request can ever see a finished game with time still on the clock

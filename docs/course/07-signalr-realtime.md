@@ -96,12 +96,12 @@ builder.Services
     .AddSignalR()
     .AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 ```
-From [`Program.cs` lines 19-21](../../src/Tradeground.Api/Program.cs#L19-L21).
+From [`Program.cs` lines 19-22](../../src/Tradeground.Api/Program.cs#L19-L22).
 
 ```csharp
 app.MapHub<MarketHub>(MarketEvents.HubPath);
 ```
-From [`Program.cs` line 91](../../src/Tradeground.Api/Program.cs#L91). `HubPath` is `"/hubs/market"`.
+From [`Program.cs` line 90](../../src/Tradeground.Api/Program.cs#L90). `HubPath` is `"/hubs/market"`.
 
 ### B2. The hub: one class, two subscribe methods
 
@@ -172,7 +172,7 @@ if (o.Result.Status != OrderStatus.Rejected)
     }
 }
 ```
-From [`RoomEndpoints.cs` lines 192-201](../../src/Tradeground.Api/Endpoints/RoomEndpoints.cs#L192-L201).
+From [`RoomEndpoints.cs` lines 215-224](../../src/Tradeground.Api/Endpoints/RoomEndpoints.cs#L215-L224).
 
 `SendAsync("bookUpdated", snapshot)` means: "every browser in this group, call your `bookUpdated` handler
 with this snapshot". Rejected orders change nothing, so nothing is pushed. Trades go out through

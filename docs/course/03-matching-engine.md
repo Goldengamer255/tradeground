@@ -219,7 +219,7 @@ this page.
 /// which removes the need for locks and makes every run deterministic: the same orders in the same
 /// sequence always produce the same trades.
 ```
-From [`OrderBook.cs` lines 7-10](../../src/Tradeground.Engine/OrderBook.cs#L7-L10).
+From [`OrderBook.cs` lines 8-10](../../src/Tradeground.Engine/OrderBook.cs#L8-L10).
 
 Real exchanges do this too: matching for one instrument runs on one thread. Locks are slow and make
 the order of events unpredictable. Instead, the API makes sure only one thread ever touches a book
@@ -272,6 +272,8 @@ Every order gets an id, even rejected ones. `Validate` returns a reason string o
 
 ```csharp
 if (string.IsNullOrWhiteSpace(request.TraderId)) return "Trader id is required.";
+if (!Enum.IsDefined(request.Side) || !Enum.IsDefined(request.Type))
+                                                 return "Side must be Buy or Sell, and type must be Limit or Market.";
 if (request.Quantity <= 0)                       return "Quantity must be positive.";
 if (request.Quantity > MaxOrderQuantity)         return $"Quantity must be at most {MaxOrderQuantity}.";
 
@@ -282,10 +284,15 @@ return request.Type switch
     _ => null,
 };
 ```
-(Condensed from [`OrderBook.cs` lines 191-214](../../src/Tradeground.Engine/OrderBook.cs#L191-L214).)
+(Condensed from [`OrderBook.cs` lines 191-221](../../src/Tradeground.Engine/OrderBook.cs#L191-L221).)
 
 A rejected order is a **normal result**, not an exception. Exchanges send "reject" messages; they don't
 crash.
+
+Why the `Enum.IsDefined` check? In C# an enum is really a number, and JSON will happily turn `7` into a
+`Side`. The matching loop treats "not Buy" as a sell and "not Limit" as a market order, so an unknown
+value could sneak a strange order onto the book. The engine refuses anything that isn't one of the
+named values. (Lesson 11 covers the other checks added for the same reason.)
 
 ### C4. `Submit`, part 2: the matching loop
 
@@ -329,7 +336,7 @@ Line by line:
 private static bool Crosses(Side side, long limitPrice, long restingPrice) =>
     side == Side.Buy ? limitPrice >= restingPrice : limitPrice <= restingPrice;
 ```
-From [`OrderBook.cs` lines 216-217](../../src/Tradeground.Engine/OrderBook.cs#L216-L217). A buyer
+From [`OrderBook.cs` lines 223-224](../../src/Tradeground.Engine/OrderBook.cs#L223-L224). A buyer
 crosses if they'll pay at least the ask; a seller crosses if they'll accept at most the bid.
 
 ### C5. `MatchAgainstLevel`: time priority and self-trade prevention
@@ -510,7 +517,7 @@ private static List<DepthLevel> Aggregate(SortedDictionary<long, PriceLevel> sid
         .ToList();
 ```
 From [`OrderBook.cs` lines 109-113](../../src/Tradeground.Engine/OrderBook.cs#L109-L113) and
-[lines 219-223](../../src/Tradeground.Engine/OrderBook.cs#L219-L223).
+[lines 226-230](../../src/Tradeground.Engine/OrderBook.cs#L226-L230).
 
 A snapshot shows **price levels**, not individual orders: price, total quantity, and how many orders.
 That's what "market depth" means. It never reveals **who** is at each level. `LastSequence` lets a
@@ -526,7 +533,7 @@ private sealed class PriceLevel(long price)
     public long TotalQuantity { get; set; }
 }
 ```
-From [`OrderBook.cs` lines 225-230](../../src/Tradeground.Engine/OrderBook.cs#L225-L230).
+From [`OrderBook.cs` lines 232-237](../../src/Tradeground.Engine/OrderBook.cs#L232-L237).
 
 `private` and nested: nobody outside the book can even see this type.
 

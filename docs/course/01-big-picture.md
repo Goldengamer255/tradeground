@@ -334,7 +334,7 @@ var outcome = store.Use(http.Headers[ApiHeaders.ChartKey].ToString(), run =>
     return new CallOutcome(ChartMapping.ToView(run, timeframe), record);
 });
 ```
-From [`ChartEndpoints.cs` lines 98-110](../../src/Tradeground.Api/Charts/ChartEndpoints.cs#L98-L110).
+From [`ChartEndpoints.cs` lines 102-114](../../src/Tradeground.Api/Charts/ChartEndpoints.cs#L102-L114).
 
 `store.Use` finds your run by its key and runs the code **while holding a lock** on it
 ([`ChartRunStore.cs` lines 40-53](../../src/Tradeground.Api/Charts/ChartRunStore.cs#L40-L53)). A solo run
@@ -371,7 +371,7 @@ if (outcome is { Record: { } call } && user.FindFirstValue(ClaimTypes.NameIdenti
     await records.RecordChartCallAsync(userId, call, CancellationToken.None);
 }
 ```
-From [`ChartEndpoints.cs` lines 115-118](../../src/Tradeground.Api/Charts/ChartEndpoints.cs#L115-L118).
+From [`ChartEndpoints.cs` lines 119-122](../../src/Tradeground.Api/Charts/ChartEndpoints.cs#L119-L122).
 
 Guests have no user id, so nothing is saved. Note it is saved **after** the lock is released, so a slow
 database never holds up the game.
@@ -426,7 +426,7 @@ Step by step with the real code:
        ? (Result: r.Submit(order), Snapshot: r.Snapshot())
        : default((OrderResult Result, BookSnapshot Snapshot)?));
    ```
-   [`HistoryEndpoints.cs` lines 263-265](../../src/Tradeground.Api/History/HistoryEndpoints.cs#L263-L265)
+   [`HistoryEndpoints.cs` lines 267-269](../../src/Tradeground.Api/History/HistoryEndpoints.cs#L267-L269)
 
 3. **Game** checks the rules before anything reaches the book:
    ```csharp
@@ -437,7 +437,7 @@ Step by step with the real code:
 
    return Execute(request);
    ```
-   [`HistoryRoom.cs` lines 289-294](../../src/Tradeground.Game/History/HistoryRoom.cs#L289-L294)
+   [`HistoryRoom.cs` lines 344-349](../../src/Tradeground.Game/History/HistoryRoom.cs#L344-L349)
 
 4. **Engine** matches the order (lesson 03) and returns the trades.
 
@@ -449,7 +449,7 @@ Step by step with the real code:
    {
        _ledger.Apply(trade);
    ```
-   [`HistoryRoom.cs` lines 599-606](../../src/Tradeground.Game/History/HistoryRoom.cs#L599-L606)
+   [`HistoryRoom.cs` lines 676-683](../../src/Tradeground.Game/History/HistoryRoom.cs#L676-L683)
 
 6. **Api** tells everyone in the room about the new book and trades over SignalR, then replies to you:
    ```csharp
@@ -457,7 +457,7 @@ Step by step with the real code:
    ...
    return Results.Ok(o.Result.ToResponse());
    ```
-   [`HistoryEndpoints.cs` lines 275-283](../../src/Tradeground.Api/History/HistoryEndpoints.cs#L275-L283)
+   [`HistoryEndpoints.cs` lines 279-287](../../src/Tradeground.Api/History/HistoryEndpoints.cs#L279-L287)
 
 7. **Browser** turns the response into a sentence like "Bought 10 at 100.05." in `Describe`
    ([`HistoryGame.razor` lines 1192-1214](../../src/Tradeground.Web/Pages/HistoryGame.razor#L1192-L1214)).

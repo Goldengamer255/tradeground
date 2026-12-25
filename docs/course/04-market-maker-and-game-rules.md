@@ -190,7 +190,7 @@ public sealed class GameRoom
     private readonly List<Trade> _tape = [];
     private Settlement? _settlement;
 ```
-From [`GameRoom.cs` lines 22-30](../../src/Tradeground.Game/GameRoom.cs#L22-L30).
+From [`GameRoom.cs` lines 23-31](../../src/Tradeground.Game/GameRoom.cs#L23-L31).
 
 A room **owns** an order book (lesson 03), a ledger (who has what), the hidden round (the dice), the
 players, its own copy of each player's open orders (for risk checks), and the tape (every trade). Like
@@ -206,7 +206,7 @@ public GameRoom(GameMode mode, ulong seed)
     _round = new HiddenValueRound(mode.HiddenValue, seed);
 }
 ```
-From [`GameRoom.cs` lines 32-39](../../src/Tradeground.Game/GameRoom.cs#L32-L39).
+From [`GameRoom.cs` lines 33-40](../../src/Tradeground.Game/GameRoom.cs#L33-L40).
 
 Everything comes from the mode (data) plus a **seed** (a number that decides the dice). Same mode +
 same seed = exactly the same round.
@@ -228,7 +228,7 @@ public Player Join(string traderId, string displayName)
     return player;
 }
 ```
-From [`GameRoom.cs` lines 53-72](../../src/Tradeground.Game/GameRoom.cs#L53-L72).
+From [`GameRoom.cs` lines 68-87](../../src/Tradeground.Game/GameRoom.cs#L68-L87).
 
 Each player gets the next private clue. The dice are handed out **round-robin** from a shuffled order,
 so with more players than dice, some share a die:
@@ -328,16 +328,23 @@ public OrderResult Submit(OrderRequest request)
         return OrderResult.Rejected(0, "Unknown player.");
     }
 
+    if (CheckOrder(request) is { } orderRejection)
+    {
+        return OrderResult.Rejected(0, orderRejection);
+    }
+
     var riskRejection = CheckRisk(request);
     if (riskRejection is not null)
     {
         return OrderResult.Rejected(0, riskRejection);
     }
 ```
-From [`GameRoom.cs` lines 95-113](../../src/Tradeground.Game/GameRoom.cs#L95-L113).
+From [`GameRoom.cs` lines 110-133](../../src/Tradeground.Game/GameRoom.cs#L110-L133).
 
-Three gates before the order ever reaches the book: is the round still open, is this a real player,
-and does the risk check pass. Rejections return an `OrderResult` with a reason. (Order id 0 means "never
+Four gates before the order ever reaches the book: is the round still open, is this a real player, is
+the order itself sensible (`CheckOrder`: a real side and type, a quantity from 1 to the mode's maximum,
+and a limit price no higher than `MaxLimitPrice`, which is 1,000 times the most the contract can ever be
+worth, so `price x quantity` can never overflow), and does the risk check pass. Rejections return an `OrderResult` with a reason. (Order id 0 means "never
 reached the book", since the engine starts ids at 1.)
 
 ```csharp
@@ -363,7 +370,7 @@ reached the book", since the engine starts ids at 1.)
     return result;
 }
 ```
-From [`GameRoom.cs` lines 115-135](../../src/Tradeground.Game/GameRoom.cs#L115-L135).
+From [`GameRoom.cs` lines 135-155](../../src/Tradeground.Game/GameRoom.cs#L135-L155).
 
 After matching, the room updates **its own bookkeeping** to match what the engine did:
 
@@ -407,7 +414,7 @@ private string? CheckRisk(OrderRequest request)
         : null;
 }
 ```
-From [`GameRoom.cs` lines 191-209](../../src/Tradeground.Game/GameRoom.cs#L191-L209).
+From [`GameRoom.cs` lines 246-264](../../src/Tradeground.Game/GameRoom.cs#L246-L264).
 
 - For a **buy**: worst case long = current position + all my open buys + this order.
 - For a **sell**: worst case short = minus my position (being long gives room to sell) + all my open
@@ -440,7 +447,7 @@ public IReadOnlyList<Order> OpenOrdersFor(string traderId) =>
         .OrderBy(o => o.Sequence)
         .ToList();
 ```
-From [`GameRoom.cs` lines 86-93](../../src/Tradeground.Game/GameRoom.cs#L86-L93).
+From [`GameRoom.cs` lines 101-108](../../src/Tradeground.Game/GameRoom.cs#L101-L108).
 
 The property test calls this after every random step, so any drift would be caught.
 
@@ -468,7 +475,7 @@ public Settlement Settle()
 
     _openOrders.Clear();
 ```
-From [`GameRoom.cs` lines 156-173](../../src/Tradeground.Game/GameRoom.cs#L156-L173).
+From [`GameRoom.cs` lines 176-193](../../src/Tradeground.Game/GameRoom.cs#L176-L193).
 
 - Calling `Settle` twice returns the same result (it's **idempotent**). Safe if the host double-clicks.
 - All resting orders are cancelled, like an exchange at expiry.
@@ -486,7 +493,7 @@ contracts worth that much.
 ```csharp
 var pnl = account.Cash + (account.Position * trueValue) - _ledger.StartingCash;
 ```
-From [`GameRoom.cs` line 179](../../src/Tradeground.Game/GameRoom.cs#L179).
+From [`GameRoom.cs` line 199](../../src/Tradeground.Game/GameRoom.cs#L199).
 
 **Why the P&L of all players sums to exactly zero.** Add up everyone's P&L:
 

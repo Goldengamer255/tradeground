@@ -97,7 +97,7 @@ changed:
 ```csharp
 _openOrders[orderId] = open with { Remaining = remaining };
 ```
-From [`GameRoom.cs` line 225](../../src/Tradeground.Game/GameRoom.cs#L225).
+From [`GameRoom.cs` line 280](../../src/Tradeground.Game/GameRoom.cs#L280).
 
 **In JavaScript.**
 
@@ -195,7 +195,7 @@ request.LimitPrice!.Value
 using var stream = assembly.GetManifestResourceStream(name)
     ?? throw new InvalidOperationException($"Missing resource {name}.");
 ```
-From [`OrderBook.cs` line 210](../../src/Tradeground.Engine/OrderBook.cs#L210),
+From [`OrderBook.cs` line 217](../../src/Tradeground.Engine/OrderBook.cs#L217),
 [`OrderBook.cs` line 62](../../src/Tradeground.Engine/OrderBook.cs#L62) and
 [`ModeCatalog.cs` lines 48-49](../../src/Tradeground.Game/ModeCatalog.cs#L48-L49).
 
@@ -226,7 +226,7 @@ but the API, which uses the engine, can only read it. The engine protects its ow
 ```csharp
 public RoomPhase Phase { get; private set; } = RoomPhase.Trading;   // starts as Trading; only GameRoom changes it
 ```
-From [`GameRoom.cs` line 42](../../src/Tradeground.Game/GameRoom.cs#L42).
+From [`GameRoom.cs` line 57](../../src/Tradeground.Game/GameRoom.cs#L57).
 
 **Computed properties** use `=>` and work something out every time you read them:
 
@@ -278,7 +278,7 @@ var ranked = _players.Values
     .Select((x, i) => new PlayerResult(i + 1, x.Player.DisplayName, x.Account.Cash, x.Account.Position, x.Pnl))
     .ToList();
 ```
-From [`GameRoom.cs` lines 175-185](../../src/Tradeground.Game/GameRoom.cs#L175-L185).
+From [`GameRoom.cs` lines 195-205](../../src/Tradeground.Game/GameRoom.cs#L195-L205).
 
 Read it top to bottom: for each player work out profit, sort by profit (highest first), break ties by
 name, number them 1, 2, 3, and make a list.
@@ -321,7 +321,7 @@ private static async Task<IResult> PlaceOrder(...)
     return Results.Ok(o.Result.ToResponse());
 }
 ```
-From [`RoomEndpoints.cs` lines 166-205](../../src/Tradeground.Api/Endpoints/RoomEndpoints.cs#L166-L205).
+From [`RoomEndpoints.cs` lines 182-228](../../src/Tradeground.Api/Endpoints/RoomEndpoints.cs#L182-L228).
 
 `Task<IResult>` = "a promise that will eventually hold an `IResult`" (the HTTP response).
 
@@ -380,10 +380,10 @@ From [`RoomActor.cs` lines 21-43](../../src/Tradeground.Api/Rooms/RoomActor.cs#L
 Then each game fills in the blank:
 
 ```csharp
-public sealed class RoomActor(...) : Actor<GameRoom>(room)          // Market Maker
-public sealed class HistoryRoomActor : Actor<HistoryRoom>            // Trade Through History
+public sealed class RoomActor : Actor<GameRoom>                // Market Maker
+public sealed class HistoryRoomActor : Actor<HistoryRoom>      // Trade Through History
 ```
-From [`RoomActor.cs` line 84](../../src/Tradeground.Api/Rooms/RoomActor.cs#L84) and
+From [`RoomActor.cs` line 92](../../src/Tradeground.Api/Rooms/RoomActor.cs#L92) and
 [`HistoryRoomActor.cs` line 17](../../src/Tradeground.Api/History/HistoryRoomActor.cs#L17).
 
 Another one, in the browser: `ApiResult<T>` wraps any API response with "ok or error"
@@ -431,7 +431,7 @@ time on different threads:
 ```csharp
 private readonly ConcurrentDictionary<string, RoomActor> _rooms = new(StringComparer.OrdinalIgnoreCase);
 ```
-From [`RoomRegistry.cs` line 15](../../src/Tradeground.Api/Rooms/RoomRegistry.cs#L15).
+From [`RoomRegistry.cs` line 34](../../src/Tradeground.Api/Rooms/RoomRegistry.cs#L34).
 `StringComparer.OrdinalIgnoreCase` makes room code "abc123" find room "ABC123".
 
 **`[]` and `[.. x]`** are **collection expressions**: `[]` is an empty collection, `[.. _dice]` copies
@@ -469,7 +469,7 @@ return request.Type switch
     _ => null,
 };
 ```
-From [`OrderBook.cs` lines 208-213](../../src/Tradeground.Engine/OrderBook.cs#L208-L213). `_` is
+From [`OrderBook.cs` lines 215-220](../../src/Tradeground.Engine/OrderBook.cs#L215-L220). `_` is
 "anything else", like `default:`.
 
 **c) Relational patterns:**
@@ -497,7 +497,7 @@ From [`HistoryTicker.cs` line 123](../../src/Tradeground.Api/History/HistoryTick
 case BotMove.BuyAll when AffordableBuy(id) is > 0 and var units:
     var bought = Submit(OrderRequest.Market(id, Side.Buy, units));
 ```
-From [`HistoryRoom.cs` lines 462-463](../../src/Tradeground.Game/History/HistoryRoom.cs#L462-L463).
+From [`HistoryRoom.cs` lines 527-528](../../src/Tradeground.Game/History/HistoryRoom.cs#L527-L528).
 "If the bot wants to buy all, and it can afford more than 0 units, call that number `units`."
 
 **In JavaScript.** Closest is destructuring plus `if`s, or a `switch(true)` trick. There is no real
@@ -523,7 +523,7 @@ public static class ContractMapping
         mode.Name,
         ...
 ```
-From [`ContractMapping.cs` lines 13-29](../../src/Tradeground.Api/Endpoints/ContractMapping.cs#L13-L29).
+From [`ContractMapping.cs` lines 13-17](../../src/Tradeground.Api/Endpoints/ContractMapping.cs#L13-L17).
 
 Now anywhere in the API you can write `mode.ToSummary()`, even though `GameMode` lives in the Game
 project and knows nothing about Contracts. The Game stays clean; the API owns the mapping.
@@ -536,9 +536,9 @@ app.MapChartEndpoints();
 app.MapAccountEndpoints();
 app.MapHistoryEndpoints();
 ```
-From [`Program.cs` lines 92-95](../../src/Tradeground.Api/Program.cs#L92-L95), defined like
+From [`Program.cs` lines 91-94](../../src/Tradeground.Api/Program.cs#L91-L94), defined like
 `public static IEndpointRouteBuilder MapRoomEndpoints(this IEndpointRouteBuilder app)`
-([`RoomEndpoints.cs` line 26](../../src/Tradeground.Api/Endpoints/RoomEndpoints.cs#L26)).
+([`RoomEndpoints.cs` line 27](../../src/Tradeground.Api/Endpoints/RoomEndpoints.cs#L27)).
 
 LINQ itself is made of extension methods: `.Where` and `.Select` are added to every collection this way.
 
@@ -567,7 +567,7 @@ builder.Services.AddSingleton<RoomRegistry>();
 ...
 builder.Services.AddSingleton<IGameRecords, NoGameRecords>();
 ```
-From [`Program.cs` lines 23-32](../../src/Tradeground.Api/Program.cs#L23-L32).
+From [`Program.cs` lines 24-33](../../src/Tradeground.Api/Program.cs#L24-L33).
 
 `AddSingleton` = one shared instance for the whole app. `AddSingleton<IGameRecords, NoGameRecords>()`
 = "when someone asks for an `IGameRecords`, give them a `NoGameRecords`".
@@ -575,18 +575,23 @@ From [`Program.cs` lines 23-32](../../src/Tradeground.Api/Program.cs#L23-L32).
 **Receiving services.** An endpoint just lists what it needs as parameters:
 
 ```csharp
-private static IResult CreateRoom(CreateRoomRequest request, ModeCatalog modes, RoomRegistry registry)
+private static IResult CreateRoom(
+    CreateRoomRequest request,
+    HttpContext http,
+    ModeCatalog modes,
+    RoomRegistry registry,
+    IHostEnvironment environment)
 ```
-From [`RoomEndpoints.cs` line 46](../../src/Tradeground.Api/Endpoints/RoomEndpoints.cs#L46). ASP.NET
-Core sees `CreateRoomRequest` is the JSON body, and `ModeCatalog` and `RoomRegistry` are registered
-services, and fills them all in.
+From [`RoomEndpoints.cs` lines 49-54](../../src/Tradeground.Api/Endpoints/RoomEndpoints.cs#L49-L54).
+ASP.NET Core sees `CreateRoomRequest` is the JSON body, `HttpContext` is the current request, and
+`ModeCatalog`, `RoomRegistry` and `IHostEnvironment` are registered services, and fills them all in.
 
 Classes receive services through their constructor:
 
 ```csharp
 public sealed class RoomRegistry(TimeProvider time)
 ```
-From [`RoomRegistry.cs` line 9](../../src/Tradeground.Api/Rooms/RoomRegistry.cs#L9).
+From [`RoomRegistry.cs` line 19](../../src/Tradeground.Api/Rooms/RoomRegistry.cs#L19).
 
 **The pay-off, in a test.** The integration tests replace the real clock and the real records store:
 
@@ -674,7 +679,7 @@ return checked(((2 * price * Start) + startPrice) / (2 * startPrice));
 var cost = checked(request.LimitPrice!.Value * request.Quantity);
 ```
 From [`PriceIndex.cs` line 26](../../src/Tradeground.Game/History/PriceIndex.cs#L26) and
-[`HistoryRoom.cs` line 519](../../src/Tradeground.Game/History/HistoryRoom.cs#L519).
+[`HistoryRoom.cs` line 584](../../src/Tradeground.Game/History/HistoryRoom.cs#L584).
 
 **In JavaScript.** Numbers don't wrap; they lose precision past `Number.MAX_SAFE_INTEGER`
 (9,007,199,254,740,991) and silently give wrong answers. `BigInt` avoids that.
@@ -746,7 +751,7 @@ If the second line fails to compile with a "constant overflow" error, make sure 
 
 ### Exercise 3: Read LINQ like English
 
-Open [`HistoryRoom.cs` lines 589-594](../../src/Tradeground.Game/History/HistoryRoom.cs#L589-L594)
+Open [`HistoryRoom.cs` lines 666-671](../../src/Tradeground.Game/History/HistoryRoom.cs#L666-L671)
 (`ReservedCash` and `ReservedUnits`). Write, in one plain-English sentence each, what they calculate.
 Then rewrite `ReservedCash` in JavaScript using `.filter` and `.reduce`.
 
