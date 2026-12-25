@@ -31,17 +31,15 @@ public static class ChartEndpoints
         return app;
     }
 
-    private static IResult Start(TimeframeRequest request, ChartRunStore store)
+    private static IResult Start(TimeframeRequest request, HttpContext http, ChartRunStore store)
     {
         if (Timeframe.Find(request.Timeframe) is not { } timeframe)
         {
             return InvalidTimeframe();
         }
 
-        if (store.Start((ulong)Random.Shared.NextInt64()) is not { } started)
-        {
-            return Results.Problem("Too many games are running right now. Try again in a few minutes.", statusCode: 503);
-        }
+        // Never refused for lack of space: the store drops an old run instead (see ChartRunStore).
+        var started = store.Start((ulong)Random.Shared.NextInt64(), ClientAddress.KeyFor(http));
 
         var view = store.Use(started.Key, run =>
         {

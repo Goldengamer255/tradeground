@@ -13,8 +13,8 @@ namespace Tradeground.Api.History;
 /// never started are removed after a while, so memory can't grow forever.
 /// </summary>
 /// <remarks>
-/// Two caps. The server-wide one protects memory. The per-client one stops one script from taking every
-/// room: without it, a single address opening a "friends" room every couple of seconds and never starting
+/// Three caps. The server-wide one protects memory. The per-client ones stop one script from taking every
+/// room: without them, a single address opening a "friends" room every couple of seconds and never starting
 /// it (those wait an hour before they are cleared) would fill all 500 in a quarter of an hour, and nobody
 /// else could play. The counts and the add aren't one atomic step, so two requests at the same instant can
 /// go one over a cap; that is harmless, and it keeps this lock-free.
@@ -31,6 +31,14 @@ public sealed class HistoryRoomRegistry(HistoryLibrary library, TimeProvider tim
     /// </summary>
     public const int MaxOpenRoomsPerClient = 100;
 
+    /// <summary>
+    /// Of those, friends lobbies not started yet. A lobby waits an hour for its players, while a started
+    /// game is over within ten minutes, so lobbies are the cheap way to hold rooms: without this, five
+    /// addresses opening lobbies and never starting them could fill the server for an hour. A teacher
+    /// opens one; a few classes behind one address open a few.
+    /// </summary>
+    public const int MaxLobbiesPerClient = 20;
+
     // Same alphabet as Market Maker: no 0/O or 1/I/L, so codes are easy to read out.
     private const string CodeAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
     private const int CodeLength = 6;
@@ -46,7 +54,9 @@ public sealed class HistoryRoomRegistry(HistoryLibrary library, TimeProvider tim
     public HistoryRoomActor? Create(HistoryMode mode, int minutes, long startingCash, ulong seed, string owner, out RoomCreateStatus status)
     {
         SweepExpired();
-        if (_rooms.Values.Count(r => r.Owner == owner && r.FinishedAt is null) >= MaxOpenRoomsPerClient)
+        var open = _rooms.Values.Where(r => r.Owner == owner && r.FinishedAt is null).ToList();
+        if (open.Count >= MaxOpenRoomsPerClient
+            || (mode == HistoryMode.Friends && open.Count(r => r.Mode == HistoryMode.Friends && r.StartedAt is null) >= MaxLobbiesPerClient))
         {
             status = RoomCreateStatus.ClientLimit;
             return null;

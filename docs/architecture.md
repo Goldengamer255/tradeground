@@ -109,7 +109,9 @@ A request goes through the middleware in the order `Program.cs` adds it:
 5. **Accounts.** When `ConnectionStrings:Tradeground` is set, `UseAccountsAsync` applies migrations
    once at startup, then adds authentication (the `__Host-` cookie) and authorization.
 6. **Rate limits.** `UseRateLimiter`, after static files and sign-in, with token buckets per client
-   address.
+   address. Two limits live outside it because the middleware can't see them: an endpoint filter on the
+   room groups that counts lookups of codes matching no room (`CodeGuessLimiter`), and a hub filter that
+   caps live connections and hub calls (`HubLimits`).
 7. **Endpoints.** `/health`, the SignalR hub at `/hubs/market`, the four groups of minimal API
    endpoints, then the fallbacks.
 

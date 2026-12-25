@@ -6,7 +6,8 @@ namespace Tradeground.Api.Accounts;
 
 /// <summary>
 /// Public leaderboards. Only display names are shown, never emails. Both are worked out by the database
-/// (GROUP BY, ORDER BY, LIMIT), so only the top rows ever leave it.
+/// (GROUP BY, ORDER BY, LIMIT), so only the top rows ever leave it, and kept for 30 seconds
+/// (<see cref="LeaderboardCache"/>), so reloading the page can't make the database rank everyone again.
 /// </summary>
 public static class LeaderboardEndpoints
 {
@@ -26,37 +27,48 @@ public static class LeaderboardEndpoints
     }
 
     /// <summary>Each player's best Trade Through History return, optionally for one scenario.</summary>
-    private static async Task<IResult> History(string? scenario, AppDbContext db, CancellationToken cancellationToken)
+    private static async Task<IResult> History(string? scenario, AppDbContext db, LeaderboardCache cache, CancellationToken cancellationToken)
     {
         if (scenario is { Length: > MaxScenarioIdLength })
         {
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["scenario"] = ["That isn't a scenario."] });
         }
 
-        var rows = await HistoryBoard(db, string.IsNullOrEmpty(scenario) ? null : scenario)
-            .OrderByDescending(x => x.Best).ThenByDescending(x => x.Games).ThenBy(x => x.DisplayName)
-            .Take(Size)
-            .ToListAsync(cancellationToken);
+        var only = string.IsNullOrEmpty(scenario) ? null : scenario;
+        var board = await cache.GetAsync($"history:{only}", async () =>
+        {
+            var rows = await HistoryBoard(db, only)
+                .OrderByDescending(x => x.Best).ThenByDescending(x => x.Games).ThenBy(x => x.DisplayName)
+                .Take(Size)
+                .ToListAsync(cancellationToken);
 
-        return Results.Ok(new HistoryLeaderboard(
-            string.IsNullOrEmpty(scenario) ? null : scenario,
-            rows.Select((x, i) => new HistoryLeader(i + 1, x.DisplayName, Math.Round(x.Best, 2), x.Games)).ToList()));
+            return new HistoryLeaderboard(
+                only,
+                rows.Select((x, i) => new HistoryLeader(i + 1, x.DisplayName, Math.Round(x.Best, 2), x.Games)).ToList());
+        });
+
+        return Results.Ok(board);
     }
 
     /// <summary>
     /// The most accurate Up or Down callers with at least <see cref="MinimumCalls"/> decided calls. Accuracy
     /// over many calls means more than a lucky streak: anyone can get five in a row by chance.
     /// </summary>
-    private static async Task<IResult> UpOrDown(AppDbContext db, CancellationToken cancellationToken)
+    private static async Task<IResult> UpOrDown(AppDbContext db, LeaderboardCache cache, CancellationToken cancellationToken)
     {
-        var rows = await UpOrDownBoard(db)
-            .OrderByDescending(x => (decimal)x.Right / x.Decided).ThenByDescending(x => x.Decided).ThenBy(x => x.DisplayName)
-            .Take(Size)
-            .ToListAsync(cancellationToken);
+        var board = await cache.GetAsync("up-or-down", async () =>
+        {
+            var rows = await UpOrDownBoard(db)
+                .OrderByDescending(x => (decimal)x.Right / x.Decided).ThenByDescending(x => x.Decided).ThenBy(x => x.DisplayName)
+                .Take(Size)
+                .ToListAsync(cancellationToken);
 
-        return Results.Ok(new UpOrDownLeaderboard(
-            MinimumCalls,
-            rows.Select((x, i) => new UpOrDownLeader(i + 1, x.DisplayName, StatsMath.Percent(x.Right, x.Decided), x.Right, x.Decided)).ToList()));
+            return new UpOrDownLeaderboard(
+                MinimumCalls,
+                rows.Select((x, i) => new UpOrDownLeader(i + 1, x.DisplayName, StatsMath.Percent(x.Right, x.Decided), x.Right, x.Decided)).ToList());
+        });
+
+        return Results.Ok(board);
     }
 
     /// <summary>

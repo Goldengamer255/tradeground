@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Http.Json;
+using Microsoft.AspNetCore.SignalR;
 using Tradeground.Api;
 using Tradeground.Api.Accounts;
 using Tradeground.Api.Charts;
@@ -18,8 +19,9 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Enums travel as "Buy"/"Sell" instead of 0/1: readable, and safe if the enum is reordered.
 builder.Services.Configure<JsonOptions>(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+// The hub's own limits (Hubs/HubLimits.cs): connections per address and for the whole server, and calls per second.
 builder.Services
-    .AddSignalR()
+    .AddSignalR(o => o.AddFilter<HubLimitFilter>())
     .AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
 builder.Services.AddSingleton(TimeProvider.System);
@@ -31,6 +33,10 @@ builder.Services.AddSingleton<ChartHighlights>();
 builder.Services.AddSingleton(_ => HistoryLibrary.LoadBuiltIn());
 builder.Services.AddSingleton<HistoryRoomRegistry>();
 builder.Services.AddSingleton<HistoryTicker>();
+builder.Services.AddSingleton<HubLimits>();
+builder.Services.AddSingleton<HubLimitFilter>();
+builder.Services.AddSingleton<CodeGuessLimiter>();
+builder.Services.AddSingleton<LeaderboardCache>();
 builder.Services.AddSingleton<IGameRecords, NoGameRecords>();
 // Reads the market data above in the background once the server is up, so no visitor waits for it.
 builder.Services.AddHostedService<MarketDataWarmup>();

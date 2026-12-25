@@ -444,6 +444,12 @@
         var response = await Api.CallChart(key, direction, timeframe);
         busy = false;
         pendingCall = null;
+        if (response.Status == System.Net.HttpStatusCode.Unauthorized)
+        {
+            await StartOver();
+            return;
+        }
+
         if (response is not { Ok: true, Data: { } called })
         {
             error = response.Error;
@@ -492,12 +498,38 @@
         busy = true;
         var next = await Api.NextChart(key, timeframe);
         busy = false;
-        if (next is { Ok: true, Data: { } data })
+        if (next.Status == System.Net.HttpStatusCode.Unauthorized)
+        {
+            await StartOver();
+        }
+        else if (next is { Ok: true, Data: { } data })
         {
             chart = data;
             shown = data.Candles.Count;
             dealPending = true;
         }
+    }
+
+    /// <summary>
+    /// The server no longer has this tab's run: it was idle for hours, or the server made space for newer
+    /// ones (see ChartRunStore). Nothing is lost that matters, so deal a fresh chart instead of an error.
+    /// </summary>
+    private async Task StartOver()
+    {
+        busy = true;
+        var started = await Api.StartChart(timeframe);
+        busy = false;
+        if (started is not { Ok: true, Data: { } data })
+        {
+            error = started.Error;
+            return;
+        }
+
+        key = data.Key;
+        chart = data.Chart;
+        shown = chart.Candles.Count;
+        dealPending = true;
+        await Storage.SetSession(KeyName, key);
     }
 
     private string Headline(CallView result)

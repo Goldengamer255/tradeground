@@ -104,9 +104,11 @@ public sealed class RoomRegistryLimitTests
         var finished = Open(registry, "client 0");
         await finished.Ask(r => r.Settle());
         finished.MarkSettled(_clock.GetUtcNow());
+        // Spread over just enough clients that none goes over its own share.
+        var clients = RoomRegistry.MaxRooms / RoomRegistry.MaxOpenRoomsPerClient;
         for (var i = 1; i < RoomRegistry.MaxRooms; i++)
         {
-            Open(registry, $"client {i % 20}");
+            Open(registry, $"client {i % clients}");
         }
 
         var newRoom = registry.Create(Dice, 1, "late teacher", out var status);
@@ -127,16 +129,41 @@ public sealed class RoomRegistryLimitTests
         HistoryRoomActor? first = null;
         for (var i = 0; i < HistoryRoomRegistry.MaxOpenRoomsPerClient; i++)
         {
-            var room = registry.Create(HistoryMode.Friends, 2, 1_000_000, (ulong)i, "script", out _).ShouldNotBeNull();
+            var room = registry.Create(HistoryMode.Solo, 2, 1_000_000, (ulong)i, "script", out _).ShouldNotBeNull();
+            room.MarkStarted(_clock.GetUtcNow()); // Solo games start straight away, as the endpoint does.
             first ??= room;
         }
 
-        registry.Create(HistoryMode.Friends, 2, 1_000_000, 1, "script", out var status).ShouldBeNull();
+        registry.Create(HistoryMode.Solo, 2, 1_000_000, 1, "script", out var status).ShouldBeNull();
         status.ShouldBe(RoomCreateStatus.ClientLimit);
         registry.Create(HistoryMode.Solo, 2, 1_000_000, 1, "a real student", out status).ShouldNotBeNull();
 
         // Finished games don't count: once one ends, the client can start another.
         first!.MarkFinished(_clock.GetUtcNow());
+        registry.Create(HistoryMode.Solo, 2, 1_000_000, 1, "script", out status).ShouldNotBeNull();
+        status.ShouldBe(RoomCreateStatus.Created);
+    }
+
+    [Fact]
+    public void One_client_can_only_hold_a_few_friends_lobbies_that_never_start()
+    {
+        var registry = new HistoryRoomRegistry(Library, _clock);
+        HistoryRoomActor? first = null;
+        for (var i = 0; i < HistoryRoomRegistry.MaxLobbiesPerClient; i++)
+        {
+            var lobby = registry.Create(HistoryMode.Friends, 2, 1_000_000, (ulong)i, "script", out _).ShouldNotBeNull();
+            first ??= lobby;
+        }
+
+        registry.Create(HistoryMode.Friends, 2, 1_000_000, 1, "script", out var status).ShouldBeNull();
+        status.ShouldBe(RoomCreateStatus.ClientLimit);
+
+        // Only lobbies are capped this tightly: the same client can still play solo, and others can host.
+        registry.Create(HistoryMode.Solo, 2, 1_000_000, 1, "script", out status).ShouldNotBeNull();
+        registry.Create(HistoryMode.Friends, 2, 1_000_000, 1, "a real teacher", out status).ShouldNotBeNull();
+
+        // A lobby that starts is a game, not a lobby, so it makes space for another.
+        first!.MarkStarted(_clock.GetUtcNow());
         registry.Create(HistoryMode.Friends, 2, 1_000_000, 1, "script", out status).ShouldNotBeNull();
         status.ShouldBe(RoomCreateStatus.Created);
     }

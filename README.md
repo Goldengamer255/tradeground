@@ -205,20 +205,36 @@ behind one school address never notices:
 |---|---|---|
 | Starting games, rooms or seats | 100 | 30 a minute |
 | Orders, cancels, stop-losses, host actions | 200 | 40 a second |
-| Any `/api` request | 1,000 | 100 a second |
+| Any `/api` request, and opening a live connection | 1,000 | 100 a second |
+| Room codes that match no room (HTTP and the hub) | 30 | 10 a minute |
+| Dashboard loads | 60 | 30 a minute |
+| Calls over a live connection | 60 | 10 a second |
 | Sign-up, sign-in, account deletion | 10 | 10 a minute (fixed window) |
 
 Over the limit: 429 with a `Retry-After` header and a plain-English message, answered at once (no queueing).
+Once an address has used up its wrong room codes, all its room lookups are refused until the allowance
+refills, so codes (31^6 of them, at most 500 in use) can't be found by guessing. Looking up a room you were
+given the code for costs nothing.
 
-**Room caps and expiry.** Memory can't grow forever:
+**Live connections.** At most 100 open at once per address and 2,000 on the server. The HTTP limits
+can't see inside an open WebSocket, so the hub counts these itself (`Hubs/HubLimits.cs`).
+
+**Room caps and expiry.** Memory can't grow forever, and a few addresses can't take every room:
 
 | | Per server | Open per client | Cleared |
 |---|---|---|---|
-| Market Maker rooms | 500 | 50 | 2 hours idle, 30 minutes after settling, 12 hours at most |
-| Trade Through History rooms | 500 | 100 | 30 minutes after finishing, 1 hour if never started |
-| Up or Down runs | 10,000 | | 2 hours idle |
+| Market Maker rooms | 500 | 20 | 2 hours idle, 30 minutes after settling, 12 hours at most |
+| Trade Through History rooms | 500 | 100, of which 20 unstarted friends lobbies | 30 minutes after finishing, 1 hour if never started |
+| Up or Down runs | 10,000 | 300 | 2 hours idle |
 
 A refused room gets 429 "Too many open games" (client limit) or 503 "Server full", both with `Retry-After: 60`.
+Up or Down never refuses: when there's no space, the least recently used run makes way (the same address's
+own first), and its page deals a new chart.
+
+**Saved results.** At most 500 Up or Down calls and 100 Trade Through History games are saved per player
+per UTC day; past that, games still play but aren't added to the stats. The dashboard reads at most the
+latest 10,000 calls one by one (for the streaks; the totals are counted by the database), and the
+leaderboards are kept for 30 seconds, so reloading them can't make the database rank everyone again.
 
 **Requests and headers.**
 

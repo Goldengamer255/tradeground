@@ -32,7 +32,9 @@ public static class RoomEndpoints
 
         // Rate limits per client address (Security/RateLimits.cs): opening a room or taking a seat uses
         // the "new game" allowance, anything done inside a room the "trading" one.
-        var rooms = api.MapGroup("/rooms");
+        var rooms = api.MapGroup("/rooms")
+            // Lookups by code that find nothing are counted, so codes can't be guessed (Security/CodeGuessLimiter.cs).
+            .AddEndpointFilter<RoomLookupFilter>();
         rooms.MapPost("/", CreateRoom).RequireRateLimiting(RateLimits.NewGamePolicy);
         rooms.MapGet("/{code}", GetRoom);
         rooms.MapPost("/{code}/players", JoinRoom).RequireRateLimiting(RateLimits.NewGamePolicy);

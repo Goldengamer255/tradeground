@@ -23,9 +23,10 @@ public sealed class RoomRegistry(TimeProvider time)
 
     /// <summary>
     /// Rooms still trading that one client address can have open. A school with a few teachers hosting is
-    /// far below it; one script can't take more than a tenth of the server.
+    /// far below it, and it takes 25 addresses to fill the server. Each room stays for up to 12 hours (any
+    /// visit keeps it alive), so this share, not the expiry, is what stops a few scripts holding every room.
     /// </summary>
-    public const int MaxOpenRoomsPerClient = 50;
+    public const int MaxOpenRoomsPerClient = 20;
 
     // No 0/O or 1/I/L, so codes are easy to read aloud in a classroom.
     private const string CodeAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
