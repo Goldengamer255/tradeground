@@ -140,7 +140,8 @@ flowchart LR
 - **Double-entry ledger.** Cash and units only move between accounts, including the house's, so totals never change; property tests check it on random games.
 - **Pre-trade risk.** Orders are rejected before reaching the book if the worst case breaks a limit (position limits in Market Maker; cash and owned units in Trade Through History).
 - **Self-trade prevention.** An order never matches the same trader's resting order.
-- **Deterministic.** A seeded SplitMix64 generator makes every Market Maker round reproducible.
+- **Deterministic.** A seeded SplitMix64 generator makes every Market Maker round reproducible. Only tests and local development may choose the seed; on the live site the server picks it, so nobody can know the dice in advance.
+- **Limits against abuse.** Per-client rate limits (ASP.NET Core's rate limiter, keyed on the real address behind Azure's proxy, IPv6 by /64 block) on starting games, trading and the API as a whole, sized so a class of 30 behind one school address never notices; 429 with `Retry-After` and a plain-English reason. Room caps per server and per client, idle and finished rooms cleared away, order size and price limits checked before any arithmetic, and a 1 MB request cap.
 - **Privacy by design.** Guests get random 128-bit seat keys and generated names; accounts store an email, a display name and game results, nothing else.
 
 ### Web app
@@ -154,7 +155,8 @@ can't reach on its own (storage, the native dialog, keyboard shortcuts, the clip
 - **Live without losing input.** REST for actions, SignalR for pushes. Clients subscribe *before* fetching
   state so no event falls in the gap.
 - **A strict security policy.** `default-src 'self'` plus `'wasm-unsafe-eval'` for WebAssembly. No inline
-  scripts or styles, self-hosted fonts, no third parties.
+  scripts or styles, self-hosted fonts, no third parties. HSTS over HTTPS, a `Permissions-Policy` that
+  switches off the camera, microphone, location and the like, and `Cross-Origin-Opener-Policy: same-origin`.
 - **Designed system, purposeful motion.** Tokens, components and motion rules live in
   [`docs/DESIGN.md`](docs/DESIGN.md). Motion shows what changed (a candle printing, a book level flashing,
   a verdict stamping on) and switches off for `prefers-reduced-motion`. Blue/orange instead of green/red
@@ -225,7 +227,7 @@ Seat keys travel in headers (`X-Trader-Key`, `X-Host-Key`, `X-Chart-Key`, `X-His
 | Integration tests (real app over HTTP and SignalR, fake clock for timed games) | WebApplicationFactory, FakeTimeProvider | Every push |
 | Database tests (accounts, saved games, dashboard and leaderboard queries) on real PostgreSQL | Testcontainers | Every push |
 | End-to-end tests: real browser plays every game, two players trade live, sign-up to dashboard | Playwright, Chromium | Every push, before deploy |
-| Hosting and security (deep links, 404s, CSP, no answers in the browser download) | WebApplicationFactory | Every push |
+| Hosting and security (deep links, 404s, security headers, rate limits, no stack traces, no answers in the browser download) | WebApplicationFactory | Every push |
 | Benchmarks (orders per second, allocations) | BenchmarkDotNet | Nightly |
 
 Invariants checked on random sessions: the book is never crossed; every order is accounted for; trades
