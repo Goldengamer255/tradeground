@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.SignalR;
 using Tradeground.Api.Endpoints;
 using Tradeground.Api.Hubs;
 using Tradeground.Api.Rooms;
+using Tradeground.Api.Security;
 using Tradeground.Contracts;
 using Tradeground.Engine;
 using Tradeground.Game.History;
@@ -36,16 +37,18 @@ public static class HistoryEndpoints
             ComputerTrader.Roster.Select(b => new HistoryBotView(b.Name, b.Style)).ToList(),
             MaxPlayersPerRoom));
 
+        // Rate limits per client address (Security/RateLimits.cs): opening a game or taking a seat uses
+        // the "new game" allowance, anything done inside a game the "trading" one.
         var rooms = history.MapGroup("/rooms");
-        rooms.MapPost("/", Create);
+        rooms.MapPost("/", Create).RequireRateLimiting(RateLimits.NewGamePolicy);
         rooms.MapGet("/{code}", GetRoom);
-        rooms.MapPost("/{code}/players", Join);
-        rooms.MapPost("/{code}/start", Start);
+        rooms.MapPost("/{code}/players", Join).RequireRateLimiting(RateLimits.NewGamePolicy);
+        rooms.MapPost("/{code}/start", Start).RequireRateLimiting(RateLimits.TradingPolicy);
         rooms.MapGet("/{code}/me", GetMe);
-        rooms.MapPost("/{code}/orders", PlaceOrder);
-        rooms.MapDelete("/{code}/orders/{orderId:long}", CancelOrder);
-        rooms.MapPost("/{code}/stops", AddStop);
-        rooms.MapDelete("/{code}/stops/{stopId:long}", CancelStop);
+        rooms.MapPost("/{code}/orders", PlaceOrder).RequireRateLimiting(RateLimits.TradingPolicy);
+        rooms.MapDelete("/{code}/orders/{orderId:long}", CancelOrder).RequireRateLimiting(RateLimits.TradingPolicy);
+        rooms.MapPost("/{code}/stops", AddStop).RequireRateLimiting(RateLimits.TradingPolicy);
+        rooms.MapDelete("/{code}/stops/{stopId:long}", CancelStop).RequireRateLimiting(RateLimits.TradingPolicy);
         return app;
     }
 
@@ -82,9 +85,10 @@ public static class HistoryEndpoints
             return Results.ValidationProblem(problems);
         }
 
-        if (registry.Create(request.Mode, request.Minutes, request.StartingCash, (ulong)Random.Shared.NextInt64()) is not { } room)
+        var owner = ClientAddress.KeyFor(http);
+        if (registry.Create(request.Mode, request.Minutes, request.StartingCash, (ulong)Random.Shared.NextInt64(), owner, out var status) is not { } room)
         {
-            return Results.Problem("Too many games are running right now. Try again in a few minutes.", statusCode: StatusCodes.Status503ServiceUnavailable);
+            return RoomCapacity.Refused(status, http);
         }
 
         // Solo is always alone; "against computer traders" always has them; friends choose.
