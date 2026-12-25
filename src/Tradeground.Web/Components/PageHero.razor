@@ -1,0 +1,42 @@
+@*
+    The header for content pages (Market Maker, About, Contact, the legal pages): a title, a lede and
+    an illustration on a tinted band with a hand-drawn wavy bottom edge. Tone picks the band colour
+    so each place in town has its own: sun, lilac, sky, mint or paper.
+*@
+<header class="page-hero tone-@Tone">
+    <div class="page-hero-inner">
+        <div class="page-hero-copy">
+            @Kicker
+            <h1>@Title</h1>
+            @if (Lede is not null)
+            {
+                <p class="lede">@Lede</p>
+            }
+            @ChildContent
+        </div>
+        @if (Art is not null)
+        {
+            <div class="page-hero-art" aria-hidden="true">@Art</div>
+        }
+    </div>
+    <svg class="page-hero-edge" viewBox="0 0 1200 24" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <path d="M0 0 L0 10 C100 22 200 22 300 12 C400 2 500 2 600 12 C700 22 800 22 900 12 C1000 2 1100 2 1200 12 L1200 0 Z" />
+    </svg>
+</header>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Lede { get; set; }
+
+    /// <summary>sun, lilac, sky, mint or paper.</summary>
+    [Parameter] public string Tone { get; set; } = "sun";
+
+    /// <summary>Optional small badges above the title (a level, a player count).</summary>
+    [Parameter] public RenderFragment? Kicker { get; set; }
+
+    /// <summary>Buttons or notes under the lede.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>The illustration on the right: a building, characters.</summary>
+    [Parameter] public RenderFragment? Art { get; set; }
+}

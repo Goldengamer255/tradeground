@@ -247,4 +247,36 @@ window.tradeground = {
 
   // Positions remembered between flipList calls; a WeakMap forgets a list once it leaves the page.
   _flipPositions: new WeakMap(),
+
+  // ---------- Site shell and home ----------
+
+  // The phone menu just opened: move focus to its first link, so keyboard and screen reader users
+  // land inside it. (Escape and closing are handled in C#, in NavBar.razor.)
+  focusFirstLink(container) {
+    container?.querySelector("a[href]")?.focus();
+  },
+
+  // Things marked data-reveal play their entrance once, when they first scroll into view (the home
+  // page's level path draws itself). The root gets "reveal-ready" first: only then does CSS hide
+  // them, so without JavaScript (or with reduced motion) everything is simply shown.
+  revealOnScroll(root) {
+    if (!root) return;
+    const items = root.querySelectorAll("[data-reveal]");
+    if (window.tradeground.prefersReducedMotion() || !("IntersectionObserver" in window)) {
+      items.forEach((item) => item.classList.add("is-visible"));
+      return;
+    }
+    root.classList.add("reveal-ready");
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          entry.target.classList.add("is-visible");
+          observer.unobserve(entry.target);
+        }
+      },
+      { threshold: 0.25 },
+    );
+    items.forEach((item) => observer.observe(item));
+  },
 };

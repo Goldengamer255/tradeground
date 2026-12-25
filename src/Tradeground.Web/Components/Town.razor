@@ -1,0 +1,110 @@
+@*
+    The home page's town: Tradeground drawn as a little market street, where every game is a building
+    you can walk into. One SVG draws the scene (sky, hills, buildings, bunting, street); real HTML links
+    sit on top of each building, so they work with the keyboard, screen readers and Blazor's navigation.
+    Hovering or focusing a link lifts its building and lights its windows (CSS :has, in site.css).
+
+    On first view the town "builds": buildings rise from the street one after another, then the
+    townsfolk pop up. After that it idles gently (bunting, smoke, the weathervane, the clock running
+    backwards, blinking). All of it is CSS and stops under reduced motion.
+
+    On phones the scene keeps its width and scrolls sideways inside its frame, like looking down a street.
+*@
+<div class="town-frame">
+    <div class="town">
+        <svg class="town-scene" viewBox="0 0 1200 440" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+            <defs>
+                <linearGradient id="town-sky" x1="0" y1="0" x2="0" y2="1">
+                    <stop class="sky-top" offset="0" />
+                    <stop class="sky-bottom" offset="1" />
+                </linearGradient>
+            </defs>
+            <rect class="town-sky" x="0" y="0" width="1200" height="440" />
+
+            @* Stars only show at night (dark mode). *@
+            <g class="town-stars">
+                <circle cx="120" cy="60" r="2" /><circle cx="260" cy="38" r="1.5" /><circle cx="420" cy="70" r="2" />
+                <circle cx="610" cy="34" r="1.5" /><circle cx="760" cy="80" r="2" /><circle cx="900" cy="40" r="1.5" />
+                <circle cx="1150" cy="150" r="2" /><circle cx="980" cy="120" r="1.5" /><circle cx="60" cy="140" r="1.5" />
+            </g>
+
+            @* The sun by day; at night a second circle bites into it to make a crescent moon. *@
+            <circle class="town-sun" cx="1080" cy="86" r="40" />
+            <circle class="town-moon-bite" cx="1098" cy="74" r="34" />
+
+            <g class="town-cloud c1">
+                <path d="M150 120 a22 22 0 0 1 40 -12 a28 28 0 0 1 52 8 a18 18 0 0 1 4 34 h-92 a16 16 0 0 1 -4 -30 Z" />
+            </g>
+            <g class="town-cloud c2">
+                <path d="M800 70 a18 18 0 0 1 32 -10 a24 24 0 0 1 44 6 a15 15 0 0 1 3 28 h-76 a13 13 0 0 1 -3 -24 Z" />
+            </g>
+
+            <path class="town-hill-back" d="M0 300 C140 230 260 250 380 280 C520 230 700 210 860 262 C980 220 1100 230 1200 262 L1200 440 L0 440 Z" />
+            <path class="town-hill-front" d="M0 340 C200 300 360 318 520 334 C700 300 900 296 1200 330 L1200 440 L0 440 Z" />
+
+            @* Round trees at the edges of town. *@
+            <g class="town-tree">
+                <rect x="1144" y="320" width="10" height="64" rx="3" /><circle cx="1149" cy="306" r="30" />
+            </g>
+            <g class="town-tree">
+                <rect x="18" y="330" width="9" height="56" rx="3" /><circle cx="22" cy="318" r="24" />
+            </g>
+
+            @* The buildings, left to right. Each sits in a group so CSS can lift it. *@
+            <g class="town-b town-b-house"><Building Kind="BuildingKind.House" X="44" Y="205" Width="160" Height="182" /></g>
+            <g class="town-b town-b-tower"><Building Kind="BuildingKind.Tower" X="238" Y="124" Width="120" Height="262" /></g>
+            <g class="town-b town-b-museum"><Building Kind="BuildingKind.Museum" X="398" Y="145" Width="240" Height="242" /></g>
+            <g class="town-b town-b-booth"><Building Kind="BuildingKind.Booth" X="690" Y="184" Width="220" Height="202" /></g>
+            <g class="town-b town-b-board"><Building Kind="BuildingKind.Board" X="962" Y="214" Width="152" Height="172" /></g>
+
+            @* Bunting strung between the buildings. *@
+            <g class="town-bunting b1">
+                <path class="bunting-string" d="M336 236 Q374 268 412 276" />
+                <path class="flag-a" d="M351 249 l9 2 l-6 10 Z" /><path class="flag-b" d="M370 261 l9 1 l-5 10 Z" /><path class="flag-a" d="M389 269 l9 1 l-4 10 Z" />
+            </g>
+            <g class="town-bunting b2">
+                <path class="bunting-string" d="M626 282 Q668 306 714 262" />
+                <path class="flag-b" d="M639 288 l9 1 l-5 10 Z" /><path class="flag-a" d="M656 290 l9 0 l-4 10 Z" /><path class="flag-b" d="M674 287 l9 -1 l-3 10 Z" /><path class="flag-a" d="M692 279 l8 -3 l-2 10 Z" />
+            </g>
+
+            @* Lamp posts along the street. *@
+            <g class="town-lamp">
+                <path d="M378 384 L378 300" /><rect x="370" y="286" width="16" height="16" rx="4" />
+            </g>
+            <g class="town-lamp">
+                <path d="M934 384 L934 300" /><rect x="926" y="286" width="16" height="16" rx="4" />
+            </g>
+
+            @* The street: cobbles drawn as short dashes. *@
+            <rect class="town-street" x="0" y="384" width="1200" height="56" />
+            <path class="town-kerb" d="M0 384 L1200 384" />
+            <path class="town-cobbles" d="M20 404 L60 404 M90 418 L130 418 M170 402 L210 402 M260 422 L300 422 M340 406 L380 406 M430 420 L470 420 M520 404 L560 404 M610 422 L650 422 M700 406 L740 406 M790 420 L830 420 M880 404 L920 404 M970 422 L1010 422 M1060 406 L1100 406 M1140 420 L1180 420" />
+        </svg>
+
+        @* The townsfolk, standing in the street in front of their favourite places. *@
+        <div class="town-folk tf-holly"><BotAvatar Kind="BotKind.HollyHolder" Size="64" /></div>
+        <div class="town-folk tf-tom"><BotAvatar Kind="BotKind.TrendTom" Size="64" /></div>
+        <div class="town-folk tf-pete"><BotAvatar Kind="BotKind.PanicPete" Size="64" /></div>
+        <div class="town-folk tf-dana"><BotAvatar Kind="BotKind.DipDana" Size="64" /></div>
+
+        @* The real links: one over each building, with a hanging sign that names it. *@
+        <nav class="town-spots" aria-label="Places in town">
+            <a class="town-spot spot-house" href="me">
+                <span class="town-sign">Your house<span class="visually-hidden">: your dashboard</span></span>
+            </a>
+            <a class="town-spot spot-tower" href="chart">
+                <span class="town-sign"><span class="sign-level">Easy</span> Up or Down</span>
+            </a>
+            <a class="town-spot spot-museum" href="history">
+                <span class="town-sign"><span class="sign-level">Medium</span> Trade Through History</span>
+            </a>
+            <a class="town-spot spot-booth" href="market-maker">
+                <span class="town-sign"><span class="sign-level">Advanced</span> Market Maker</span>
+            </a>
+            <a class="town-spot spot-board" href="leaderboard">
+                <span class="town-sign">Leaderboard</span>
+            </a>
+        </nav>
+    </div>
+</div>
+<p class="town-hint" aria-hidden="true">Swipe to look around town</p>

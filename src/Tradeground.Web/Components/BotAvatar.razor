@@ -1,0 +1,161 @@
+@*
+    One of the four townsfolk (the computer traders), drawn as a small SVG character.
+    Every character shares one build (a coloured body, a navy outline, two eyes, a mouth, rosy cheeks)
+    and one accessory that tells you how they trade: Holly's holly sprig, Tom's cap with an up-arrow,
+    Pete's frazzled tufts and Dana's swimming goggles ("buy the dip").
+
+    The mood changes the face and pose: Idle, Happy, Worried (brows up, a sweat drop) or Celebrating
+    (arms up). Blinking, bouncing and wincing are CSS animations in site.css (.bot), so they stop by
+    themselves under reduced motion. Sizes and positions are SVG attributes, never inline styles,
+    because the security policy forbids those.
+
+    Decorative by default (screen readers skip it, so always write the name nearby); pass Label to make
+    it an image with a name.
+*@
+@if (Kind is { } kind)
+{
+    <svg class="bot bot-@Slug(kind) mood-@Mood.ToString().ToLowerInvariant() @(Still ? "still" : "") @Class"
+         viewBox="0 0 64 64" width="@Size" height="@Size"
+         role="@(Label is null ? null : "img")" aria-label="@Label" aria-hidden="@(Label is null ? "true" : null)" focusable="false">
+        <g class="bot-figure">
+            @* Behind the body: Pete's tufts stick up from behind his head. *@
+            @if (kind == BotKind.PanicPete)
+            {
+                <path class="bot-body" d="M19 24 L22 8 L28 17 L33 4 L37 16 L43 7 L45 24 Z" />
+            }
+
+            @* Arms go up when celebrating, behind the body so they look attached. *@
+            @if (Mood == BotMood.Celebrating)
+            {
+                <path class="bot-arm" d="M15 42 Q6 34 7 22" />
+                <path class="bot-arm" d="M49 42 Q58 34 57 22" />
+                <circle class="bot-body" cx="7" cy="21" r="3.2" />
+                <circle class="bot-body" cx="57" cy="21" r="3.2" />
+            }
+
+            @switch (kind)
+            {
+                case BotKind.HollyHolder:
+                    <ellipse class="bot-body" cx="32" cy="40" rx="23" ry="20" />
+                    break;
+                case BotKind.TrendTom:
+                    <rect class="bot-body" x="12" y="16" width="40" height="44" rx="17" />
+                    break;
+                case BotKind.PanicPete:
+                    <path class="bot-body" d="M32 18 C46 18 54 28 54 40 C54 52 45 60 32 60 C19 60 10 52 10 40 C10 28 18 18 32 18 Z" />
+                    break;
+                default:
+                    <path class="bot-body" d="M32 15 C44 15 52 25 52 37 L52 46 C52 54 45 60 32 60 C19 60 12 54 12 46 L12 37 C12 25 20 15 32 15 Z" />
+                    break;
+            }
+
+            @* A soft highlight on the body: makes the flat shape feel round. *@
+            <path class="bot-shine" d="M20 30 Q22 24 28 22" />
+
+            @* The accessory that says how they trade. *@
+            @switch (kind)
+            {
+                case BotKind.HollyHolder:
+                    <path class="bot-leaf" d="M32 21 C27 13 19 13 15 16 C20 17 24 21 32 21 Z" />
+                    <path class="bot-leaf" d="M32 21 C37 13 45 13 49 16 C44 17 40 21 32 21 Z" />
+                    <circle class="bot-berry" cx="30" cy="20" r="3" />
+                    <circle class="bot-berry" cx="34.5" cy="18.5" r="3" />
+                    break;
+                case BotKind.TrendTom:
+                    <path class="bot-cap" d="M13 31 C13 19 21 12 32 12 C43 12 51 19 51 31 Z" />
+                    <path class="bot-cap" d="M45 28 L61 30.5 C61 33.5 57 34.5 51 33.5 L45 32 Z" />
+                    <path class="bot-cap-arrow" d="M27.5 25 L32 19.5 L36.5 25 M32 19.5 L32 29" />
+                    break;
+                case BotKind.DipDana:
+                    <path class="bot-strap" d="M12 27 L52 27" />
+                    <circle class="bot-lens" cx="25" cy="26" r="6" />
+                    <circle class="bot-lens" cx="39" cy="26" r="6" />
+                    <path class="bot-lens-shine" d="M22 24 Q23.5 22 25.5 22 M36 24 Q37.5 22 39.5 22" />
+                    break;
+            }
+
+            <circle class="bot-cheek" cx="18.5" cy="46" r="3.2" />
+            <circle class="bot-cheek" cx="45.5" cy="46" r="3.2" />
+
+            @* The face. Eyes are one group so they can blink together. *@
+            <g class="bot-eyes">
+                @if (Mood is BotMood.Happy or BotMood.Celebrating || (Mood == BotMood.Idle && kind == BotKind.HollyHolder))
+                {
+                    @* Happy closed eyes: two little arches. *@
+                    <path class="bot-line" d="M21 39 Q25 34.5 29 39" />
+                    <path class="bot-line" d="M35 39 Q39 34.5 43 39" />
+                }
+                else
+                {
+                    var big = kind == BotKind.PanicPete || Mood == BotMood.Worried;
+                    var look = kind == BotKind.TrendTom ? 1.6 : 0;
+                    var down = Mood == BotMood.Worried ? 1.2 : 0;
+                    <circle class="bot-eye" cx="25" cy="38" r="@(big ? "6" : "5.2")" />
+                    <circle class="bot-eye" cx="39" cy="38" r="@(big ? "6" : "5.2")" />
+                    <circle class="bot-pupil" cx="@Num(25 + look)" cy="@Num(38 + down)" r="@(big ? "2.1" : "2.7")" />
+                    <circle class="bot-pupil" cx="@Num(39 + look)" cy="@Num(38 + down)" r="@(big ? "2.1" : "2.7")" />
+                }
+            </g>
+
+            @if (Mood == BotMood.Worried)
+            {
+                @* Brows raised in the middle, and a sweat drop. *@
+                <path class="bot-line" d="M19.5 31 L28 28.5" />
+                <path class="bot-line" d="M44.5 31 L36 28.5" />
+                <path class="bot-sweat" d="M52 18 C52 18 48 24 48 26.5 A4 4 0 0 0 56 26.5 C56 24 52 18 52 18 Z" />
+            }
+
+            @switch (Mood)
+            {
+                case BotMood.Happy:
+                    <path class="bot-line" d="M25 46.5 Q32 53.5 39 46.5" />
+                    break;
+                case BotMood.Celebrating:
+                    <path class="bot-mouth" d="M24.5 46 Q32 57 39.5 46 Z" />
+                    break;
+                case BotMood.Worried:
+                    <path class="bot-line" d="M25.5 51 Q28.75 47.5 32 51 Q35.25 54.5 38.5 51" />
+                    break;
+                default:
+                    if (kind == BotKind.PanicPete)
+                    {
+                        <path class="bot-line" d="M27 50 Q30 48.5 32 50 Q34 51.5 37 49.5" />
+                    }
+                    else
+                    {
+                        <path class="bot-line" d="M27 48 Q32 52 37 48" />
+                    }
+                    break;
+            }
+        </g>
+    </svg>
+}
+
+@code {
+    /// <summary>Which character. Null draws nothing, so a person's name can be passed through FromName safely.</summary>
+    [Parameter] public BotKind? Kind { get; set; }
+
+    [Parameter] public BotMood Mood { get; set; } = BotMood.Idle;
+
+    /// <summary>Width and height in pixels.</summary>
+    [Parameter] public int Size { get; set; } = 48;
+
+    /// <summary>A name for screen readers. Leave empty when the name is already written next to it.</summary>
+    [Parameter] public string? Label { get; set; }
+
+    /// <summary>True stops blinking and idling, for small avatars in busy lists.</summary>
+    [Parameter] public bool Still { get; set; }
+
+    [Parameter] public string? Class { get; set; }
+
+    public static string Slug(BotKind kind) => kind switch
+    {
+        BotKind.HollyHolder => "holly",
+        BotKind.TrendTom => "tom",
+        BotKind.PanicPete => "pete",
+        _ => "dana",
+    };
+
+    // SVG numbers always use a dot, whatever language the browser is set to.
+    private static string Num(double value) => value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+}

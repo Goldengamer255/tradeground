@@ -1,0 +1,137 @@
+@*
+    The top bar: logo, the main places, and the account link. It sticks to the top while you scroll.
+
+    On wide screens every link sits in the bar. Below 1080px they fold into a menu behind a "Menu"
+    button (a disclosure: the button says whether it's open with aria-expanded). Opening it moves focus
+    to the first link, Escape closes it and puts focus back on the button, and following a link or
+    tapping outside closes it too. No inline scripts: Blazor handles the clicks and keys, and one small
+    helper in tradeground.js moves the focus.
+*@
+@implements IDisposable
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+<header class="topbar @(open ? "menu-open" : "")" @onkeydown="OnKeyDown">
+    <div class="topbar-inner">
+        <a class="logo" href="" aria-label="Tradeground, home">
+            @* The logo: a little market stall with a striped awning and a rising chart in its window. *@
+            <svg class="logo-mark" viewBox="0 0 40 40" width="40" height="40" aria-hidden="true" focusable="false">
+                <rect class="lm-wall" x="6" y="15" width="28" height="21" rx="3" />
+                <path class="lm-roof" d="M3 15 L8 6 L32 6 L37 15 Z" />
+                <path class="lm-stripe" d="M14.5 6 L13 15 M25.5 6 L27 15" />
+                <rect class="lm-candle lm-c1" x="11" y="25" width="4" height="7" rx="1" />
+                <rect class="lm-candle lm-c2" x="18" y="21" width="4" height="11" rx="1" />
+                <rect class="lm-candle lm-c3" x="25" y="18" width="4" height="14" rx="1" />
+            </svg>
+            <span class="logo-word" aria-hidden="true">Tradeground</span>
+        </a>
+
+        <nav class="nav @(open ? "open" : "")" id="site-menu" aria-label="Main" @ref="menu">
+            <ul class="nav-list">
+                <li>
+                    <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
+                        <span class="nav-icon" aria-hidden="true"><Building Kind="BuildingKind.House" Size="30" /></span>
+                        <span class="nav-text">Home<small>The town square: every game</small></span>
+                    </NavLink>
+                </li>
+                <li>
+                    <NavLink class="nav-link" href="chart">
+                        <span class="nav-icon" aria-hidden="true"><Building Kind="BuildingKind.Tower" Size="20" /></span>
+                        <span class="nav-text">Up or Down<small>Easy: call a real chart</small></span>
+                    </NavLink>
+                </li>
+                <li>
+                    <NavLink class="nav-link" href="history">
+                        <span class="nav-icon" aria-hidden="true"><Building Kind="BuildingKind.Museum" Size="34" /></span>
+                        <span class="nav-text">Trade Through History<small>Medium: trade a hidden real market</small></span>
+                    </NavLink>
+                </li>
+                <li>
+                    <NavLink class="nav-link" href="market-maker">
+                        <span class="nav-icon" aria-hidden="true"><Building Kind="BuildingKind.Booth" Size="34" /></span>
+                        <span class="nav-text">Market Maker<small>Advanced: run the booth with friends</small></span>
+                    </NavLink>
+                </li>
+                <li>
+                    <NavLink class="nav-link" href="leaderboard">
+                        <span class="nav-icon" aria-hidden="true"><Building Kind="BuildingKind.Board" Size="30" /></span>
+                        <span class="nav-text">Leaderboard<small>Best callers and best returns</small></span>
+                    </NavLink>
+                </li>
+            </ul>
+            @* Only in the phone menu: the pages that otherwise live in the footer. *@
+            <ul class="nav-extra">
+                <li><NavLink href="about">About</NavLink></li>
+                <li><NavLink href="contact">Contact</NavLink></li>
+                <li><NavLink href="disclaimer">Disclaimer</NavLink></li>
+            </ul>
+        </nav>
+
+        <div class="topbar-end">
+            @* "Sign in" or the player's name; shows nothing when the server has no accounts. *@
+            <AccountMenu />
+            <button class="menu-btn" type="button" aria-expanded="@(open ? "true" : "false")" aria-controls="site-menu"
+                    @onclick="Toggle" @ref="button">
+                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+                    <path class="mb-top" d="M4 7 H20" />
+                    <path class="mb-mid" d="M4 12 H20" />
+                    <path class="mb-bot" d="M4 17 H20" />
+                </svg>
+                <span class="menu-btn-text">@(open ? "Close" : "Menu")</span>
+            </button>
+        </div>
+    </div>
+</header>
+
+@* Tapping outside the open menu closes it. Only shown (by CSS) when the menu is a drop-down. *@
+@if (open)
+{
+    <div class="nav-scrim" @onclick="Close"></div>
+}
+
+@code {
+    private bool open;
+    private bool focusMenu;
+    private ElementReference menu;
+    private ElementReference button;
+
+    protected override void OnInitialized() => Nav.LocationChanged += OnLocationChanged;
+
+    private void Toggle()
+    {
+        open = !open;
+        focusMenu = open;
+    }
+
+    private void Close() => open = false;
+
+    private async Task OnKeyDown(KeyboardEventArgs e)
+    {
+        if (open && e.Key == "Escape")
+        {
+            open = false;
+            await button.FocusAsync();
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusMenu)
+        {
+            focusMenu = false;
+            await JS.InvokeVoidAsync("tradeground.focusFirstLink", menu);
+        }
+    }
+
+    // Following a link closes the menu (the page underneath changes).
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        if (open)
+        {
+            open = false;
+            _ = InvokeAsync(StateHasChanged);
+        }
+    }
+
+    public void Dispose() => Nav.LocationChanged -= OnLocationChanged;
+}
