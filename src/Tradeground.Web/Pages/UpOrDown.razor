@@ -145,7 +145,7 @@
                         @for (var i = 0; i < 7; i++)
                         {
                             var outcome = i < Recent.Count ? Recent[i] : (bool?)null;
-                            var css = i >= Recent.Count ? "lantern" : outcome switch { true => "lantern lit", false => "lantern out", _ => "lantern flat" };
+                            var css = i >= Recent.Count ? "uod-lantern" : outcome switch { true => "uod-lantern lit", false => "uod-lantern out", _ => "uod-lantern flat" };
                             @* The newest result is redrawn (new key) when a call lands, so it swings in. *@
                             var pipKey = i == 0 ? $"newest-{Recent.Count}-{Stats.Right}-{Stats.Wrong}-{Stats.Flat}" : $"pip-{i}";
                             <span class="@(i == 0 && Recent.Count > 0 ? css + " new" : css)" @key="pipKey" aria-hidden="true"></span>

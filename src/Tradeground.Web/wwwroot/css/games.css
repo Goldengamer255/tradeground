@@ -1105,7 +1105,9 @@ button.g-level:active { transform: scale(0.98); }
   font-size: var(--step--1);
 }
 
-/* The lanterns hang from a sagging string: each one sits a little lower towards the middle. */
+/* The lanterns hang from a sagging string: each one sits a little lower towards the middle. Named
+   uod-lantern, not lantern: the dashboard's streak lantern (account.css) is .lantern, and sharing the
+   name shrank it to one of these 18px pips. */
 .uod-lanterns {
   position: relative;
   display: grid;
@@ -1131,7 +1133,7 @@ button.g-level:active { transform: scale(0.98); }
   vector-effect: non-scaling-stroke;
 }
 
-.lantern {
+.uod-lantern {
   position: relative;
   justify-self: center;
   width: 18px;
@@ -1143,7 +1145,7 @@ button.g-level:active { transform: scale(0.98); }
 }
 
 /* The cord from the string down to the lantern's cap. */
-.lantern::before {
+.uod-lantern::before {
   content: "";
   position: absolute;
   top: -10px;
@@ -1153,31 +1155,31 @@ button.g-level:active { transform: scale(0.98); }
   background: var(--tan);
 }
 
-.lantern:nth-of-type(1), .lantern:nth-of-type(7) { translate: 0 2px; }
-.lantern:nth-of-type(2), .lantern:nth-of-type(6) { translate: 0 7px; }
-.lantern:nth-of-type(3), .lantern:nth-of-type(5) { translate: 0 10px; }
-.lantern:nth-of-type(4) { translate: 0 11px; }
+.uod-lantern:nth-of-type(1), .uod-lantern:nth-of-type(7) { translate: 0 2px; }
+.uod-lantern:nth-of-type(2), .uod-lantern:nth-of-type(6) { translate: 0 7px; }
+.uod-lantern:nth-of-type(3), .uod-lantern:nth-of-type(5) { translate: 0 10px; }
+.uod-lantern:nth-of-type(4) { translate: 0 11px; }
 
 /* A right call: a lit lantern, glowing. */
-.lantern.lit {
+.uod-lantern.lit {
   border: 2px solid var(--line);
   background: var(--sun);
   box-shadow: 0 0 14px 2px color-mix(in srgb, var(--sun) 60%, transparent);
 }
 
 /* A wrong call: the lantern is out, with a slash through it (the shape says it, not only the colour). */
-.lantern.out {
+.uod-lantern.out {
   border: 2px solid var(--tan);
   background: linear-gradient(135deg, transparent 42%, var(--down) 42% 58%, transparent 58%);
 }
 
 /* Flat: half lit. */
-.lantern.flat {
+.uod-lantern.flat {
   border: 2px solid var(--tan);
   background: linear-gradient(to top, var(--tan) 50%, transparent 50%);
 }
 
-.lantern.new { animation: g-swing-in 700ms var(--ease-back) both; }
+.uod-lantern.new { animation: g-swing-in 700ms var(--ease-back) both; }
 
 /* ---------- Right and wrong tallies ---------- */
 

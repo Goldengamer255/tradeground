@@ -48,7 +48,8 @@ public sealed partial class HistoryAndAccountTests(LiveApp app)
     /// <summary>
     /// The front of the house on a wide screen: the name sign and the streak lantern sit side by side and
     /// never on top of each other. They once did, because the home page's teaser shared the class name
-    /// "house" and its two-column grid squeezed the whole header into 40% of the card.
+    /// "house" and its two-column grid squeezed the whole header into 40% of the card; and the lantern
+    /// shared "lantern" with Up or Down's small lanterns.
     /// </summary>
     [DatabaseFact]
     public async Task On_a_wide_screen_the_dashboards_name_and_streak_sit_side_by_side()
@@ -65,6 +66,11 @@ public sealed partial class HistoryAndAccountTests(LiveApp app)
         Assert.True(front.Width > 0.9 * (await BoxOf(page, ".house")).Width, "the front of the house fills its card");
         Assert.True(sign.X + sign.Width <= lantern.X, $"the name sign ({sign.X}-{sign.X + sign.Width}) ends before the lantern starts ({lantern.X})");
         Assert.True(sign.Width > 300, $"the name sign has room ({sign.Width}px)");
+
+        // The lantern picture is drawn at its own size, not as one of Up or Down's small lanterns
+        // (they once shared the class name "lantern", which shrank this one to 18px).
+        var picture = await BoxOf(page, ".house-lantern svg.lantern");
+        Assert.True(picture.Width >= 70, $"the streak lantern is full size ({picture.Width}px wide)");
     }
 
     /// <summary>Creates an account with a made-up name and signs in; returns the display name.</summary>
