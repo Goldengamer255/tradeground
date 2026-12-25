@@ -90,8 +90,10 @@ public sealed class BalanceSimulationTests(ITestOutputHelper output)
         while (true)
         {
             var before = room.Account(Player).Cash;
-            foreach (var quantity in new long[] { 1, 10, 50 })
+            foreach (var size in new long[] { 1, 10, 50 })
             {
+                // Prices climb past 500 in some scenarios, so cap the size at what half the cash buys.
+                var quantity = Math.Max(1, Math.Min(size, room.AffordableBuy(Player) / 2));
                 var cashBefore = room.Account(Player).Cash;
                 room.Submit(OrderRequest.Market(Player, Side.Buy, quantity)).FilledQuantity.ShouldBe(quantity);
                 room.Submit(OrderRequest.Market(Player, Side.Sell, quantity)).FilledQuantity.ShouldBe(quantity);
