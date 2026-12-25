@@ -71,7 +71,7 @@ An important design choice: **a rejected order is a 200**, not a 400. Why?
 // 200 OK with Status = Rejected. 400 is reserved for requests that are malformed.
 return Results.Ok(o.Result.ToResponse());
 ```
-From [`RoomEndpoints.cs` lines 203-205](../../src/Tradeground.Api/Endpoints/RoomEndpoints.cs#L203-L205).
+From [`RoomEndpoints.cs` lines 226-228](../../src/Tradeground.Api/Endpoints/RoomEndpoints.cs#L226-L228).
 
 "You don't have enough cash" isn't a broken request. It's a perfectly good request with a "no" answer,
 like an exchange's reject message.
@@ -84,7 +84,7 @@ JSON is the body format both sides agree on. One setting in `Program.cs` makes e
 // Enums travel as "Buy"/"Sell" instead of 0/1: readable, and safe if the enum is reordered.
 builder.Services.Configure<JsonOptions>(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 ```
-From [`Program.cs` lines 17-18](../../src/Tradeground.Api/Program.cs#L17-L18).
+From [`Program.cs` lines 18-19](../../src/Tradeground.Api/Program.cs#L18-L19).
 
 If enums were numbers and someone added a value in the middle of `Side`, `1` would suddenly mean
 something else. Words can't drift like that.
@@ -129,7 +129,7 @@ builder.Services.AddHealthChecks();
 
 builder.AddAccounts();
 ```
-From [`Program.cs` lines 15-39](../../src/Tradeground.Api/Program.cs#L15-L39).
+From [`Program.cs` lines 16-40](../../src/Tradeground.Api/Program.cs#L16-L40).
 
 Everything is a **singleton** (one instance for the whole app): the registries hold every live room in
 memory, so there must be exactly one of each. `AddAccounts()` (an extension method, lesson 02) adds the
@@ -161,7 +161,7 @@ app.Use(async (context, next) =>
     }
 });
 ```
-From [`Program.cs` lines 41-58](../../src/Tradeground.Api/Program.cs#L41-L58).
+From [`Program.cs` lines 47-64](../../src/Tradeground.Api/Program.cs#L47-L64).
 
 That custom middleware wraps **everything after it** in a `try`. If any endpoint throws
 `RoomBusyException` (a full mailbox, Part E), the request becomes a polite 503 with "try again in 1
@@ -197,7 +197,7 @@ app.MapFallbackToFile("index.html");
 
 app.Run();
 ```
-From [`Program.cs` lines 90-102](../../src/Tradeground.Api/Program.cs#L90-L102).
+From [`Program.cs` lines 89-101](../../src/Tradeground.Api/Program.cs#L89-L101).
 
 - `/health` lets Azure check the app is alive (lesson 12).
 - `/hubs/market` is the SignalR hub (lesson 07).
@@ -290,7 +290,7 @@ the body, registered services from DI, and special types like `HttpRequest` or `
 
     return Results.Ok(o.Result.ToResponse());
 ```
-From [`RoomEndpoints.cs` lines 173-205](../../src/Tradeground.Api/Endpoints/RoomEndpoints.cs#L173-L205).
+From [`RoomEndpoints.cs` lines 189-228](../../src/Tradeground.Api/Endpoints/RoomEndpoints.cs#L189-L228).
 
 1. No such room: **404**.
 2. Read the seat key from the header. The trader's id **is** their secret key.
@@ -336,7 +336,7 @@ Most players don't sign in. So when you create or join a room, the server gives 
 /// <summary>128 random bits as hex: unguessable, so it can act as a bearer key.</summary>
 public static string NewToken() => Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
 ```
-From [`RoomRegistry.cs` lines 38-39](../../src/Tradeground.Api/Rooms/RoomRegistry.cs#L38-L39).
+From [`RoomRegistry.cs` lines 114-115](../../src/Tradeground.Api/Rooms/RoomRegistry.cs#L114-L115).
 
 - `RandomNumberGenerator` is .NET's **cryptographic** random generator. Not SplitMix64 (lesson 04),
   which is predictable by design.
@@ -375,7 +375,7 @@ if (!Secrets.Matches(http.Headers[HostKeyHeader].ToString(), room.HostKey))
     return Results.Unauthorized();
 }
 ```
-From [`RoomEndpoints.cs` lines 246-249](../../src/Tradeground.Api/Endpoints/RoomEndpoints.cs#L246-L249).
+From [`RoomEndpoints.cs` lines 269-272](../../src/Tradeground.Api/Endpoints/RoomEndpoints.cs#L269-L272).
 
 And `Matches`:
 
@@ -387,7 +387,7 @@ public static bool Matches(string? provided, string expected) =>
         System.Text.Encoding.UTF8.GetBytes(provided),
         System.Text.Encoding.UTF8.GetBytes(expected));
 ```
-From [`RoomRegistry.cs` lines 41-46](../../src/Tradeground.Api/Rooms/RoomRegistry.cs#L41-L46).
+From [`RoomRegistry.cs` lines 117-122](../../src/Tradeground.Api/Rooms/RoomRegistry.cs#L117-L122).
 
 **Why not just `provided == expected`?** A normal string comparison stops at the **first different
 character**. So a guess with the right first character takes a tiny bit longer to reject than one with a
@@ -410,7 +410,7 @@ are compared directly against one stored value, use `Matches`.
 private const string CodeAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 private const int CodeLength = 6;
 ```
-From [`RoomRegistry.cs` lines 11-13](../../src/Tradeground.Api/Rooms/RoomRegistry.cs#L11-L13).
+From [`RoomRegistry.cs` lines 30-32](../../src/Tradeground.Api/Rooms/RoomRegistry.cs#L30-L32).
 
 A 6-character code is easy to share but **not** a secret: it only lets you see a room or join it. Doing
 things in a room needs the 128-bit key.
@@ -605,7 +605,7 @@ var joined = await room.Ask(r =>
     return new JoinOutcome(joinedPlayer, null, r.Players.Count);
 });
 ```
-From [`RoomEndpoints.cs` lines 87-110](../../src/Tradeground.Api/Endpoints/RoomEndpoints.cs#L87-L110).
+From [`RoomEndpoints.cs` lines 103-126](../../src/Tradeground.Api/Endpoints/RoomEndpoints.cs#L103-L126).
 
 If the endpoint did `await room.Ask(r => r.IsNameTaken(name))` and then, separately,
 `await room.Ask(r => r.Join(...))`, another join could slip in **between** the two. Both players would
