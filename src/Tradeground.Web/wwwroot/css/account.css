@@ -6,7 +6,7 @@
    Charts are SVG drawn by Razor (see Services/DashboardCharts.cs). Their colours come from classes here,
    never from attributes, so light and dark mode both work. */
 
-/* One series colour for every chart on the dashboard: the up/gain cobalt, in the brighter shade dark
+/* One series colour for every chart on the dashboard: the up/gain green, in the brighter shade dark
    mode uses for candles so thin lines and small squares stay visible (3:1 or more on both surfaces). */
 .dash,
 .account-page {
@@ -15,33 +15,33 @@
 
 /* ===================================================================== Account menu (top bar) */
 
-/* Sits on the dark top bar ("screen"), so it uses the on-screen colours in both modes. */
+/* Sits on the cream top bar: a chunky pill, like the other things you can press. */
 .account-link {
   display: inline-flex;
   align-items: center;
   gap: var(--s-2);
   min-height: 2.75rem;
-  padding: 0.3rem 0.95rem;
+  padding: 0.3rem 1rem;
+  border: 2px solid var(--outline);
   border-radius: var(--r-pill);
-  background: rgb(255 255 255 / 0.06);
-  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.16);
-  color: var(--on-screen);
-  font: 600 var(--step--1) var(--ui);
+  background: var(--surface);
+  box-shadow: 0 3px 0 var(--outline);
+  color: var(--ink);
+  font: 700 var(--step--1) var(--ui);
   text-decoration: none;
   white-space: nowrap;
-  transition: box-shadow var(--dur-hover) ease, background-color var(--dur-hover) ease;
+  transition: transform var(--dur-press) var(--ease-out), box-shadow var(--dur-press) var(--ease-out), background-color var(--dur-hover) ease;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .account-link:hover {
-    background: rgb(255 255 255 / 0.1);
-    box-shadow: inset 0 0 0 1.5px var(--sun);
+    background: var(--sun-soft);
   }
 }
 
-/* Focus rings on dark screens are sun, as everywhere else on them. */
-.account-link:focus-visible {
-  outline-color: var(--sun);
+.account-link:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--outline);
 }
 
 .account-link.signed-in {
@@ -55,9 +55,11 @@
   place-items: center;
   flex: none;
   background: var(--sun);
-  color: #18203a;
+  color: var(--on-sun);
   font-family: var(--display);
-  font-weight: 800;
+  font-variation-settings: var(--display-axes);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 2px var(--outline);
 }
 
 .account-avatar {
@@ -853,7 +855,7 @@
 
 @media (prefers-color-scheme: dark) {
   .danger-confirm {
-    color: #18203a;
+    color: var(--on-sun);
   }
 }
 
@@ -911,9 +913,9 @@
   font: 800 var(--step--1) var(--display);
 }
 
-.board-rank.rank-1 { background: var(--sun); color: #18203a; box-shadow: none; }
-.board-rank.rank-2 { background: #d9dde9; color: #18203a; box-shadow: none; }
-.board-rank.rank-3 { background: #f0c9a6; color: #18203a; box-shadow: none; }
+.board-rank.rank-1 { background: var(--sun); color: var(--on-sun); box-shadow: none; }
+.board-rank.rank-2 { background: #d9dde9; color: var(--on-sun); box-shadow: none; }
+.board-rank.rank-3 { background: #f0c9a6; color: var(--on-sun); box-shadow: none; }
 
 /* ===================================================================== Smaller screens */
 

@@ -1,177 +1,256 @@
-# Tradeground design system: "Open Outcry"
+# Tradeground design system: "Market Town"
 
-The colour and noise of an old trading pit (bright jackets, badges, shouted prices, paper tickets),
-organised with the calm of a modern exchange screen. Lively enough that a beginner wants to press the
-buttons, precise enough that someone from a trading desk recognises the order book, the ladder and the
-tape. Not a SaaS template, and not a casino: nothing flashes unless the market changed.
+Tradeground is a little illustrated **market town** you walk around. Every game is a building:
+Up or Down is the weathervane tower (which way is the wind blowing?), Trade Through History is the clock
+tower museum (step back in time), Market Maker is the exchange booth with the striped awning, the
+leaderboard is the town noticeboard and your dashboard is your own house. The four computer traders,
+Holly Holder, Trend Tom, Panic Pete and Dip Dana, are the townsfolk who live there.
+
+It should feel bright, warm and handmade (cream paper, thick rounded outlines, stitched edges, chunky
+buttons you want to press) and still credible to someone from a trading desk: the order book, the
+candles and the numbers stay precise, tabular and honest. Not a casino, and not a SaaS template.
 
 Everything below lives in [`src/Tradeground.Web/wwwroot/css/app.css`](../src/Tradeground.Web/wwwroot/css/app.css)
-as CSS custom properties and classes. New pages (and their own stylesheets, such as `css/history.css`
-or `css/account.css`) should use these names, never raw colours or sizes.
+(tokens, components, game screens) and [`css/site.css`](../src/Tradeground.Web/wwwroot/css/site.css)
+(the top bar, footer, home page, town, characters and content pages). Pages use these names, never raw
+colours or sizes.
+
+## How the direction was chosen
+
+The owner asked for "bright and playful" and later shared a reference they loved: an illustrated
+village website where each part of the site is a place you visit, in deep navy, plum, aubergine,
+maroon, rust and tan on warm cream, with a characterful serif and tactile, stitched details. The
+direction takes that spirit (a place, not a page) and makes it Tradeground's own: a market town, because
+markets started as town squares and stalls. It was not copied from any one site; no art, names or copy
+come from the reference.
+
+### Plan, reviewed against the brief
+
+| Decision | First idea | Review | Final |
+|---|---|---|---|
+| Hero | Big headline + a live chart card beside it | That is the default fintech hero; nothing says "playground" | Headline above an illustrated town panorama; each building is a real link into its game |
+| Signature element | A ticker tape | Every finance site has one | The town itself, plus a footpath between the three games drawn as a rising price line (the "level path") |
+| Colour | Bright primaries on white | The owner rejected generic; the reference is cozy and rich | Cream paper, navy ink, plum/rust/tan for illustration, sun yellow for the main action, green and coral only for market direction |
+| Type | Keep the grotesque display face | Doesn't match the handmade warmth the owner pointed to | Fraunces (soft, slightly wonky serif) for display, IBM Plex Sans for UI and every number |
+| Cards | Identical rounded cards with soft shadows | The SaaS-card tell | Few cards; the ones that are choices get thick outlines, a solid edge and a sun "halo" when picked; information is flat |
+| Labels | Small caps eyebrows above sections | Template chrome | No eyebrows. Level badges only where they carry information (Easy, Medium, Advanced) |
+| Numbers | Big stat row "120 / 5 / $0" | The default stats treatment | Facts appear as small painted "town signs" under the hero buttons, in a sentence-like row |
+
+The one known risk: cream paper with a serif display is a common generated look. Here it is the
+owner's explicit reference, so it stays, and it is pushed away from the default by the illustration,
+navy (not black) ink, chunky outlines and the characters.
 
 ## Principles
 
-1. **Colour means market direction.** Cobalt is up, buy and gain; tangerine is down, sell and loss. Never
-   green and red: blue/orange stays readable for red-green colour blindness. Sun yellow is for "look here"
-   (news, your own die, the room code, the result stamp). Mint appears only on a right call.
-2. **Things you can press have an edge.** Buttons, game cards and result cards sit on a solid,
-   unblurred "edge" shadow, which flattens when pressed. Plain information (panels, tables) is flat with
-   a 2px border. Only overlays (dialog, toast) get a soft lift.
-3. **Screens are dark, paper is light.** The top bar, ticker, hero chart, streak and toasts are dark
-   "trading screens" in both colour schemes; everything else sits on paper. That contrast is the brand.
-4. **Motion explains a change.** A new candle grows out of its slot, a changed order book level flashes
-   once, a new trade drops in at the top of the tape, a die turns over. Nothing loops except the live
-   things (ticker, the "?" over the future, live dots), and everything stops under reduced motion.
-5. **One loud moment per screen.** Home: the headline and the playable chart. Up or Down: the future
-   printing and the verdict. Market Maker: the room code board and the settlement stamp.
-
-The direction was chosen from the project, the audience and the existing brand (cobalt, tangerine, sun,
-Bricolage Grotesque, IBM Plex Sans), not from a library of reference sites.
+1. **The site is a place.** Navigation is "walking": the home page is the town, games are buildings,
+   characters live there. Copy talks about visiting, not "features".
+2. **Colour means something.** Sun yellow = the main thing to press, and "look here". Green (with ▲ and
+   the word "up") = up, buy, gain. Coral (with ▼ and "down") = down, sell, loss. They are never the only
+   signal: green leans blue and coral leans orange, so they still separate for red-green colour
+   blindness, and an arrow or word always goes with them. Plum, rust and tan are for illustration only.
+3. **Things you can press are chunky.** Buttons and choice cards have a thick navy outline and a solid
+   edge underneath that flattens when pressed. Plain information (panels, tables, prose) is flat with a
+   thin tan line. Only overlays (dialogs, toasts, the phone menu) get a soft shadow.
+4. **Handmade, not decorated.** Stitched dashed edges, paper grain and hand-drawn squiggles appear where
+   they help (a join card, a step, the footer skyline), never everywhere.
+5. **Motion explains or delights, never blocks.** The town idles gently (flags, smoke, a blinking window,
+   townsfolk blinking), the level path draws once, characters react to the market. Nothing waits for an
+   animation to finish and everything stops under reduced motion.
+6. **One loud moment per screen.** Home: the town. Up or Down: the future printing. Trade Through History:
+   the race. Market Maker: the room code board and the settlement stamp.
 
 ## Colour
 
-Light values first, dark values second. Text contrast is AA (4.5:1) or better on its intended surface.
+Light value first, dark second. All text is AA (4.5:1) or better on its intended surface; large display
+text and UI strokes are at least 3:1.
+
+### Base
 
 | Token | Light | Dark | Role |
 |---|---|---|---|
-| `--paper` | `#f1f3f9` | `#0c1226` | Page background |
-| `--surface` | `#ffffff` | `#151c35` | Cards, panels, dialogs |
-| `--surface-2` | `#f6f7fb` | `#1b2440` | Wells inside a surface: inputs, notes, hatched future |
-| `--ink` | `#18203a` | `#eef1fa` | Text, dark buttons, strong borders |
-| `--muted` | `#59627f` | `#a1aac6` | Secondary text (5.6:1 / 7:1) |
-| `--line` | `#d5dae8` | `#2b3557` | Borders, light-button edges |
-| `--line-soft` | `#e6e9f2` | `#212a48` | Dividers, chart grid |
-| `--screen` / `--screen-2` | `#141b33` / `#0d1328` | `#0a0f22` / `#070b1a` | Dark "screen" surfaces |
-| `--on-screen` / `--on-screen-muted` | `#eef1fa` / `#a7b0cf` | same | Text on screens |
-| `--up` | `#2f5bff` | `#2f5bff` | Up, buy, primary action fill. White text on it: 5.2:1 |
-| `--up-edge` / `--up-soft` | `#1d3fd1` / `#e3e9ff` | `#1a37b8` / `#1c2a5e` | Pressable edge; bid depth bars |
-| `--up-text` | `#2f5bff` | `#8aa2ff` | Up/buy/gain text on a surface |
-| `--down` | `#f2581a` | `#ff7a3d` | Down, sell fill. **Ink text on it** (4.8:1), never white |
-| `--down-edge` / `--down-soft` | `#c2410c` / `#ffe4d6` | `#c4521f` / `#4a2617` | Pressable edge; ask depth bars |
-| `--down-text` | `#c2410c` | `#ff9466` | Down/sell/loss text on a surface |
-| `--sun` / `--sun-edge` / `--sun-soft` | `#ffd23f` / `#c9a21f` / `#fff3c4` | `--sun-soft` `#3d3413` | Highlights, badges, news. Ink text only |
-| `--mint` / `--mint-edge` / `--mint-ink` | `#12b981` / `#0c8a60` / `#053b29` | `--mint-ink` `#04271b` | A right call. Mint-ink text only |
-| `--lilac` / `--lilac-edge` / `--lilac-ink` | `#ece7ff` / `#9b8de0` / `#4b3ca8` | `#2a2550` / `#6a5bc6` / `#cfc6ff` | Market Maker's game colour |
-| `--bad` | `#c42b1c` | `#ff8a6b` | Errors and rejections (not losses) |
-| `--focus` | `#2f5bff` | `#8ba2ff` | Focus ring |
-| `--candle-up` / `--candle-down` | `--up` / `--down` | `#5b7cff` / `--down` | Candles (3:1+ on their surface) |
+| `--paper` | `#f7efe0` | `#1e1620` | Page background (cream paper / aubergine night). Has a faint paper grain |
+| `--surface` | `#fffaf1` | `#2a2030` | Cards, panels, dialogs, inputs |
+| `--surface-2` | `#f0e4cf` | `#33283b` | Wells inside a surface: inputs, notes, the hatched future |
+| `--ink` | `#2c3256` | `#f7efe0` | Text, navy buttons, chunky outlines in light mode |
+| `--muted` | `#615a70` | `#c2b4c4` | Secondary text (5.3:1 on surface-2 / 7.8:1) |
+| `--line` | `#d9c6a8` | `#4a3d52` | Thin borders (tan) |
+| `--line-soft` | `#e8dac2` | `#382c40` | Dividers, chart grid |
+| `--outline` | `#2c3256` | `#0e0a10` | Thick outlines and solid edges on things you press |
+| `--screen` / `--screen-2` | `#2c3256` / `#232847` | same | Navy "trading screens": hero chart, streak, toasts, footer band in light |
+| `--on-screen` / `--on-screen-muted` | `#f7efe0` / `#b9bcd6` | same | Text on screens |
 
-Tokens can be re-pointed inside a component: `.live-card` sets `--ink`, `--muted`, `--grid` and the candle
-colours so a `CandleChart` inside a dark screen just works.
+### Accents and market colours
+
+| Token | Light | Dark | Role |
+|---|---|---|---|
+| `--sun` / `--sun-edge` / `--sun-soft` | `#ffc54d` / `#c98f12` / `#ffebb8` | `--sun-soft` `#4a3a14` | Primary action fill, highlights, the halo, your own row. `--on-sun` (`#1e1620`) text only |
+| `--up` / `--up-edge` / `--up-soft` | `#13806a` / `#0b5e4d` / `#d5eedf` | `--up-soft` `#183a33` | Up, buy, gain fills. White text (`--on-up`, 4.8:1) |
+| `--up-text` | `#106b59` | `#5ed3b2` | Up/buy/gain text on paper or surface |
+| `--down` / `--down-edge` / `--down-soft` | `#c4492d` / `#8e2f1b` / `#f8dcd0` | `--down-soft` `#4a2320` | Down, sell, loss fills. White text (`--on-down`, 4.9:1) |
+| `--down-text` | `#a93d24` | `#ff9277` | Down/sell/loss text on paper or surface |
+| `--mint` / `--mint-edge` / `--mint-ink` | `#5cc98a` / `#2e8f58` / `#0e3b22` | same | A right call, a win. Mint-ink text only |
+| `--lilac` / `--lilac-edge` / `--lilac-ink` | `#e9e0f2` / `#8e7bb0` / `#4a3d66` | `#2e2540` / `#7a68a0` / `#d7cbeb` | Market Maker's colour |
+| `--bad` | `#b3261e` | `#ff8a75` | Errors and rejections (not losses) |
+| `--focus` | `#2f6fe4` | `#8db4ff` | Keyboard focus ring (its own colour so it never blends into a button) |
+| `--candle-up` / `--candle-down` | `#13806a` / `#d2553a` | `#3cc9a4` / `#ff7f61` | Candles (3:1+ on their surface) |
+
+### Illustration
+
+`--navy #2c3256`, `--plum #554c69`, `--aubergine #1e1620`, `--maroon #572e2e`, `--rust #9b5945`,
+`--tan #b99681`, plus the town's own tokens (`--town-sky-top`, `--town-sky-bottom`, `--town-hill`,
+`--town-hill-2`, `--town-wall`, `--town-roof`, `--town-window`, `--town-street`). In dark mode the
+town turns to night: the sky goes navy, the sun becomes a moon and the windows glow sun yellow.
+
+### The townsfolk
+
+| Character | Colour token | Look | Strategy (from the game) |
+|---|---|---|---|
+| Holly Holder | `--holly #5fb36b` | Round, calm, a holly sprig on top, sleepy content eyes | Buys with all her money at the start and never sells |
+| Trend Tom | `--tom #4f86d9` | Tall, a cap with an up-arrow, eyes looking right (following the line) | Owns the market while the price is above its 10-candle average |
+| Panic Pete | `--pete #f2973a` | Spiky tufts, big round eyes, a sweat drop when worried | Buys after three rises, panics out after an 8% drop |
+| Dip Dana | `--dana #a07ccb` | Swimming goggles on her forehead (she "dips") | Buys after a 5% fall, sells once 5% up |
+
+Characters are inline SVG (`Components/BotAvatar.razor`), drawn from circles, rounded rectangles and a
+few paths with the shared `--outline` stroke. Moods: `Idle`, `Happy`, `Worried`, `Celebrating`.
 
 ## Typography
 
 | Family | Role |
 |---|---|
-| **Bricolage Grotesque** (variable, 200 to 800) | Display: headings, big numbers, the call buttons, the room code. Always 800, tight tracking. Its quirky, inky shapes carry the "playground". |
-| **IBM Plex Sans** (variable, 100 to 700) | Everything else: body, labels, tables, buttons. A typeface built for IBM's financial and engineering software, so prices and tables read as serious. |
+| **Fraunces** (variable: weight 100 to 900, optical size, SOFT, WONK) | Display: page titles, section titles, card titles, big numbers. Set with `SOFT 100` (rounded, friendly terminals) and `WONK 1` (its leaning, hand-lettered n/m/h) at weight 650 to 700. Numbers use lining tabular figures |
+| **IBM Plex Sans** (variable, 100 to 700) | Everything else: body, labels, buttons, tables, prices. A typeface made for financial and engineering software, so the trading screens read as serious |
 
-Both are vendored in `wwwroot/fonts` (SIL OFL 1.1). Numbers are always `tabular-nums` so changing prices
-never shift sideways. Headings use `text-wrap: balance`, paragraphs `pretty`. No all-caps labels.
+Both are vendored in `wwwroot/fonts` (SIL OFL 1.1). Bricolage Grotesque was retired. Headings use
+`text-wrap: balance`, paragraphs `pretty`, body lines stay under about 70 characters. No all-caps labels.
 
 | Token | Size | Line height | Use |
 |---|---|---|---|
 | `--step--2` | 12px | 1.4 | Chart axis, captions, badges |
-| `--step--1` | 13px | 1.5 | Labels, meta, hints, table headers |
-| `--step-0` | 16px | 1.5 | Body |
-| `--step-1` | 20px | 1.2 to 1.35 | Panel titles, the lede, questions |
-| `--step-2` | 26px | 1.1 | Card titles, stat values |
-| `--step-3` | 34px | 1.05 | Section titles, big numbers, call buttons |
-| `--step-4` | 48px | 1.05 | Page titles |
-| `--step-5` | 72px | 0.95 | The home headline only |
+| `--step--1` | 14px | 1.5 | Labels, meta, hints, table headers |
+| `--step-0` | 16px | 1.6 | Body |
+| `--step-1` | 20px | 1.35 | Lede, panel titles |
+| `--step-2` | 26px | 1.15 | Card titles, stat values |
+| `--step-3` | 36px | 1.08 | Section titles |
+| `--step-4` | 30 to 52px (fluid) | 1.04 | Page titles |
+| `--step-5` | 44 to 84px (fluid) | 0.98 | The home headline only |
 
 ## Space, shape and depth
 
 - **Space** (4px base): `--s-1` 4, `--s-2` 8, `--s-3` 12, `--s-4` 16, `--s-5` 24, `--s-6` 32, `--s-7` 48,
-  `--s-8` 64. Content width `--content` 1180px; page padding 24px (16px under 720px).
-- **Radius**: `--r-xs` 6 (tiny tags), `--r-sm` 10 (items inside a 4px-padded control), `--r` 14 (buttons,
-  inputs, controls), `--r-lg` 22 (cards, panels, dialogs), `--r-pill`. Nested corners are concentric:
-  a 14px control with 4px padding holds 10px items.
-- **Depth**: `--edge` (5px; 3px on small buttons) is a solid offset shadow in the element's `-edge`
-  colour. `--lift` is the one soft shadow, for overlays only.
+  `--s-8` 64, `--s-9` 96 (between home sections). Content width `--content` 1180px, prose `--measure`
+  68ch. Page padding 24px (16px under 720px).
+- **Radius**: `--r-xs` 6 (tiny tags), `--r-sm` 12 (items inside a 4px-padded control), `--r` 16
+  (buttons, inputs), `--r-lg` 26 (cards, panels, dialogs), `--r-xl` 36 (the town postcard, page heroes),
+  `--r-pill`. Nested corners are concentric.
+- **Depth**: `--edge` (4px; 3px on small buttons) is a solid offset in `--outline` under things you
+  press. `--halo` is the sun ring around a picked choice card. `--lift` is the one soft shadow, for
+  overlays only.
+- **Layers**: `--z-nav` 50, `--z-menu` 60, `--z-toast` 80, `--z-dialog` 90.
 
 ## Motion
 
-Enter with **ease-out**, move things already on screen with **ease-in-out**, land results with a small
-**ease-back** overshoot. Only `transform` and `opacity` animate (plus a few colour fades), so nothing
-causes layout shift.
+Enter with **ease-out**, move things already on screen with **ease-in-out**, land results and playful
+reactions with a small **ease-back** overshoot, constant loops (ticker, clouds) are **linear**. Only
+`transform` and `opacity` animate (plus a few colour fades and one stroke draw).
 
 | Token | Value | Use |
 |---|---|---|
-| `--ease-out` | `cubic-bezier(0.23, 1, 0.32, 1)` | Anything arriving: rows, toasts, dialogs, candles |
-| `--ease-in-out` | `cubic-bezier(0.65, 0, 0.35, 1)` | Sliding tab indicator, shakes |
-| `--ease-back` | `cubic-bezier(0.34, 1.56, 0.64, 1)` | Stamps, verdicts, dice, pops |
+| `--ease-out` | `cubic-bezier(0.23, 1, 0.32, 1)` | Anything arriving: rows, toasts, dialogs, candles, the menu |
+| `--ease-in-out` | `cubic-bezier(0.65, 0, 0.35, 1)` | Sliding indicators, the weathervane swing, idling |
+| `--ease-back` | `cubic-bezier(0.34, 1.56, 0.64, 1)` | Stamps, verdicts, dice, character bounces |
 | `--dur-press` | 100ms | Button press |
 | `--dur-hover` | 160ms | Hover and colour |
-| `--dur-exit` | 180ms | Toast and dialog leaving |
-| `--dur-enter` | 260ms | Rows, toasts, dialogs, page change (320ms) |
-| `--dur-reveal` | 420ms | Verdict, stamp, die flip (640ms) |
+| `--dur-exit` | 180ms | Toast, dialog and menu leaving |
+| `--dur-enter` | 260ms | Rows, toasts, dialogs, menu (page change 320ms) |
+| `--dur-reveal` | 420ms | Verdict, stamp, die flip |
 | `--dur-flash` | 900ms | A highlight fading out of a changed level or row |
 
 What moves, and why:
 
 | Moment | Motion | Where |
 |---|---|---|
-| Cold start | Candles print up to a dashed "now", a "?" waits; after 3.5s a line explains the server is waking | `index.html`, `.boot` |
-| Page change | The new page fades in and rises 8px | `.page` |
-| Home hero | Headline lines rise (0 and 90ms), "playing." stamps on (380ms), lede, buttons and stats follow (260 to 420ms), the chart card slides in and its candles deal left to right | `.hero-line`, `.chip`, `.live-card`, `tradeground.revealCandles` |
-| Hero demo | A candle a second prints at "now"; call Up or Down and the next 10 print into the hatched future, then the result | `HeroChart` |
-| Timeframe switch | Indicator slides to the new tab; the chart dims while it loads | `.tabs::before`, `.chart-card.loading` |
-| New chart | Candles deal in left to right | `revealCandles` |
-| Making a call | The pressed button stays down; the future replays a candle every 70ms; the call level draws across | `.call.chosen`, `.candle.fresh`, `.call-level` |
-| Verdict | Card rises with an overshoot, the mark stamps; right = confetti, wrong = one small shake | `.verdict` |
-| Run tally | The streak number, right/wrong counts and newest pip pop when they change; 3+ in a row turns the flame yellow | `.anim-pop`, `.pip.new`, `.streak.hot` |
-| Order book | A level that appears or changes size flashes sun once; the spread text fades on change | `.level.changed`, `.spread span` |
-| Trades and news | New rows drop in from the top and flash their side's colour | `.feed li.fresh` |
-| Positions | Cash, position and P&L pop when they change | `.stats .anim-pop` |
-| Order ticket | Buy/sell indicator slides and takes the side's colour; the result line rises in, a rejection shakes | `.segmented`, `.ticket-result` |
-| Room code | Tiles flip in one by one like a departures board | `.room-code span` |
-| Dice | A revealed die spins over; at settlement the hidden ones turn in sequence | `.die.flip` |
-| Settlement | Panel rises, "Settled at" stamps, rows follow | `.results` |
-| Dialogs and toasts | Rise in; fade and drop out (Escape too) | `dialog.howto`, `.toast.leaving` |
-| "End the round" armed | Turns orange and nudges, so the second click is a choice | `.btn.armed` |
+| Cold start | A tiny stall's awning drops, candles print in its window | `index.html`, `.boot` |
+| Home hero (the one orchestrated moment) | The headline rises, then the town "builds": buildings rise from the street left to right, the townsfolk pop up, the signs swing in | `.home-hero`, `.town`, `tradeground.buildTown` |
+| Town idle | Bunting sways, chimney smoke rises, the weathervane swings, the clock's hands run backwards, one window blinks, clouds drift, townsfolk blink | `.town *` keyframes |
+| Visiting a building | Hover or focus lifts the building and lights its sign | `.town:has(...)` |
+| Townsfolk reacting | In the "have a go" chart, Pete winces when a candle falls, everyone cheers a right call and looks worried at a wrong one | `HeroChart` mood, `.bot.mood-*` |
+| Level path | The footpath between the three games draws itself once when scrolled into view, then the stops pop in | `.levels`, `tradeground.revealOnScroll` |
+| Phone menu | The menu drops in under the bar; Escape or a link closes it | `.nav.open` |
+| Buttons | Press flattens the edge (100ms) | `.btn:active` |
+| Choice cards | Picking one draws the sun halo | `.choice-card` |
+| Game screens | Unchanged: candles print, order book levels flash, verdicts stamp, dice flip (see the game sections of app.css) | |
 
 **Reduced motion.** Under `prefers-reduced-motion: reduce` every animation and transition collapses to
-1ms (so things that fade in still end up visible), loops stop, confetti is hidden, and the C# side skips
-the hero ticker, the candle replay and the Web Animations calls.
+1ms (so things that fade in still end up visible), loops stop, confetti is hidden, the level path is
+simply drawn, and the C# side skips the hero ticker, the candle replay and the Web Animations calls.
 
 **To replay an animation when a value changes** (Blazor reuses elements), give the element a `@key`
 that changes with the value: `<span class="anim-pop" @key="cash">@cash</span>`.
 
 ## Components and classes
 
+### System (app.css)
+
 | Class | What it is |
 |---|---|
-| `.page`, `.page-head`, `.title-row`, `.section-head`, `.stack`, `.cta` | Page frame, title rows (title left, actions right), vertical stacks, button rows |
-| `.btn` + `.btn-primary` / `.btn-dark` / `.btn-light` / `.btn-ghost` / `.btn-buy` / `.btn-sell` | Buttons with an edge. Sizes `.btn-sm` (44px hit area kept), `.btn-lg`, `.btn-block`. `disabled` dims |
-| `.card`, `.panel`, `.panel-head`, `.card-raised`, `.panel-raised` | Surfaces. `.panel` is a grid with an `h2` title; `-raised` adds the edge |
-| `.badge` + `.badge-up` / `-down` / `-sun` / `-ink` / `-mint` / `-quiet` | Small status labels (`.tag` and `.pill` are older names) |
-| `.field` (label + input/select), `.input`, `.field-hint`, `.form-error` | Form fields; `aria-invalid="true"` turns the border red |
-| `.tabs`, `.segmented` (buttons with `aria-pressed`) | Switchers with a sliding indicator, up to 6 options; `.buy`/`.sell` buttons colour it |
-| `.stat-tiles` (`dl` of `div > dt + dd`) | Stat tiles; value above label. `.tally` and `.stats` are the game versions |
+| `.page`, `.page-head`, `.title-row`, `.section-head`, `.stack`, `.cta`, `.lede` | Page frame, title rows (title left, actions right), vertical stacks, button rows, the intro paragraph |
+| `.btn` + `.btn-primary` (sun) / `.btn-dark` (navy) / `.btn-light` (cream) / `.btn-ghost` / `.btn-buy` / `.btn-sell` | Chunky buttons: outline and edge. Sizes `.btn-sm` (44px hit area kept), `.btn-lg`, `.btn-block`. `disabled` dims |
+| `.card`, `.panel`, `.panel-head`, `.card-raised`, `.panel-raised` | Surfaces. `.panel` is a grid with an `h2`; `-raised` adds the chunky outline and edge |
+| `.choice-card` | A selectable card (`button` with `aria-pressed`, or a card containing the chosen radio): thick outline, halo when picked, edge on hover |
+| `.stitched` | Adds a dashed "stitched" line inside a surface's edge |
+| `.badge` + `-up` / `-down` / `-sun` / `-ink` / `-mint` / `-quiet`; `.level-badge.easy/.medium/.advanced` | Small status labels; the level badge draws one to three candles |
+| `.field`, `.input`, `.code-input`, `.field-hint`, `.form-error` | Form fields; `aria-invalid="true"` turns the border red |
+| `.tabs`, `.segmented` | Switchers with a sliding indicator, up to 6 options; `.buy`/`.sell` colour it |
+| `.stat-tiles` (`dl` of `div > dt + dd`) | Stat tiles; value above label |
 | `.table` (+ `tr.me`), `.table-wrap` | Number tables, right-aligned; wrap to scroll sideways on phones |
-| `.waiting` + `.loader` (three `i`), `.skeleton` | Loading states |
-| `.empty`, `.notice` (the `Notice` component) | Empty and error states |
+| `.waiting` + `.loader`, `.skeleton` | Loading states |
+| `.empty`, `.empty-state`, `.notice` | Empty and error states. `.empty-state` holds a character, a line and an action |
+| `.prose` | Long-form text (about, legal): measure, rhythm, links, lists |
+| `.toast`, `dialog.howto` | Overlays |
 | `.up`, `.down`, `.side-buy`, `.side-sell`, `.muted`, `.num`, `.visually-hidden` | Text utilities |
-| `.anim-enter`, `.anim-pop`, `.anim-stamp`, `.anim-shake`, `.anim-flash` | One-shot motion on insert |
-| `.pulse` | A breathing live dot (uses `currentColor`) |
-| `kbd` | A key cap |
+| `.anim-enter`, `.anim-pop`, `.anim-stamp`, `.anim-shake`, `.anim-flash`, `.pulse` | One-shot motion on insert; a live dot |
 
-Game-specific pieces: `.chart*`, `.candle`, `.future-zone`, `.call`, `.streak`, `.pip`, `.verdict`,
-`.live-card` (home), `.game`, `.meter` (difficulty as three candles), `.rail`, `.die`, `.ladder`,
-`.level`, `.feed`, `.room-code`, `.results`.
+### Shell, home and content pages (site.css)
+
+| Class | What it is |
+|---|---|
+| `.topbar`, `.logo`, `.nav`, `.nav-link`, `.menu-btn` | The sticky top bar (`Layout/NavBar.razor`). Under 1080px the nav becomes a disclosure menu |
+| `.site-foot` and children | The footer: skyline edge, four link columns, disclaimer, credits |
+| `.ticker` | The tape of real moves (`TickerTape`) |
+| `.home-hero`, `.town`, `.town-sign` | The hero and the town panorama (`Components/Town.razor`) |
+| `.tryit` | The "have a go" strip: `HeroChart` plus reacting townsfolk |
+| `.levels`, `.level` | The level path and its three stops |
+| `.steps` | A numbered sequence of stitched steps (only for real sequences) |
+| `.folk`, `.folk-card` | Meet the townsfolk |
+| `.page-hero` | Header for content pages: title, lede, illustration (`Components/PageHero.razor`) |
+| `.doc`, `.doc-nav`, `.callout` | Legal and info pages: side nav, prose, highlighted notes |
+| `.bot`, `.bot-*` | Character SVG parts and moods (`Components/BotAvatar.razor`) |
+| `.bld`, `.bld-*` | Building SVGs (`Components/Building.razor`) |
+
+### Using the characters and buildings
+
+```razor
+<BotAvatar Kind="BotKind.PanicPete" Mood="BotMood.Worried" Size="64" />
+<BotAvatar Kind="@BotAvatar.FromName(standing.Name)" Size="32" />   @* null name = renders nothing *@
+<Building Kind="BuildingKind.Booth" Size="160" />
+```
+
+Avatars are decorative (`aria-hidden`) unless `Label` is set; always print the name as text nearby.
 
 ## Light and dark
 
-Dark mode follows the system (`prefers-color-scheme`). The tokens swap; components don't need their own
-dark rules, with three exceptions: dark screens get a hairline outline so they don't melt into a dark
-page, the error bar switches to ink text, and candles use a brighter cobalt.
+Dark mode follows the system (`prefers-color-scheme`). Tokens swap; components don't need their own
+dark rules, except the town (night sky, moon, lit windows), navy screens getting a hairline outline so
+they don't melt into a dark page, and brighter candles.
 
 ## Constraints that shaped this
 
-- **Content Security Policy** `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'`: no inline
-  styles or scripts, no CDNs or hosted fonts. Varying positions use fixed classes (axis labels, stagger
-  delays, tab indexes via `:has()`) or SVG attributes (depth bars, candles). Timed motion that CSS can't
-  express uses the Web Animations API from `wwwroot/js/tradeground.js`.
-- **Accessibility**: visible focus everywhere (3px ring, sun on dark screens), AA contrast in both
-  schemes, 44px touch targets, live regions for results and news, no horizontal scroll at 360px.
+- **Content Security Policy** `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' data:`:
+  no inline styles or scripts, no CDNs or hosted fonts. Varying positions use fixed classes or SVG
+  attributes; the paper grain is an SVG data URI (allowed by `img-src data:`). Timed motion that CSS
+  can't express uses the Web Animations API from `wwwroot/js/tradeground.js`.
+- **Accessibility**: visible focus for keyboard users everywhere (3px blue ring); the heading that
+  Blazor focuses after navigation gets no ring because nobody tabbed to it; AA contrast in both
+  schemes; 44px touch targets; the phone menu is a real disclosure (`aria-expanded`, Escape closes and
+  returns focus); live regions for results and news; no horizontal page scroll at 360px (the town
+  panorama scrolls inside its own frame on phones).

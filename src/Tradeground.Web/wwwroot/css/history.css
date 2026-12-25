@@ -6,10 +6,10 @@
    SVG attributes or percentages (see ChartScale), and timed motion uses tradeground.js. */
 
 /* Two colours this file adds: up and down text on the dark scoreboard. The same values app.css uses
-   for the ticker (8:1 on the dark screen), kept as names here so nothing below uses a raw colour. */
+   for the ticker (7:1 or more on the navy screen), kept as names here so nothing below uses a raw colour. */
 .h-board {
-  --h-screen-up: #9db0ff;
-  --h-screen-down: #ffa27a;
+  --h-screen-up: #7fe0c4;
+  --h-screen-down: #ffa48c;
 }
 
 /* ===================================================================== Setup page */
@@ -370,11 +370,11 @@
 /* You: a sun-yellow card on the dark screen (ink text only on sun). */
 .h-race li.me {
   background: var(--sun);
-  color: #18203a;
+  color: var(--on-sun);
 }
 
 .h-race li.me .h-rank { background: rgb(24 32 58 / 0.14); }
-.h-race li.me .h-race-change { color: #18203a; }
+.h-race li.me .h-race-change { color: var(--on-sun); }
 
 /* Buy-and-hold is the benchmark, not a player: a dashed ghost with no place. */
 .h-race li.ghost {
@@ -392,7 +392,7 @@
 
 .h-move.up { color: var(--h-screen-up); }
 .h-move.down { color: var(--h-screen-down); }
-.h-race li.me .h-move { color: #18203a; }
+.h-race li.me .h-move { color: var(--on-sun); }
 
 /* ===================================================================== The trading floor */
 
