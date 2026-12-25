@@ -35,6 +35,29 @@ public sealed class DashboardChartsTests
         DashboardCharts.Level(calls, busiest).ShouldBe(level);
     }
 
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(1, 1)]
+    [InlineData(2, 1)]
+    [InlineData(3, 2)]
+    [InlineData(5, 2)]
+    [InlineData(6, 3)]
+    [InlineData(9, 3)]
+    [InlineData(10, 4)]
+    [InlineData(40, 4)]
+    public void The_streak_lantern_burns_brighter_in_widening_steps(int streak, int level)
+    {
+        DashboardCharts.LanternLevel(streak).ShouldBe(level);
+    }
+
+    [Fact]
+    public void The_lantern_note_celebrates_a_new_best_run_but_not_a_lucky_pair()
+    {
+        DashboardCharts.LanternNote(4, 4).ShouldContain("best run");
+        DashboardCharts.LanternNote(2, 2).ShouldNotContain("best run", Case.Insensitive);
+        DashboardCharts.LanternNote(0, 7).ShouldContain("out");
+    }
+
     [Fact]
     public void Line_points_spread_across_the_chart_and_100_percent_is_at_the_top()
     {

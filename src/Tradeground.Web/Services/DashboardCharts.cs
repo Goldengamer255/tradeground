@@ -44,6 +44,47 @@ public static class DashboardCharts
     /// <summary>"24 Dec 2026".</summary>
     public static string Day(DateOnly day) => day.ToString("d MMM yyyy", Invariant);
 
+    // ---------------------------------------------------------------- Streak lantern
+
+    /// <summary>
+    /// How brightly the lantern by the player's front door burns for a streak of right calls in a row:
+    /// 0 unlit (no streak), 1 for 1 or 2, 2 for 3 to 5, 3 for 6 to 9 and 4 (blazing) for 10 or more.
+    /// The steps get wider as they go up, because each extra right call in a row is harder than the last.
+    /// </summary>
+    public static int LanternLevel(int streak) => streak switch
+    {
+        <= 0 => 0,
+        <= 2 => 1,
+        <= 5 => 2,
+        <= 9 => 3,
+        _ => 4,
+    };
+
+    /// <summary>One short line under the lantern, saying what the flame means and what to do next.</summary>
+    public static string LanternNote(int streak, int best)
+    {
+        // Never lit: "out" would suggest it had been.
+        if (best <= 0)
+        {
+            return "Your first right call lights it.";
+        }
+
+        // A record is only worth celebrating once it's more than a lucky pair.
+        if (streak >= 3 && streak >= best)
+        {
+            return "Your best run yet. The lantern has never burned this bright.";
+        }
+
+        return LanternLevel(streak) switch
+        {
+            0 => "The lantern is out. One right call lights it again.",
+            1 => "A small flame. Each right call in a row makes it bigger.",
+            2 => "Burning nicely. A wrong call puts it out, so take your time.",
+            3 => "Burning bright. Ten right in a row and it blazes.",
+            _ => "Blazing: ten or more right calls in a row.",
+        };
+    }
+
     // ---------------------------------------------------------------- Activity calendar
 
     /// <summary>One square of the activity calendar: column = week, row = day (Monday on top).</summary>
