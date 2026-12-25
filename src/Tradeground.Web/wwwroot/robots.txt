@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://tradeground.ashyriver-892f9924.newzealandnorth.azurecontainerapps.io/sitemap.xml
