@@ -1984,7 +1984,6 @@
   .hero-copy,
   .tryit,
   .house,
-  .page-hero-inner,
   .mm-join,
   .lost {
     grid-template-columns: minmax(0, 1fr);
@@ -2001,11 +2000,6 @@
 
   .house {
     padding: var(--s-6) var(--s-5);
-  }
-
-  .page-hero-art {
-    justify-content: start;
-    min-height: 0;
   }
 
   .page-hero-art .bld {
@@ -2160,8 +2154,33 @@
     padding: var(--s-5) var(--s-4);
   }
 
+  /* One column: the illustration goes under the title, smaller, with its character on the right. */
   .page-hero-inner {
+    grid-template-columns: minmax(0, 1fr);
     padding: var(--s-6) var(--s-4) var(--s-5);
+  }
+
+  .page-hero-art {
+    justify-content: start;
+    min-height: 0;
+  }
+
+  .page-hero-art .bld,
+  .mm-hero-art .bld {
+    max-width: 150px;
+  }
+
+  .about-art .bld {
+    max-width: 90px;
+  }
+
+  .contact-tom,
+  .privacy-dana,
+  .mm-hero-dana {
+    left: auto;
+    right: -3.5rem;
+    width: 56px;
+    height: 56px;
   }
 
   .house-note {
