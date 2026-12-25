@@ -60,9 +60,7 @@ public sealed partial class MarkupPolicyTests
         ids.GroupBy(id => id).Where(group => group.Count() > 1).Select(group => group.Key).ShouldBeEmpty(file);
     }
 
-    [Fact(Skip = "Bug in src: Pages/Terms.razor has <h2 id=\"content\">, the same id as the layout's #content "
-                 + "(the skip link's target), so /terms has two elements with id=\"content\" and terms#content "
-                 + "scrolls to the layout instead of the section.")]
+    [Fact]
     public void No_page_reuses_an_id_from_the_layout()
     {
         // The layout (skip link target, top bar, footer) is on every page, so its ids are taken everywhere.
