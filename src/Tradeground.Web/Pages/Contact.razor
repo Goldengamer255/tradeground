@@ -1,0 +1,75 @@
+@page "/contact"
+
+@* How to get in touch: GitHub Issues, and an honest note that there's no email support. No form,
+   because there's nowhere for a form to send it, and no personal name, email or phone number. *@
+
+<PageTitle>Contact · Tradeground</PageTitle>
+
+<main class="doc-page">
+    <PageHero Title="Get in touch" Tone="mint"
+              Lede="Tradeground is a one-person student project, so the post office is small. The best way to reach it is on GitHub.">
+        <Art>
+            <div class="contact-art">
+                <Building Kind="BuildingKind.Post" Size="200" />
+                <BotAvatar Kind="BotKind.TrendTom" Mood="BotMood.Happy" Size="80" Class="contact-tom" />
+            </div>
+        </Art>
+    </PageHero>
+
+    <div class="page doc">
+        <LegalNav />
+        <div class="contact-body">
+            <div class="contact-cards">
+                <a class="contact-card choice-card" href="https://github.com/Goldengamer255/tradeground/issues/new" rel="noopener">
+                    <svg class="contact-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+                        <circle class="bld-down" cx="24" cy="24" r="18" />
+                        <path class="bld-line light" d="M17 18 L31 32 M31 18 L17 32" />
+                    </svg>
+                    <h2>Report a bug</h2>
+                    <p>Something broken or looking wrong? Say what you did, what you expected and what happened instead. A screenshot helps.</p>
+                    <span class="contact-go">Open a GitHub issue</span>
+                </a>
+                <a class="contact-card choice-card" href="https://github.com/Goldengamer255/tradeground/issues/new" rel="noopener">
+                    <svg class="contact-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+                        <circle class="bld-sun" cx="24" cy="22" r="14" />
+                        <rect class="bld-wall" x="18" y="34" width="12" height="8" rx="2" />
+                        <path class="bld-line" d="M24 14 L24 24 M19 19 L24 24 L29 19" />
+                    </svg>
+                    <h2>Suggest a feature</h2>
+                    <p>An idea for a game, a market from history, or a way to explain something better? Ideas are very welcome.</p>
+                    <span class="contact-go">Open a GitHub issue</span>
+                </a>
+            </div>
+
+            <div class="prose">
+                <h2>Good to know</h2>
+                <ul>
+                    <li>You'll need a free GitHub account to open an issue. <strong>Issues are public</strong>, so please don't include your email, password or anything private.</li>
+                    <li>All issues are listed at <a href="https://github.com/Goldengamer255/tradeground/issues" rel="noopener">github.com/Goldengamer255/tradeground/issues</a>, so check whether someone has already reported the same thing.</li>
+                    <li>Tradeground is looked after by one student, so a reply can take a little while.</li>
+                </ul>
+
+                <h2>Your data</h2>
+                <p>
+                    You can delete your account yourself, at any time, from your <a href="me">dashboard</a>. To ask
+                    for a copy of the information held about you, or to have it corrected, open an issue that only
+                    says you'd like to make a privacy request, and a private way to share the details will be
+                    arranged. The <a href="privacy">privacy page</a> explains what's stored and your rights under
+                    the Privacy Act 2020.
+                </p>
+
+                <h2>Security problems</h2>
+                <p>
+                    Found a way to break in or see someone else's data? Thank you for looking. Please open an issue
+                    that says you've found a security problem, without the details of how to exploit it, and ask
+                    for a private way to share the rest.
+                </p>
+
+                <div class="callout">
+                    <BotAvatar Kind="BotKind.PanicPete" Mood="BotMood.Worried" Size="56" />
+                    <p><strong>There's no email or phone support.</strong> Tradeground has no support team or inbox, and it can't help with real trading, brokers or money questions. There's no password reset yet either: see the note on the <a href="account">sign-in page</a>.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>

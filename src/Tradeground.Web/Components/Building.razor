@@ -1,0 +1,172 @@
+@*
+    One building from Tradeground's town, drawn as an SVG. Each game lives in one:
+      Tower  - Up or Down: a weathervane tower (is the wind blowing up or down?)
+      Museum - Trade Through History: a clock-tower museum (its clock runs backwards)
+      Booth  - Market Maker: an exchange booth with a striped awning
+      Board  - Leaderboard: the town noticeboard
+      House  - your dashboard: your own house
+      Post   - Contact: the post office
+    Colours come from classes in site.css (.bld-*), so the town turns to night in dark mode.
+
+    Use it on its own with Size (a width in pixels), or inside a bigger <svg> (the town) with
+    X, Y, Width and Height. Always decorative: the link or heading next to it carries the name.
+*@
+<svg class="bld bld-@Kind.ToString().ToLowerInvariant() @Class" viewBox="@ViewBox" aria-hidden="true" focusable="false"
+     x="@Num(X)" y="@Num(Y)" width="@Num(Width ?? Size)" height="@Num(Height ?? (Size is { } s ? s * Ratio : null))">
+    @switch (Kind)
+    {
+        case BuildingKind.Tower:
+            <rect class="bld-wall" x="22" y="84" width="76" height="176" rx="4" />
+            <rect class="bld-wall-2" x="22" y="84" width="76" height="12" />
+            <path class="bld-roof" d="M14 88 L60 30 L106 88 Z" />
+            <path class="bld-line" d="M60 30 L60 8" />
+            @* The weathervane swings between up and down: the game's question. *@
+            <g class="bld-vane">
+                <path class="bld-line" d="M42 12 L74 12 M67 6 L75 12 L67 18 M42 12 L37 6 M42 12 L37 18" />
+                <circle class="bld-sun" cx="58" cy="12" r="3.5" />
+            </g>
+            <circle class="bld-window" cx="60" cy="126" r="17" />
+            <path class="bld-up no-o" d="M53 123 L60 113 L67 123 Z" />
+            <path class="bld-down no-o" d="M53 129 L60 139 L67 129 Z" />
+            <path class="bld-window bld-blink" d="M34 182 L34 164 Q43 153 52 164 L52 182 Z" />
+            <path class="bld-window" d="M68 182 L68 164 Q77 153 86 164 L86 182 Z" />
+            <path class="bld-door" d="M45 260 L45 228 Q60 213 75 228 L75 260 Z" />
+            break;
+
+        case BuildingKind.Museum:
+            <rect class="bld-wall" x="92" y="30" width="56" height="72" />
+            <path class="bld-roof" d="M86 34 L120 4 L154 34 Z" />
+            <circle class="bld-clock" cx="120" cy="64" r="19" />
+            @* The clock's hands run backwards: this building takes you back in time. *@
+            <g class="bld-hands">
+                <path class="bld-line" d="M120 64 L120 50 M120 64 L130 69" />
+            </g>
+            <circle class="bld-ink no-o" cx="120" cy="64" r="2.5" />
+            <rect class="bld-wall" x="14" y="128" width="212" height="104" rx="3" />
+            <path class="bld-roof-2" d="M6 130 L120 88 L234 130 Z" />
+            <rect class="bld-wall-2" x="14" y="130" width="212" height="13" />
+            <rect class="bld-wall-2" x="32" y="150" width="13" height="74" />
+            <rect class="bld-wall-2" x="76" y="150" width="13" height="74" />
+            <rect class="bld-wall-2" x="151" y="150" width="13" height="74" />
+            <rect class="bld-wall-2" x="195" y="150" width="13" height="74" />
+            <path class="bld-banner" d="M52 152 L68 152 L68 186 L60 180 L52 186 Z" />
+            <path class="bld-banner" d="M172 152 L188 152 L188 186 L180 180 L172 186 Z" />
+            <path class="bld-door" d="M104 232 L104 186 Q120 171 136 186 L136 232 Z" />
+            <rect class="bld-wall-2" x="4" y="230" width="232" height="10" rx="2" />
+            break;
+
+        case BuildingKind.Booth:
+            <path class="bld-line" d="M110 34 L110 6" />
+            <g class="bld-flag">
+                <path class="bld-up" d="M110 7 L135 13 L110 21 Z" />
+            </g>
+            <rect class="bld-wood" x="24" y="70" width="8" height="128" />
+            <rect class="bld-wood" x="188" y="70" width="8" height="128" />
+            <rect class="bld-wall-2" x="32" y="92" width="156" height="58" />
+            @* The exchange sign: two arrows swapping, like a currency booth. *@
+            <rect class="bld-wall" x="82" y="100" width="56" height="26" rx="5" />
+            <path class="bld-line thin" d="M93 108 L125 108 M120 104 L126 108 L120 112 M127 118 L95 118 M100 114 L94 118 L100 122" />
+            <path class="bld-roof" d="M8 56 L24 34 L196 34 L212 56 Z" />
+            <rect class="bld-stripe-a" x="8" y="54" width="34" height="28" />
+            <rect class="bld-stripe-b" x="42" y="54" width="34" height="28" />
+            <rect class="bld-stripe-a" x="76" y="54" width="34" height="28" />
+            <rect class="bld-stripe-b" x="110" y="54" width="34" height="28" />
+            <rect class="bld-stripe-a" x="144" y="54" width="34" height="28" />
+            <rect class="bld-stripe-b" x="178" y="54" width="34" height="28" />
+            <path class="bld-stripe-a" d="M8 82 A17 13 0 0 0 42 82 Z" />
+            <path class="bld-stripe-b" d="M42 82 A17 13 0 0 0 76 82 Z" />
+            <path class="bld-stripe-a" d="M76 82 A17 13 0 0 0 110 82 Z" />
+            <path class="bld-stripe-b" d="M110 82 A17 13 0 0 0 144 82 Z" />
+            <path class="bld-stripe-a" d="M144 82 A17 13 0 0 0 178 82 Z" />
+            <path class="bld-stripe-b" d="M178 82 A17 13 0 0 0 212 82 Z" />
+            <rect class="bld-die" x="48" y="124" width="22" height="22" rx="5" />
+            <circle class="bld-ink no-o" cx="54" cy="130" r="2.2" />
+            <circle class="bld-ink no-o" cx="64" cy="140" r="2.2" />
+            <rect class="bld-die" x="150" y="124" width="22" height="22" rx="5" />
+            <circle class="bld-ink no-o" cx="161" cy="135" r="2.2" />
+            <ellipse class="bld-sun" cx="112" cy="143" rx="12" ry="4" />
+            <ellipse class="bld-sun" cx="112" cy="138" rx="12" ry="4" />
+            <rect class="bld-wall" x="10" y="146" width="200" height="12" rx="4" />
+            <rect class="bld-wood" x="18" y="158" width="184" height="42" rx="3" />
+            <path class="bld-line thin" d="M60 166 L60 192 M110 166 L110 192 M160 166 L160 192" />
+            break;
+
+        case BuildingKind.Board:
+            <rect class="bld-wood" x="22" y="60" width="10" height="110" />
+            <rect class="bld-wood" x="120" y="60" width="10" height="110" />
+            <path class="bld-roof" d="M6 36 L76 10 L146 36 Z" />
+            <rect class="bld-cork" x="12" y="34" width="128" height="80" rx="4" />
+            @* Three pinned notices: first, second and third place. *@
+            <rect class="bld-paper" x="22" y="46" width="32" height="40" rx="2" transform="rotate(-5 38 66)" />
+            <rect class="bld-paper" x="60" y="42" width="34" height="46" rx="2" transform="rotate(3 77 65)" />
+            <rect class="bld-paper" x="100" y="48" width="30" height="36" rx="2" transform="rotate(-2 115 66)" />
+            <path class="bld-line thin" d="M28 62 L46 60 M29 70 L47 68 M67 60 L87 61 M66 68 L86 69 M66 76 L80 77 M105 62 L125 62 M105 70 L121 70" />
+            <circle class="bld-sun" cx="38" cy="48" r="3.5" />
+            <circle class="bld-down" cx="77" cy="44" r="3.5" />
+            <circle class="bld-up" cx="115" cy="50" r="3.5" />
+            <rect class="bld-wall" x="52" y="96" width="48" height="12" rx="3" />
+            break;
+
+        case BuildingKind.Post:
+            <rect class="bld-wall" x="16" y="60" width="118" height="98" rx="3" />
+            <rect class="bld-roof" x="8" y="48" width="134" height="16" rx="4" />
+            <rect class="bld-wall" x="40" y="22" width="70" height="28" rx="5" />
+            <rect class="bld-sun" x="63" y="29" width="24" height="15" rx="2" />
+            <path class="bld-line thin" d="M63 29 L75 38 L87 29" />
+            <rect class="bld-window" x="28" y="80" width="26" height="26" rx="3" />
+            <rect class="bld-window bld-blink" x="96" y="80" width="26" height="26" rx="3" />
+            <path class="bld-door" d="M60 158 L60 124 Q75 110 90 124 L90 158 Z" />
+            <rect class="bld-postbox" x="104" y="116" width="20" height="42" rx="9" />
+            <path class="bld-line thin" d="M109 128 L119 128" />
+            break;
+
+        default:
+            @* Smoke from the chimney: three puffs rising one after another. *@
+            <circle class="bld-smoke s1 no-o" cx="113" cy="24" r="6" />
+            <circle class="bld-smoke s2 no-o" cx="113" cy="24" r="6" />
+            <circle class="bld-smoke s3 no-o" cx="113" cy="24" r="6" />
+            <rect class="bld-wall-2" x="104" y="34" width="18" height="42" />
+            <rect class="bld-wall" x="22" y="84" width="116" height="96" rx="3" />
+            <path class="bld-roof" d="M10 90 L80 26 L150 90 Z" />
+            <circle class="bld-window" cx="80" cy="66" r="9" />
+            <rect class="bld-window bld-blink" x="34" y="108" width="24" height="24" rx="3" />
+            <rect class="bld-window" x="102" y="108" width="24" height="24" rx="3" />
+            <path class="bld-line thin" d="M46 108 L46 132 M34 120 L58 120 M114 108 L114 132 M102 120 L126 120" />
+            <path class="bld-home-door" d="M66 180 L66 144 Q80 128 94 144 L94 180 Z" />
+            <circle class="bld-ink no-o" cx="88" cy="162" r="2" />
+            break;
+    }
+</svg>
+
+@code {
+    [Parameter] public BuildingKind Kind { get; set; }
+
+    /// <summary>Width in pixels when used on its own; the height follows the drawing's shape.</summary>
+    [Parameter] public double? Size { get; set; }
+
+    /// <summary>Position and size inside a parent SVG (the town), in its units.</summary>
+    [Parameter] public double? X { get; set; }
+    [Parameter] public double? Y { get; set; }
+    [Parameter] public double? Width { get; set; }
+    [Parameter] public double? Height { get; set; }
+
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Each drawing's own canvas, in SVG units.</summary>
+    private (int W, int H) Canvas => Kind switch
+    {
+        BuildingKind.Tower => (120, 262),
+        BuildingKind.Museum => (240, 242),
+        BuildingKind.Booth => (220, 202),
+        BuildingKind.Board => (152, 172),
+        BuildingKind.Post => (150, 160),
+        _ => (160, 182),
+    };
+
+    private string ViewBox => $"0 0 {Canvas.W} {Canvas.H}";
+
+    private double Ratio => (double)Canvas.H / Canvas.W;
+
+    // SVG numbers always use a dot, whatever language the browser is set to; null leaves the attribute out.
+    private static string? Num(double? value) => value?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+}

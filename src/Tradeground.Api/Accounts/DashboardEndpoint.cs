@@ -36,6 +36,13 @@ public static class DashboardEndpoint
     /// <summary>The most recent blocks shown, so a long history still fits on one chart.</summary>
     public const int MaxBlocks = 40;
 
+    /// <summary>
+    /// The most calls read one by one, for the streaks. Twenty days of the most a player can save
+    /// (EfGameRecords.MaxChartCallsPerDay), so for a person it is everything they ever played. The totals
+    /// are counted by the database and always cover every call.
+    /// </summary>
+    public const int MaxCallsForStreaks = 10_000;
+
     public static async Task<IResult> Get(
         ClaimsPrincipal principal,
         UserManager<AppUser> users,
@@ -61,13 +68,17 @@ public static class DashboardEndpoint
     {
         var calls = db.ChartCalls.Where(c => c.UserId == userId);
 
-        // Streaks and the rolling line depend on order, which GROUP BY throws away, so these read every
-        // call's outcome in time order. One nullable boolean per call: thousands of calls are a few kilobytes.
-        //   SELECT c.correct FROM chart_calls c WHERE c.user_id = @userId ORDER BY c.at, c.id
+        // Streaks and the rolling line depend on order, which GROUP BY throws away, so these read each
+        // call's outcome in time order. One nullable boolean per call, and at most the latest 10,000, so a
+        // dashboard costs the same however long someone has played (the newest are read, then put back
+        // into time order here).
+        //   SELECT c.correct FROM chart_calls c WHERE c.user_id = @userId ORDER BY c.at DESC, c.id DESC LIMIT 10000
         var outcomes = await calls
-            .OrderBy(c => c.At).ThenBy(c => c.Id)
+            .OrderByDescending(c => c.At).ThenByDescending(c => c.Id)
+            .Take(MaxCallsForStreaks)
             .Select(c => c.Correct)
             .ToListAsync(cancellationToken);
+        outcomes.Reverse();
 
         // Grouped by market and timeframe together: at most 4 markets x 5 timeframes = 20 rows, which
         // are then added up per timeframe, per market and overall here. One query instead of three.
@@ -178,6 +189,7 @@ public static class DashboardEndpoint
         //   SELECT ... FROM history_results WHERE user_id = @userId AND starting_cash > 0
         //   ORDER BY finished_at DESC, id DESC LIMIT 30
         var previous = await games
+            .AsNoTracking() // Read only: whole entities, so skip change tracking.
             .OrderByDescending(r => r.FinishedAt).ThenByDescending(r => r.Id)
             .Take(PreviousGames)
             .ToListAsync(cancellationToken);

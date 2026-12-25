@@ -1,0 +1,151 @@
+@page "/privacy"
+
+@* What Tradeground stores, where, for how long, who can see it, and how to see, fix or delete it.
+   Plain English, and only what the code really does (see Tradeground.Api: Accounts, Data, Security). *@
+
+<PageTitle>Privacy · Tradeground</PageTitle>
+
+<main class="doc-page">
+    <PageHero Title="Privacy" Tone="mint"
+              Lede="Tradeground collects as little as it can: nothing about you if you play as a guest, and only what your dashboard and the leaderboards need if you make an account.">
+        <Art>
+            <div class="privacy-art">
+                <Building Kind="BuildingKind.House" Size="170" />
+                <BotAvatar Kind="BotKind.DipDana" Size="70" Class="privacy-dana" />
+            </div>
+        </Art>
+    </PageHero>
+
+    <div class="page doc">
+        <LegalNav Updated="true" />
+        <article class="prose">
+            <div class="callout">
+                <BotAvatar Kind="BotKind.TrendTom" Size="56" />
+                <p><strong>No analytics, no ads, no third-party trackers.</strong> Tradeground never asks for payment details, doesn't sell or share your data, and serves its fonts from this site too, so no other company learns that you visited.</p>
+            </div>
+
+            <h2 id="who">Who looks after your data</h2>
+            <p>
+                Tradeground is a free educational project run by one software engineering student in
+                Auckland, New Zealand. It isn't a company. This page explains what the site collects, why,
+                and what you can do about it, in line with the New Zealand Privacy Act 2020.
+            </p>
+
+            <h2 id="guests">If you play as a guest</h2>
+            <ul>
+                <li>You don't sign up or give any personal details. You play under a random name (like Calm Otter 81), or a name you type for a Trade Through History room. Other players in the same room can see that name.</li>
+                <li>Games live only in the server's memory while they're being played, and are never written to the database. A room is cleared about half an hour after it ends, and no game is kept longer than 12 hours.</li>
+                <li>Your browser keeps a few small things in its own storage (localStorage and sessionStorage): the keys to your seat in a game, so a refresh doesn't kick you out, and which "How to play" guides you've already seen. They're only sent back to the server to rejoin your own game, and you can clear them at any time in your browser's settings.</li>
+            </ul>
+
+            <h2 id="accounts">If you make an account</h2>
+            <p>Accounts are optional. An account stores only:</p>
+            <ul>
+                <li><strong>your email address</strong>, used as your sign-in name. It's never shown to other players, and Tradeground doesn't send emails;</li>
+                <li><strong>your display name</strong> (3 to 20 characters), which is public: it appears on the leaderboards;</li>
+                <li><strong>your password, as a salted hash</strong> (ASP.NET Core Identity, PBKDF2), never the password itself, so nobody can read it back;</li>
+                <li><strong>when the account was made</strong>, and the count of wrong password attempts used to pause an account after five in a row;</li>
+                <li><strong>your game results</strong>: each Up or Down call (which chart, your call and whether it was right) and each finished Trade Through History game (the episode, your final value, your rank), with the time of each.</li>
+            </ul>
+            <p>
+                That's used for three things only: signing you in, showing your dashboard, and building the
+                leaderboards. The leaderboards show display names and scores, never email addresses.
+            </p>
+
+            <h2 id="where">Where it's kept</h2>
+            <p>
+                Account data is stored in Azure Database for PostgreSQL, run by Microsoft as the hosting
+                provider, in the New Zealand North region. The site itself runs on Azure Container Apps in the
+                same region. The connection between the site and the database is encrypted, and the site signs
+                in to the database with a managed identity rather than a stored password.
+            </p>
+
+            <h2 id="cookies">Cookies</h2>
+            <p>
+                There's one cookie, and only after you sign in: the sign-in cookie,
+                <code>__Host-tradeground</code>. It's HttpOnly (page scripts can't read it), Secure (only sent
+                over HTTPS) and SameSite=Strict (never sent when another site links or posts to this one). It
+                keeps you signed in for 14 days, renewed while you keep visiting, and signing out removes it.
+                Tradeground sets no other cookies, so there's no cookie banner.
+            </p>
+
+            <h2 id="logs">Your connection</h2>
+            <p>
+                To stop one script from overloading the server, Tradeground counts requests per connection
+                (by IP address) in memory, and asks anyone over the limit to wait a few seconds. The address
+                isn't saved to the database, and when a limit is reached the server notes which page was asked
+                for, but not who asked.
+            </p>
+
+            <h2 id="keep">How long it's kept</h2>
+            <ul>
+                <li><strong>Guest games</strong>: only while they're running, then at most a few hours (see above).</li>
+                <li><strong>Accounts and saved results</strong>: until you delete your account.</li>
+                <li><strong>Backups</strong>: the database keeps automatic backups for 7 days, so a deleted account can remain in a backup for up to a week before it expires. Backups are only used to recover from a fault.</li>
+            </ul>
+
+            <h2 id="delete">Deleting your data</h2>
+            <p>
+                You can delete your account and every saved game at any time from your
+                <a href="me">dashboard</a>, after typing your password to confirm. It's removed from the
+                database straight away and can't be undone.
+            </p>
+
+            <h2 id="rights">Seeing and correcting your data</h2>
+            <p>
+                Under the Privacy Act 2020 you have the right to ask for the personal information Tradeground
+                holds about you, and to ask for it to be corrected. Your <a href="me">dashboard</a> shows your
+                saved results. To ask for a copy of everything held about you, or to correct your email or
+                display name, open an issue on GitHub that only asks for a private way to get in touch (see the
+                <a href="contact">contact page</a>), and please don't put your email or other details in the
+                public issue. You'll get an answer as soon as reasonably possible, and within the 20 working days
+                the Act allows.
+            </p>
+            <p>
+                If you're not happy with how your information has been handled, you can complain to the
+                <a href="https://www.privacy.org.nz" rel="noopener">Office of the Privacy Commissioner</a>.
+            </p>
+
+            <h2 id="security">Keeping it safe</h2>
+            <ul>
+                <li>Every page and request is served over HTTPS.</li>
+                <li>Passwords are hashed, and after five wrong passwords in a row an account is paused for 15 minutes.</li>
+                <li>Sign-ups, sign-ins and deletions are limited per connection, to slow down anyone guessing passwords.</li>
+                <li>The site's content security policy only lets it run its own code, which makes injected scripts much harder.</li>
+            </ul>
+            <p>
+                No system is perfectly secure. If a privacy breach ever happened that was likely to cause
+                serious harm, affected players and the Privacy Commissioner would be told, as the Act requires.
+            </p>
+
+            <h2 id="young">Younger players</h2>
+            <p>
+                Every game works as a guest, with no personal details at all. If you're under 16, please ask a
+                parent or guardian before making an account.
+            </p>
+
+            <h2 id="github">GitHub</h2>
+            <p>
+                The contact page points to GitHub, which is run by GitHub, Inc. under its own privacy
+                statement. Issues there are public, so keep personal details out of them.
+            </p>
+
+            <h2 id="changes">Changes to this page</h2>
+            <p>
+                If Tradeground starts collecting anything new, this page will be updated first. The date at the
+                side shows when it last changed.
+            </p>
+
+            <h2 id="law">The fine print</h2>
+            <p>
+                This page is a plain description of what the site does, written by the student who built it.
+                It isn't legal advice.
+            </p>
+
+            <h2 id="contact">Questions</h2>
+            <p>Open an issue on GitHub (without personal details): see the <a href="contact">contact page</a>.</p>
+        </article>
+    </div>
+</main>
+
+<ScrollToFragment />

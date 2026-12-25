@@ -31,6 +31,12 @@ public sealed class WebHostingTests(WebApplicationFactory<Program> factory) : IC
     [InlineData("/host/ABC123")]
     [InlineData("/history")]
     [InlineData("/history/ABC123")]
+    [InlineData("/market-maker")]
+    [InlineData("/about")]
+    [InlineData("/contact")]
+    [InlineData("/terms")]
+    [InlineData("/privacy")]
+    [InlineData("/disclaimer")]
     public async Task Deep_links_load_the_app_so_refreshing_any_page_works(string path)
     {
         using var client = factory.CreateClient();
@@ -59,6 +65,57 @@ public sealed class WebHostingTests(WebApplicationFactory<Program> factory) : IC
         using var response = await client.GetAsync(new Uri("/_framework/blazor.webassembly.js", UriKind.Relative));
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    /// <summary>
+    /// A deploy is never half-old: every file whose name stays the same across deploys (the page, the
+    /// stylesheets, the two loader scripts) is checked with the server on every load. dotnet.js lists
+    /// the fingerprinted names of everything else, so a new deploy is picked up on the very next load.
+    /// </summary>
+    [Theory]
+    [InlineData("/")]
+    [InlineData("/index.html")]
+    [InlineData("/css/app.css")]
+    [InlineData("/js/tradeground.js")]
+    [InlineData("/_framework/blazor.webassembly.js")]
+    [InlineData("/_framework/dotnet.js")]
+    public async Task Files_whose_name_never_changes_are_checked_on_every_load(string path)
+    {
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync(new Uri(path, UriKind.Relative));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        response.Headers.CacheControl.ShouldNotBeNull().NoCache.ShouldBeTrue();
+        response.Headers.Contains("Content-Security-Policy").ShouldBeTrue("the security headers are on every response, files too");
+    }
+
+    /// <summary>
+    /// The database schema is updated in the background at startup. Only requests that can use the
+    /// database wait for it; the page, its files and the health check never do.
+    /// </summary>
+    [Theory]
+    [InlineData("/", false)]
+    [InlineData("/health", false)]
+    [InlineData("/css/app.css", false)]
+    [InlineData("/_framework/dotnet.js", false)]
+    [InlineData("/history/ABC123", false)]
+    [InlineData("/api/account/status", true)]
+    [InlineData("/api/leaderboard/up-or-down", true)]
+    [InlineData("/api/charts/highlights", true)]
+    [InlineData("/hubs/market", true)]
+    public void Only_api_and_hub_requests_wait_for_the_database(string path, bool waits) =>
+        Tradeground.Api.Accounts.DatabaseMigration.NeedsDatabase(path).ShouldBe(waits);
+
+    [Fact]
+    public async Task Fonts_are_kept_for_a_week()
+    {
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync(new Uri("/fonts/ibm-plex-sans-wght.woff2", UriKind.Relative));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        response.Headers.CacheControl.ShouldNotBeNull().MaxAge.ShouldBe(TimeSpan.FromDays(7));
     }
 
     /// <summary>

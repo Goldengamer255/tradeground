@@ -80,11 +80,68 @@ public class Actor<TRoom> : IAsyncDisposable
     }
 }
 
-/// <summary>A Market Maker room's actor, plus the room's code and the host's secret key.</summary>
-public sealed class RoomActor(string code, string hostKey, GameRoom room, DateTimeOffset createdAt) : Actor<GameRoom>(room)
+/// <summary>
+/// A Market Maker room's actor, plus the room's code, the host's secret key, and what the registry needs
+/// to know when the room can be cleared away.
+/// </summary>
+/// <remarks>
+/// The times are written by requests on many threads, so they are stored as ticks in longs and read and
+/// written with Volatile, like HistoryRoomActor's: a DateTimeOffset is too big to be written in one step,
+/// so another thread could otherwise see half of an update.
+/// </remarks>
+public sealed class RoomActor : Actor<GameRoom>
 {
-    public string Code { get; } = code;
-    public string HostKey { get; } = hostKey;
-    public DateTimeOffset CreatedAt { get; } = createdAt;
-    public GameMode Mode { get; } = room.Mode;
+    /// <summary>A room nobody has used for this long has been abandoned (a lesson is shorter than this).</summary>
+    public static readonly TimeSpan IdleTimeout = TimeSpan.FromHours(2);
+
+    /// <summary>How long the results stay up after the host ends the round.</summary>
+    public static readonly TimeSpan KeepAfterSettling = TimeSpan.FromMinutes(30);
+
+    /// <summary>The longest any room lives, however busy: a school day. Stops a room being kept alive forever.</summary>
+    public static readonly TimeSpan MaxAge = TimeSpan.FromHours(12);
+
+    private long _lastUsedTicks;
+    private long _settledAtTicks;
+
+    public RoomActor(string code, string hostKey, GameRoom room, DateTimeOffset createdAt, string owner)
+        : base(room)
+    {
+        Code = code;
+        HostKey = hostKey;
+        CreatedAt = createdAt;
+        Owner = owner;
+        Mode = room.Mode;
+        _lastUsedTicks = createdAt.UtcTicks;
+    }
+
+    public string Code { get; }
+    public string HostKey { get; }
+    public DateTimeOffset CreatedAt { get; }
+
+    /// <summary>The client address that opened the room (see ClientAddress), so one client can't hold every room.</summary>
+    public string Owner { get; }
+
+    public GameMode Mode { get; }
+
+    public DateTimeOffset LastUsed => new(Volatile.Read(ref _lastUsedTicks), TimeSpan.Zero);
+
+    public DateTimeOffset? SettledAt => Volatile.Read(ref _settledAtTicks) is var ticks and > 0 ? new DateTimeOffset(ticks, TimeSpan.Zero) : null;
+
+    /// <summary>
+    /// When the cleanup may remove this room: 30 minutes after the round ends, or two hours after anyone
+    /// last used it if it never ends, and never later than 12 hours after it was opened.
+    /// </summary>
+    public DateTimeOffset ExpiresAt
+    {
+        get
+        {
+            var expires = SettledAt is { } settled ? settled + KeepAfterSettling : LastUsed + IdleTimeout;
+            var oldest = CreatedAt + MaxAge;
+            return expires < oldest ? expires : oldest;
+        }
+    }
+
+    public void MarkUsed(DateTimeOffset at) => Volatile.Write(ref _lastUsedTicks, at.UtcTicks);
+
+    public void MarkSettled(DateTimeOffset at) => Volatile.Write(ref _settledAtTicks, at.UtcTicks);
 }

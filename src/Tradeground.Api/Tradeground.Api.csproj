@@ -9,6 +9,12 @@
     <RuntimeIdentifier>linux-x64</RuntimeIdentifier>
     <SelfContained>false</SelfContained>
     <PublishReadyToRun>true</PublishReadyToRun>
+    <!--
+      Leave out the 12 MB browser debugging helper (BlazorDebugProxy) that the WebAssembly.Server package
+      copies next to the app. Nobody attaches a debugger to the container, and a smaller image is
+      quicker for Azure to pull when the app wakes up from zero.
+    -->
+    <BlazorWebAssemblyOmitDebugProxyOutput>true</BlazorWebAssemblyOmitDebugProxyOutput>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" />

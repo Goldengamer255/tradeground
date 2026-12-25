@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Claims;
 using Tradeground.Api.Records;
+using Tradeground.Api.Security;
 using Tradeground.Contracts;
 using Tradeground.Game.Charts;
 using Direction = Tradeground.Contracts.Direction;
@@ -20,24 +21,25 @@ public static class ChartEndpoints
         var charts = app.MapGroup("/api/charts");
         charts.MapGet("/timeframes", () => ChartLibrary.Timeframes.Select(t => new TimeframeView(t.Id, t.Label)));
         charts.MapGet("/highlights", (ChartHighlights highlights) => highlights.All);
-        charts.MapPost("/", Start);
+        // Starting a run uses the "new game" allowance (Security/RateLimits.cs): the store holds at most
+        // 10,000 runs, and without a limit one script could take them all. Dealing and calling use the
+        // "trading" one, since each call can be a row saved to the database.
+        charts.MapPost("/", Start).RequireRateLimiting(RateLimits.NewGamePolicy);
         charts.MapGet("/mine", View);
-        charts.MapPost("/mine/next", Next);
-        charts.MapPost("/mine/call", Call);
+        charts.MapPost("/mine/next", Next).RequireRateLimiting(RateLimits.TradingPolicy);
+        charts.MapPost("/mine/call", Call).RequireRateLimiting(RateLimits.TradingPolicy);
         return app;
     }
 
-    private static IResult Start(TimeframeRequest request, ChartRunStore store)
+    private static IResult Start(TimeframeRequest request, HttpContext http, ChartRunStore store)
     {
         if (Timeframe.Find(request.Timeframe) is not { } timeframe)
         {
             return InvalidTimeframe();
         }
 
-        if (store.Start((ulong)Random.Shared.NextInt64()) is not { } started)
-        {
-            return Results.Problem("Too many games are running right now. Try again in a few minutes.", statusCode: 503);
-        }
+        // Never refused for lack of space: the store drops an old run instead (see ChartRunStore).
+        var started = store.Start((ulong)Random.Shared.NextInt64(), ClientAddress.KeyFor(http));
 
         var view = store.Use(started.Key, run =>
         {

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.SignalR;
 using Tradeground.Api.Hubs;
 using Tradeground.Api.Rooms;
+using Tradeground.Api.Security;
 using Tradeground.Contracts;
 using Tradeground.Engine;
 using Tradeground.Game;
@@ -29,21 +30,30 @@ public static class RoomEndpoints
 
         api.MapGet("/modes", (ModeCatalog modes) => modes.All.Select(m => m.ToSummary()));
 
-        var rooms = api.MapGroup("/rooms");
-        rooms.MapPost("/", CreateRoom);
+        // Rate limits per client address (Security/RateLimits.cs): opening a room or taking a seat uses
+        // the "new game" allowance, anything done inside a room the "trading" one.
+        var rooms = api.MapGroup("/rooms")
+            // Lookups by code that find nothing are counted, so codes can't be guessed (Security/CodeGuessLimiter.cs).
+            .AddEndpointFilter<RoomLookupFilter>();
+        rooms.MapPost("/", CreateRoom).RequireRateLimiting(RateLimits.NewGamePolicy);
         rooms.MapGet("/{code}", GetRoom);
-        rooms.MapPost("/{code}/players", JoinRoom);
+        rooms.MapPost("/{code}/players", JoinRoom).RequireRateLimiting(RateLimits.NewGamePolicy);
         rooms.MapGet("/{code}/book", GetBook);
         rooms.MapGet("/{code}/me", GetAccount);
-        rooms.MapPost("/{code}/orders", PlaceOrder);
-        rooms.MapDelete("/{code}/orders/{orderId:long}", CancelOrder);
-        rooms.MapPost("/{code}/clues", RevealClue);
-        rooms.MapPost("/{code}/settlement", Settle);
+        rooms.MapPost("/{code}/orders", PlaceOrder).RequireRateLimiting(RateLimits.TradingPolicy);
+        rooms.MapDelete("/{code}/orders/{orderId:long}", CancelOrder).RequireRateLimiting(RateLimits.TradingPolicy);
+        rooms.MapPost("/{code}/clues", RevealClue).RequireRateLimiting(RateLimits.TradingPolicy);
+        rooms.MapPost("/{code}/settlement", Settle).RequireRateLimiting(RateLimits.TradingPolicy);
 
         return app;
     }
 
-    private static IResult CreateRoom(CreateRoomRequest request, ModeCatalog modes, RoomRegistry registry)
+    private static IResult CreateRoom(
+        CreateRoomRequest request,
+        HttpContext http,
+        ModeCatalog modes,
+        RoomRegistry registry,
+        IHostEnvironment environment)
     {
         if (!modes.TryGet(request.ModeId, out var mode))
         {
@@ -53,8 +63,16 @@ public static class RoomEndpoints
             });
         }
 
-        var seed = request.Seed ?? (ulong)Random.Shared.NextInt64();
-        var room = registry.Create(mode, seed);
+        // The seed decides every hidden die, so whoever picks it knows the answer before the round starts.
+        // A chosen seed is for tests and local development only (a test needs the same dice every run);
+        // on the real site a host who also joined as a player could otherwise pick the seed and know the
+        // true value. Everywhere else the server picks it, and keeps it to itself.
+        var seed = request.Seed is { } chosen && environment.IsDevelopment() ? chosen : (ulong)Random.Shared.NextInt64();
+        if (registry.Create(mode, seed, ClientAddress.KeyFor(http), out var status) is not { } room)
+        {
+            return RoomCapacity.Refused(status, http);
+        }
+
         return Results.Created($"/api/rooms/{room.Code}", new CreateRoomResponse(room.Code, room.HostKey, mode.Id));
     }
 
@@ -175,6 +193,13 @@ public static class RoomEndpoints
             return Results.NotFound();
         }
 
+        // JSON turns any number into an enum, so 7 would arrive as a "side". Turned away here with the same
+        // answer as Trade Through History; the room checks again in case another caller ever skips this.
+        if (!Enum.IsDefined(request.Side) || !Enum.IsDefined(request.Type))
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["Order"] = ["Choose buy or sell, and market or limit."] });
+        }
+
         var traderKey = http.Headers[TraderKeyHeader].ToString();
         var order = new OrderRequest(traderKey, request.Side, request.Type, request.Quantity, request.LimitPrice);
 
@@ -259,7 +284,12 @@ public static class RoomEndpoints
         return Results.Ok(view);
     }
 
-    private static async Task<IResult> Settle(string code, HttpRequest http, RoomRegistry registry, IHubContext<MarketHub> hub)
+    private static async Task<IResult> Settle(
+        string code,
+        HttpRequest http,
+        RoomRegistry registry,
+        IHubContext<MarketHub> hub,
+        TimeProvider time)
     {
         if (!registry.TryGet(code, out var room))
         {
@@ -271,7 +301,16 @@ public static class RoomEndpoints
             return Results.Unauthorized();
         }
 
-        var (settlement, snapshot) = await room.Ask(r => (r.Settle().ToView(), r.Snapshot()));
+        var (settlement, snapshot) = await room.Ask(r =>
+        {
+            // Settling twice just returns the same result; the room's 30-minute countdown starts at the first.
+            if (room.SettledAt is null)
+            {
+                room.MarkSettled(time.GetUtcNow());
+            }
+
+            return (r.Settle().ToView(), r.Snapshot());
+        });
         var group = hub.Clients.Group(MarketHub.GroupFor(room.Code));
         await group.SendAsync(MarketEvents.RoundSettled, settlement);
         await group.SendAsync(MarketEvents.BookUpdated, snapshot);

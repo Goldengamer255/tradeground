@@ -93,6 +93,60 @@ public sealed class SavedGamesTests(PostgresFixture postgres)
         ]);
     }
 
+    [DockerFact]
+    public async Task A_player_can_save_at_most_a_days_allowance_of_up_or_down_calls()
+    {
+        await using var app = await postgres.StartAppAsync();
+        var records = app.Services.GetRequiredService<IGameRecords>();
+        var quinn = await SignUpAsync(app, "quinn@example.com", "Quinn");
+        var day = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+        // A whole day's allowance, saved straight into the table (much faster than one call at a time).
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            db.ChartCalls.AddRange(Enumerable.Range(0, EfGameRecords.MaxChartCallsPerDay).Select(i => new ChartCallEntity
+            {
+                UserId = quinn,
+                Symbol = "BTCUSDT",
+                MomentNow = day,
+                Timeframe = "1h",
+                Call = "Up",
+                Correct = true,
+                At = day.AddSeconds(i * 10),
+            }));
+            await db.SaveChangesAsync();
+        }
+
+        await records.RecordChartCallAsync(quinn, ChartCall(true, 59) with { At = day.AddHours(23) });
+        await records.RecordChartCallAsync(quinn, ChartCall(true, 0) with { At = day.AddDays(1) });
+
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            (await db.ChartCalls.CountAsync(c => c.At < day.AddDays(1))).ShouldBe(EfGameRecords.MaxChartCallsPerDay, "past the allowance, a call isn't saved");
+            (await db.ChartCalls.CountAsync(c => c.At >= day.AddDays(1))).ShouldBe(1, "a new UTC day starts a new allowance");
+        }
+    }
+
+    [DockerFact]
+    public async Task A_player_can_save_at_most_a_days_allowance_of_history_games()
+    {
+        await using var app = await postgres.StartAppAsync();
+        var records = app.Services.GetRequiredService<IGameRecords>();
+        var rae = await SignUpAsync(app, "rae@example.com", "Rae");
+        var game = HistoryGame("rally", 1_000_000, 1_100_000, 1_050_000);
+
+        for (var i = 0; i < EfGameRecords.MaxHistoryResultsPerDay + 5; i++)
+        {
+            await records.RecordHistoryResultAsync(rae, game with { FinishedAt = game.FinishedAt.AddSeconds(i) });
+        }
+
+        await using var scope = app.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        (await db.HistoryResults.CountAsync(r => r.UserId == rae)).ShouldBe(EfGameRecords.MaxHistoryResultsPerDay);
+    }
+
     private static async Task<string> SignUpAsync(AccountsApp app, string email, string displayName)
     {
         using var browser = app.Browser();

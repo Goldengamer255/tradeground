@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Tradeground.Api.Data;
+using Tradeground.Api.Security;
 using Tradeground.Contracts;
 
 namespace Tradeground.Api.Accounts;
@@ -56,7 +57,7 @@ public static class AccountEndpoints
         account.MapPost("/login", Login).RequireRateLimiting(AccountSetup.PasswordAttemptsPolicy);
         account.MapPost("/logout", Logout);
         account.MapGet("/me", Me).RequireAuthorization();
-        account.MapGet("/dashboard", DashboardEndpoint.Get).RequireAuthorization();
+        account.MapGet("/dashboard", DashboardEndpoint.Get).RequireAuthorization().RequireRateLimiting(RateLimits.DashboardPolicy);
         account.MapDelete("/", Delete).RequireAuthorization().RequireRateLimiting(AccountSetup.PasswordAttemptsPolicy);
 
         app.MapLeaderboardEndpoints();

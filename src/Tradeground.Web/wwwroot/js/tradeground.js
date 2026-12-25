@@ -45,6 +45,8 @@ window.tradeground = {
       if (event.target.closest?.("input, textarea, select")) return;
       if (document.querySelector("dialog[open]")) return;
       if (!keys.includes(event.key)) return;
+      // Arrow keys on a focused button, link or button group belong to that control (and to scrolling).
+      if (event.key.startsWith("Arrow") && event.target.closest?.("button, a, [role=group], summary")) return;
       if (event.key !== "Enter" || !event.target.closest?.("button, a")) {
         event.preventDefault();
         dotNetPage.invokeMethodAsync("OnShortcut", event.key);
@@ -55,7 +57,7 @@ window.tradeground = {
   },
 
   scrollIntoView(element) {
-    element?.scrollIntoView({ behavior: "smooth", block: "start" });
+    element?.scrollIntoView({ behavior: window.tradeground.prefersReducedMotion() ? "auto" : "smooth", block: "start" });
   },
 
   // After moving to another page, jump to the #section the link pointed at (Blazor doesn't).
@@ -247,4 +249,36 @@ window.tradeground = {
 
   // Positions remembered between flipList calls; a WeakMap forgets a list once it leaves the page.
   _flipPositions: new WeakMap(),
+
+  // ---------- Site shell and home ----------
+
+  // The phone menu just opened: move focus to its first link, so keyboard and screen reader users
+  // land inside it. (Escape and closing are handled in C#, in NavBar.razor.)
+  focusFirstLink(container) {
+    container?.querySelector("a[href]")?.focus();
+  },
+
+  // Things marked data-reveal play their entrance once, when they first scroll into view (the home
+  // page's level path draws itself). The root gets "reveal-ready" first: only then does CSS hide
+  // them, so without JavaScript (or with reduced motion) everything is simply shown.
+  revealOnScroll(root) {
+    if (!root) return;
+    const items = root.querySelectorAll("[data-reveal]");
+    if (window.tradeground.prefersReducedMotion() || !("IntersectionObserver" in window)) {
+      items.forEach((item) => item.classList.add("is-visible"));
+      return;
+    }
+    root.classList.add("reveal-ready");
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          entry.target.classList.add("is-visible");
+          observer.unobserve(entry.target);
+        }
+      },
+      { threshold: 0.15 },
+    );
+    items.forEach((item) => observer.observe(item));
+  },
 };

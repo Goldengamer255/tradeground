@@ -1,0 +1,90 @@
+@page "/about"
+
+@* What Tradeground is, why it exists, how it's built and where its data comes from. *@
+
+<PageTitle>About · Tradeground</PageTitle>
+
+<main class="doc-page">
+    <PageHero Title="About Tradeground" Tone="sky"
+              Lede="A playground for learning to trade: real market history, pretend money, and three games that go from your first price chart to how professional trading firms think.">
+        <Art>
+            <div class="about-art">
+                <Building Kind="BuildingKind.Tower" Size="70" />
+                <Building Kind="BuildingKind.Museum" Size="140" />
+                <Building Kind="BuildingKind.Booth" Size="124" />
+            </div>
+        </Art>
+    </PageHero>
+
+    <div class="page doc">
+        <LegalNav />
+        <article class="prose">
+            <h2 id="why">Why it exists</h2>
+            <p>
+                Most people meet trading through a brokerage app that wants their money, or a video that
+                wants their attention. Tradeground is neither. It's a place to try the ideas for yourself,
+                with real prices from the past and nothing at stake, and to find out how hard it really is.
+            </p>
+            <p>
+                It's built for beginners. Every game starts with a one-minute "How to play", uses plain
+                words, and tells you what really happened at the end, including when simply buying and
+                holding would have done better.
+            </p>
+
+            <h2 id="games">The three games</h2>
+            <ul>
+                <li><strong>Up or Down</strong> (easy): call where a real crypto chart goes next, zooming from 1-minute to 4-hour candles. 120 chart moments from ten different months between 2019 and 2026.</li>
+                <li><strong>Trade Through History</strong> (medium): a hidden real market replays candle by candle. Buy, sell and set stop-losses through a working order book, alone, against four computer traders, or with friends. Ten historical episodes, from the 2020 crash to the Brexit vote.</li>
+                <li><strong>Market Maker</strong> (advanced): a multiplayer game where everyone quotes prices on something worth the total of hidden dice, like the currency booths at an airport. Lemonade Stand is the same game in friendlier words for younger players.</li>
+            </ul>
+
+            <div class="callout">
+                <BotAvatar Kind="BotKind.HollyHolder" Size="56" />
+                <p><strong>No real money, ever.</strong> Tradeground never asks for payment details, and nothing you win or lose here is real. It's an educational simulation, not financial advice. See the <a href="disclaimer">disclaimer</a>.</p>
+            </div>
+
+            <h2 id="who">Who made it</h2>
+            <p>
+                Tradeground is a portfolio project built by a software engineering student in Auckland,
+                New Zealand. It isn't a company and has no investors, ads or sponsors.
+            </p>
+            <p>
+                It's free to play, and you don't need an account: every game works as a guest. There are no
+                analytics or trackers, and the only cookie is the one that keeps you signed in if you choose to
+                make an account. The <a href="privacy">privacy page</a> lists exactly what's stored.
+            </p>
+
+            <h2 id="built">How it's built</h2>
+            <p>The whole thing is written in C#, from the matching engine to the pages you're reading.</p>
+            <ul>
+                <li><strong>The order book</strong> is a small matching engine: best price first, then first come, first served, with whole-number money so nothing is lost to rounding.</li>
+                <li><strong>The games</strong> run on the server, one room at a time, so the hidden dice and future candles never reach your browser until they're revealed.</li>
+                <li><strong>The website</strong> is Blazor WebAssembly: C# running in your browser. Live updates (trades, news, the race) arrive over SignalR.</li>
+                <li><strong>Accounts</strong> use ASP.NET Core Identity and a PostgreSQL database, and are completely optional.</li>
+                <li><strong>Tests</strong> check the engine and the ledger against many randomly generated games (property tests), the API with a real database, and the journeys on this site in a real browser (Playwright).</li>
+                <li><strong>Hosting</strong> is a single container on Azure Container Apps in the New Zealand North region, deployed by GitHub Actions.</li>
+            </ul>
+            <p>
+                The code is open on GitHub:
+                <a href="https://github.com/Goldengamer255/tradeground" rel="noopener">github.com/Goldengamer255/tradeground</a>.
+            </p>
+
+            <h2 id="data">Data and credits</h2>
+            <ul>
+                <li><strong>Crypto prices</strong> come from <a href="https://data.binance.vision" rel="noopener">Binance public market data</a>, used under the Creative Commons BY-NC-SA 4.0 licence.</li>
+                <li><strong>Currency prices</strong> (EUR/USD, GBP/USD, USD/JPY) are the Federal Reserve's H.10 exchange rates via <a href="https://fred.stlouisfed.org" rel="noopener">FRED</a>, which are in the public domain.</li>
+                <li><strong>Fonts</strong>: Fraunces and IBM Plex Sans, both under the SIL Open Font License, served from this site.</li>
+                <li><strong>Illustrations</strong>: the town and the townsfolk were drawn for Tradeground.</li>
+            </ul>
+            <p>
+                Prices in the games are shown as an index (starting at 100) and without dates, so you can't
+                look up what happens next. The real market and dates are revealed at the end.
+            </p>
+
+            <h2 id="contact">Say hello</h2>
+            <p>Found a bug or have an idea? Open an issue on GitHub: the <a href="contact">contact page</a> explains how.</p>
+        </article>
+    </div>
+</main>
+
+<ScrollToFragment />
