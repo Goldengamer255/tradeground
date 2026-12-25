@@ -178,6 +178,7 @@ public static class DashboardEndpoint
         //   SELECT ... FROM history_results WHERE user_id = @userId AND starting_cash > 0
         //   ORDER BY finished_at DESC, id DESC LIMIT 30
         var previous = await games
+            .AsNoTracking() // Read only: whole entities, so skip change tracking.
             .OrderByDescending(r => r.FinishedAt).ThenByDescending(r => r.Id)
             .Take(PreviousGames)
             .ToListAsync(cancellationToken);
