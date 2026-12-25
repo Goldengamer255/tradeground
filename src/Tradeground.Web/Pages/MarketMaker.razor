@@ -1,0 +1,224 @@
+@page "/market-maker"
+@inject TradegroundApi Api
+@inject Seats Seats
+@inject HowTo HowTo
+@inject NavigationManager Nav
+
+@*
+    Market Maker's front door: the exchange booth. What the game is, its two versions (each with a
+    "Host" button), joining with a room code, and how a round works.
+    Hosting creates a room through the API and opens /host/{code}; joining checks the code and opens
+    /play/{code}. Those room screens are unchanged.
+*@
+
+<PageTitle>Market Maker · Tradeground</PageTitle>
+
+<main class="mm">
+    <PageHero Title="Market Maker" Tone="lilac"
+              Lede="Picture an airport currency booth: it buys a little cheaper than it sells, and earns the gap. In Market Maker, you and your friends are the booths, trading something whose true value is hidden in dice.">
+        <Kicker>
+            <div class="hero-badges">
+                <span class="level-badge advanced">Advanced</span>
+                <span class="badge">2 or more players</span>
+                <span class="badge">10 to 15 minutes</span>
+            </div>
+        </Kicker>
+        <ChildContent>
+            <div class="cta">
+                <a class="btn btn-primary" href="market-maker#host">Host a room</a>
+                <a class="btn btn-light" href="market-maker#join">Join with a code</a>
+                <button class="btn btn-ghost" type="button" @onclick="() => HowTo.Show(HowTo.MarketMaker)">How to play</button>
+            </div>
+        </ChildContent>
+        <Art>
+            <div class="mm-hero-art">
+                <Building Kind="BuildingKind.Booth" Size="300" />
+                <BotAvatar Kind="BotKind.DipDana" Mood="BotMood.Happy" Size="78" Class="mm-hero-dana" />
+            </div>
+        </Art>
+    </PageHero>
+
+    <div class="page mm-body">
+        <section class="mm-host" id="host" aria-labelledby="host-title">
+            <div class="section-head">
+                <h2 id="host-title">Host a room</h2>
+                <p>The host puts the room on a big screen; everyone else joins on their own phone or laptop.</p>
+            </div>
+
+            @if (modes is null && hostError is null)
+            {
+                <div class="mm-modes" aria-hidden="true">
+                    <div class="skeleton mm-skeleton"></div>
+                    <div class="skeleton mm-skeleton"></div>
+                </div>
+                <p class="waiting" role="status"><span class="loader" aria-hidden="true"><i></i><i></i><i></i></span>Loading the games…</p>
+            }
+            else if (modes is { Length: > 0 })
+            {
+                <div class="mm-modes">
+                    @foreach (var mode in modes)
+                    {
+                        var kids = mode.Audience == Audience.Explorer;
+                        <article class="mm-mode @(kids ? "mm-mode-kids" : "mm-mode-dice")" aria-labelledby="mode-@mode.Id">
+                            <div class="mm-mode-art" aria-hidden="true">
+                                @if (kids)
+                                {
+                                    <svg viewBox="0 0 160 100" focusable="false">
+                                        @* A lemonade stall: a jug, a glass and crates of lemons. *@
+                                        <rect class="bld-wood" x="18" y="62" width="58" height="30" rx="3" />
+                                        <path class="bld-line thin" d="M18 77 L76 77" />
+                                        <circle class="mm-lemon" cx="30" cy="58" r="7" /><circle class="mm-lemon" cx="46" cy="56" r="7" /><circle class="mm-lemon" cx="62" cy="58" r="7" />
+                                        <path class="bld-window" d="M96 30 L132 30 L128 90 L100 90 Z" />
+                                        <path class="mm-lemonade" d="M98 52 L130 52 L128 88 L100 88 Z" />
+                                        <path class="bld-line" d="M132 40 Q146 46 131 62" />
+                                        <circle class="mm-lemon" cx="140" cy="86" r="6" />
+                                    </svg>
+                                }
+                                else
+                                {
+                                    <svg viewBox="0 0 160 100" focusable="false">
+                                        @* Ten dice: one you can see, the rest hidden. *@
+                                        <rect class="bld-die" x="18" y="30" width="40" height="40" rx="9" transform="rotate(-8 38 50)" />
+                                        <circle class="bld-ink no-o" cx="29" cy="42" r="3.5" /><circle class="bld-ink no-o" cx="38" cy="50" r="3.5" /><circle class="bld-ink no-o" cx="47" cy="58" r="3.5" />
+                                        <rect class="mm-hidden-die" x="68" y="34" width="34" height="34" rx="8" />
+                                        <rect class="mm-hidden-die" x="110" y="26" width="34" height="34" rx="8" transform="rotate(6 127 43)" />
+                                        <text class="mm-q" x="85" y="58" text-anchor="middle">?</text>
+                                        <text class="mm-q" x="127" y="50" text-anchor="middle">?</text>
+                                    </svg>
+                                }
+                            </div>
+                            <div class="mm-mode-text">
+                                <span class="badge @(kids ? "badge-sun" : "badge-ink")">@(kids ? "For younger players" : "For teens and adults")</span>
+                                <h3 id="mode-@mode.Id">@mode.Name</h3>
+                                <p>@mode.Description</p>
+                                <p class="mm-mode-meta">
+                                    @mode.DiceCount hidden @(kids ? "crates" : "dice"), @(mode.RoundSeconds / 60)-minute rounds.
+                                    @(kids ? "Friendly words, simple controls." : "Real terms and the full order book.")
+                                </p>
+                                <button class="btn btn-primary" type="button" disabled="@hosting" @onclick="() => Host(mode)">
+                                    Host @mode.Name
+                                </button>
+                            </div>
+                        </article>
+                    }
+                </div>
+            }
+            @if (hostError is not null)
+            {
+                <p class="form-error" role="alert">@hostError</p>
+            }
+        </section>
+
+        <form class="mm-join card-raised stitched" id="join" @onsubmit="Join" novalidate>
+            <div class="mm-join-copy">
+                <h2><label for="code">Got a room code?</label></h2>
+                <p class="muted" id="join-help">Your host shows a six-character code on their screen.</p>
+            </div>
+            <div class="mm-join-row">
+                <input class="code-input" id="code" autocomplete="off" autocapitalize="characters" spellcheck="false"
+                       maxlength="6" placeholder="ABC123" aria-describedby="join-help join-error"
+                       value="@roomCode" @oninput="CodeChanged" />
+                <button class="btn btn-dark btn-lg" type="submit" disabled="@joining">Join</button>
+            </div>
+            <p class="form-error" id="join-error" role="alert">@joinError</p>
+        </form>
+
+        <section class="mm-how" aria-labelledby="how-title">
+            <div class="section-head">
+                <h2 id="how-title">How a round works</h2>
+                <p>A round lasts four or five minutes, from the first price to the final reveal.</p>
+            </div>
+            <ol class="steps steps-5">
+                <li class="stitched"><h3>Join the room</h3><p>The host opens a room; players join with its code and get a random name.</p></li>
+                <li class="stitched"><h3>See your die</h3><p>The true value is the total of hidden dice. You secretly see one; the rest average 3.5 each.</p></li>
+                <li class="stitched"><h3>Quote and trade</h3><p>Post prices to buy and sell on a live order book, or take someone else's price.</p></li>
+                <li class="stitched"><h3>Read the news</h3><p>The host reveals more dice as news. Your estimate improves, so move your prices.</p></li>
+                <li class="stitched"><h3>Settle up</h3><p>All dice are shown, everything settles at the true total, and the best profit wins.</p></li>
+            </ol>
+        </section>
+
+        <section class="mm-learn" aria-labelledby="learn-title">
+            <h2 id="learn-title">What it teaches</h2>
+            <ul class="mm-learn-list">
+                <li>
+                    <h3>The spread</h3>
+                    <p>Why a buy price sits below a sell price, and how the gap pays a market maker for taking risk.</p>
+                </li>
+                <li>
+                    <h3>Information</h3>
+                    <p>Your one die is private information. Prices move as everyone's estimates get better.</p>
+                </li>
+                <li>
+                    <h3>Risk</h3>
+                    <p>Position limits stop anyone betting everything. Holding too much on the wrong side hurts at settlement.</p>
+                </li>
+            </ul>
+        </section>
+    </div>
+</main>
+
+<ScrollToFragment />
+
+@code {
+    private ModeSummary[]? modes;
+    private string roomCode = "";
+    private string? joinError;
+    private string? hostError;
+    private bool joining;
+    private bool hosting;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await Api.GetModes();
+        // Kids' version first.
+        modes = (result.Data ?? []).OrderBy(m => m.Audience == Audience.Explorer ? 0 : 1).ToArray();
+        if (!result.Ok)
+        {
+            hostError = result.Error;
+        }
+    }
+
+    /// <summary>Room codes are capitals and digits only; tidy what's typed as it's typed.</summary>
+    private void CodeChanged(ChangeEventArgs e)
+    {
+        roomCode = new string((e.Value?.ToString() ?? "").ToUpperInvariant().Where(char.IsAsciiLetterOrDigit).ToArray());
+        joinError = null;
+    }
+
+    private async Task Join()
+    {
+        if (roomCode.Length != 6)
+        {
+            joinError = "Room codes have 6 letters and numbers.";
+            return;
+        }
+
+        joining = true;
+        var joined = await Api.JoinRoom(roomCode);
+        joining = false;
+        if (!joined.Ok || joined.Data is null)
+        {
+            joinError = joined.Error;
+            return;
+        }
+
+        await Seats.SavePlayer(roomCode, joined.Data.TraderKey);
+        Nav.NavigateTo($"play/{roomCode}");
+    }
+
+    private async Task Host(ModeSummary mode)
+    {
+        hosting = true;
+        hostError = null;
+        var created = await Api.CreateRoom(mode.Id);
+        hosting = false;
+        if (!created.Ok || created.Data is null)
+        {
+            hostError = created.Error;
+            return;
+        }
+
+        await Seats.SaveHost(created.Data.Code, created.Data.HostKey);
+        Nav.NavigateTo($"host/{created.Data.Code}");
+    }
+}

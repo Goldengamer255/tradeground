@@ -1,14 +1,15 @@
-/* Tradeground: "Open Outcry". The colour and noise of a trading pit, organised like an exchange screen.
-   The full system (tokens, type, motion, components) is written down in docs/DESIGN.md.
+/* Tradeground: "Market Town". A little illustrated town you walk around, where every game is a building.
+   The full system (tokens, type, motion, components, characters) is written down in docs/DESIGN.md.
+   This file holds the tokens, the shared components and the game screens; css/site.css holds the top
+   bar, footer, home page, town, characters and content pages.
 
    Order: 1 fonts, 2 tokens, 3 base, 4 motion keyframes, 5 layout, 6 components, 7 charts,
-   8 screens (home, Up or Down, Market Maker), 9 overlays, 10 responsive, 11 reduced motion.
+   8 screens (Up or Down, Market Maker), 9 overlays, 10 responsive, 11 reduced motion.
 
    Rules the whole file follows:
-   - Pages use token names (var(--up)), never raw colours. Raw hex values live in section 2 only,
-     except a few illustration fills on the home page's fixed-colour game cards and dark screens.
-   - Up / buy / gain = cobalt; down / sell / loss = tangerine. Never green / red: it stays readable
-     for red-green colour blindness.
+   - Pages use token names (var(--up)), never raw colours. Raw hex values live in section 2 only.
+   - Up / buy / gain = green (leaning blue); down / sell / loss = coral (leaning orange), and an arrow or a
+     word always goes with them, so colour is never the only signal (red-green colour blindness).
    - No inline styles anywhere: the Content-Security-Policy forbids them. Anything that varies
      (axis labels, stagger delays, tab positions) uses fixed classes or SVG attributes.
    - Animate transform and opacity only. Every animation is switched off under reduced motion
@@ -16,13 +17,16 @@
 
 /* ===================================================================== 1. Fonts */
 
+/* Fraunces: a soft, slightly wonky serif for display text. Its extra axes (SOFT rounds the corners,
+   WONK leans a few letters like hand lettering) give the headings their handmade feel. */
 @font-face {
-  font-family: "Bricolage Grotesque";
-  src: url("../fonts/bricolage-grotesque-wght.woff2") format("woff2");
-  font-weight: 200 800;
+  font-family: "Fraunces";
+  src: url("../fonts/fraunces-wght.woff2") format("woff2");
+  font-weight: 100 900;
   font-display: swap;
 }
 
+/* IBM Plex Sans: made for financial and engineering software, so prices and tables read as serious. */
 @font-face {
   font-family: "IBM Plex Sans";
   src: url("../fonts/ibm-plex-sans-wght.woff2") format("woff2");
@@ -33,62 +37,96 @@
 /* ===================================================================== 2. Tokens */
 
 :root {
-  /* Neutrals */
-  --paper: #f1f3f9;          /* page background */
-  --surface: #ffffff;        /* cards, panels, inputs */
-  --surface-2: #f6f7fb;      /* insets inside a surface: wells, inputs, notes */
-  --ink: #18203a;            /* text, dark buttons, strong borders */
-  --muted: #59627f;          /* secondary text (5.6:1 on surface) */
-  --line: #d5dae8;           /* borders, button edges */
-  --line-soft: #e6e9f2;      /* dividers, chart grid */
-  --screen: #141b33;         /* "trading screen" surfaces: top bar, streak, hero chart, toasts */
-  --screen-2: #0d1328;       /* deeper screen: the ticker */
-  --on-screen: #eef1fa;      /* text on a screen surface */
-  --on-screen-muted: #a7b0cf;
+  /* ---- The shared token contract (docs/DESIGN.md). Every page and stylesheet uses these names. ---- */
 
-  /* Market colours: fill (backgrounds, candles) and text (on surfaces) are separate tokens */
-  --up: #2f5bff;             /* up, buy, gain, primary action. White text on it: 5.2:1 */
-  --up-edge: #1d3fd1;        /* the pressable "edge" under an up fill */
-  --up-soft: #e3e9ff;        /* bid depth bars, quiet highlights */
-  --up-text: #2f5bff;        /* up text on surfaces */
-  --down: #f2581a;           /* down, sell, loss. Ink text on it (4.8:1), never white */
-  --down-edge: #c2410c;
-  --down-soft: #ffe4d6;
-  --down-text: #c2410c;      /* down text on surfaces (5.2:1) */
+  /* Paper and ink */
+  --paper: #fbf4e6;          /* page background: warm cream paper */
+  --paper-2: #f3e7d0;        /* sunken wells and alternate bands: inputs, notes, the hatched future */
+  --surface: #fffdf8;        /* cards, panels, dialogs */
+  --ink: #1e1620;            /* text (aubergine): 16:1 on paper */
+  --muted: #554c69;          /* secondary text (plum): 6.6:1 on paper-2 */
+  --line: #2c3256;           /* thick outlines and the solid edge under things you press (navy) */
+  --line-soft: #d9c9ae;      /* hairlines: thin borders round panels, tables, fields */
+  --line-faint: #e9dcc6;     /* the faintest dividers and the chart grid */
+
+  /* The town's palette (illustration, dark bands, accents) */
+  --navy: #2c3256;
+  --navy-2: #3a4572;
+  --plum: #554c69;
+  --aubergine: #1e1620;
+  --maroon: #572e2e;
+  --rust: #9b5945;
+  --tan: #b99681;
+
+  /* Accents and market colours. Up leans blue-green and down leans orange, so they still separate for
+     red-green colour blindness; an arrow or a word always goes with them anyway. */
+  --sun: #ffc93c;            /* the main action, highlights, the halo, your own row. --on-sun text only */
+  --sun-soft: #ffe9a8;
+  --sun-edge: #c98f12;
+  --on-sun: #1e1620;
+  --up: #13806a;             /* right, rise, buy. White text on it: 4.8:1 */
+  --up-soft: #d6f0e2;
+  --up-edge: #0b5e4d;
+  --up-text: #106b59;        /* up text on paper: 5.8:1 */
   --on-up: #ffffff;
-  --on-down: #18203a;
-
-  /* Accents */
-  --sun: #ffd23f;            /* highlights, badges, news, the player's own die. Ink text only */
-  --sun-edge: #c9a21f;
-  --sun-soft: #fff3c4;
-  --mint: #12b981;           /* a right call, a win. Mint-ink text only */
-  --mint-edge: #0c8a60;
-  --mint-ink: #053b29;
-  --lilac: #ece7ff;          /* Market Maker's game colour */
-  --lilac-edge: #9b8de0;
-  --lilac-ink: #4b3ca8;
-  --bad: #c42b1c;            /* errors and rejections (not losses: those are --down-text) */
+  --down: #c4492d;           /* wrong, fall, sell. White text on it: 4.9:1 */
+  --down-soft: #f9dcd2;
+  --down-edge: #8e2f1b;
+  --down-text: #a93d24;      /* down text on paper: 5.6:1 */
+  --on-down: #ffffff;
+  --mint: #5cc98a;           /* a right call, a win. Mint-ink text only */
+  --mint-edge: #2e8f58;
+  --mint-ink: #0e3b22;
+  --lilac: #e9e0f2;          /* Market Maker's colour */
+  --lilac-edge: #8e7bb0;
+  --lilac-ink: #4a3d66;
+  --bad: #b3261e;            /* errors and rejections (not losses: those are --down-text) */
   --die-face: #fffaf0;
-  --focus: #2f5bff;
+  --focus: #2f6fe4;          /* keyboard focus ring: its own blue so it never blends into a navy outline */
+
+  /* The townsfolk: one colour each */
+  --holly: #5fb36b;
+  --tom: #4f86d9;
+  --pete: #f2973a;
+  --dana: #a07ccb;
+
+  /* The town by day (night values are in the dark block) */
+  --town-sky-top: #bcd9e6;
+  --town-sky-bottom: #fbf4e6;
+  --town-sun: #ffc93c;
+  --town-hill: #c9d6a3;
+  --town-hill-2: #a9c08a;
+  --town-wall: #fffdf8;
+  --town-wall-2: #f3e7d0;
+  --town-roof: #9b5945;
+  --town-window: #bcd9e6;
+  --town-street: #e6d6b8;
+  --town-cloud: #ffffff;
+
+  /* Navy "trading screens" (hero chart, streak, toasts, ticker), the same in both schemes */
+  --screen: #2c3256;
+  --screen-2: #232847;
+  --on-screen: #fbf4e6;
+  --on-screen-muted: #b9bcd6;
 
   /* Chart */
-  --candle-up: var(--up);
-  --candle-down: var(--down);
-  --grid: var(--line-soft);
-  --hatch: #dfe3ef;
+  --candle-up: #13806a;
+  --candle-down: #d2553a;
+  --grid: var(--line-faint);
+  --hatch: #e6d8bf;
 
   /* Type */
-  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --display: "Fraunces", Georgia, "Times New Roman", serif;
   --ui: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --display-axes: "SOFT" 100, "WONK" 1;
   --step--2: 0.75rem;        /* 12px: chart axis, captions, badges */
-  --step--1: 0.8125rem;      /* 13px: labels, meta, hints */
+  --step--1: 0.875rem;       /* 14px: labels, meta, hints */
   --step-0: 1rem;            /* 16px: body */
-  --step-1: 1.25rem;         /* 20px: panel titles, lede */
+  --step-1: 1.25rem;         /* 20px: lede, panel titles */
   --step-2: 1.625rem;        /* 26px: card titles, stat values */
-  --step-3: 2.125rem;        /* 34px: section titles, big numbers */
-  --step-4: 3rem;            /* 48px: page titles */
-  --step-5: 4.5rem;          /* 72px: the home headline */
+  --step-3: 2.25rem;         /* 36px: section titles */
+  --step-4: clamp(1.9rem, 3.2vw + 1rem, 3.25rem);   /* page titles */
+  --step-5: clamp(2.75rem, 5.6vw + 1rem, 5.25rem);  /* the home headline only */
 
   /* Space: one 4px-based scale */
   --s-1: 0.25rem;
@@ -99,23 +137,40 @@
   --s-6: 2rem;
   --s-7: 3rem;
   --s-8: 4rem;
+  --s-9: 6rem;               /* between home page sections */
   --content: 1180px;
+  --measure: 68ch;
 
   /* Shape. Nested corners are concentric: inner = outer - padding. */
   --r-xs: 6px;               /* tiny chips, die tags */
   --r-sm: 10px;              /* items inside a 4px-padded control */
   --r: 14px;                 /* buttons, inputs, controls */
   --r-lg: 22px;              /* cards, panels, dialogs */
+  --r-xl: 32px;              /* the town postcard, the house panel */
   --r-pill: 999px;
 
-  /* Depth: a solid "edge" under things you can press or that sit on top; one soft lift for overlays */
-  --edge: 5px;
-  --lift: 0 1px 0 rgb(24 32 58 / 0.04), 0 18px 40px -18px rgb(24 32 58 / 0.35);
+  /* Depth. Things you can press have a thick outline (--edge wide) and sit on a solid navy edge
+     (--lift) that flattens when pressed (--lift-pressed). --press is how far that edge drops. */
+  --edge: 2.5px;
+  --press: 4px;
+  --lift: 0 4px 0 var(--line);
+  --lift-pressed: 0 1px 0 var(--line);
+  --halo: 0 0 0 5px color-mix(in srgb, var(--sun) 70%, transparent);   /* a picked choice */
+  --float: 0 1px 0 rgb(44 50 86 / 0.05), 0 22px 44px -20px rgb(44 50 86 / 0.45);  /* overlays only */
+
+  /* Layers */
+  --z-nav: 50;
+  --z-menu: 60;
+  --z-toast: 80;
+  --z-dialog: 90;
 
   /* Motion (see docs/DESIGN.md). Enter with ease-out, move with ease-in-out, land with ease-back. */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --ease-back: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-fast: 120ms;         /* presses, small colour changes */
+  --dur: 220ms;              /* most things arriving or leaving */
+  --dur-slow: 480ms;         /* results landing, bigger reveals */
   --dur-press: 100ms;        /* button press */
   --dur-hover: 160ms;        /* hover, colour */
   --dur-exit: 180ms;         /* things leaving */
@@ -123,42 +178,54 @@
   --dur-reveal: 420ms;       /* a result landing: verdict, stamp, die */
   --dur-flash: 900ms;        /* a highlight fading out of a changed number or row */
 
+  /* Older names, kept so every stylesheet still resolves while pages move to the names above. */
+  --surface-2: var(--paper-2);
+  --outline: var(--line);
+  --stroke: var(--edge);
+
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #0c1226;
-    --surface: #151c35;
-    --surface-2: #1b2440;
-    --ink: #eef1fa;
-    --muted: #a1aac6;
-    --line: #2b3557;
-    --line-soft: #212a48;
-    --screen: #0a0f22;
-    --screen-2: #070b1a;
+    --paper: #1e1620;
+    --paper-2: #271d2b;
+    --surface: #2c2233;
+    --ink: #f7efe0;
+    --muted: #c4b6c6;          /* 8:1 on surface */
+    --line: #0e0a10;           /* outlines go darker than everything, so they read as a shadowed edge */
+    --line-soft: #4d4056;
+    --line-faint: #392d41;
 
-    --up-edge: #1a37b8;
-    --up-soft: #1c2a5e;
-    --up-text: #8aa2ff;
-    --down: #ff7a3d;
-    --down-edge: #c4521f;
-    --down-soft: #4a2617;
-    --down-text: #ff9466;
-    --on-down: #18203a;
-
-    --sun-soft: #3d3413;
-    --mint-ink: #04271b;
-    --lilac: #2a2550;
-    --lilac-edge: #6a5bc6;
-    --lilac-ink: #cfc6ff;
-    --bad: #ff8a6b;
+    --sun-soft: #4a3a14;
+    --up-soft: #183a33;
+    --up-text: #5ed3b2;
+    --down-soft: #4a2320;
+    --down-text: #ff9277;
+    --lilac: #2e2540;
+    --lilac-edge: #7a68a0;
+    --lilac-ink: #d7cbeb;
+    --bad: #ff8a75;
     --die-face: #f4ecd8;
-    --focus: #8ba2ff;
+    --focus: #8db4ff;
 
-    --candle-up: #5b7cff;
-    --hatch: #222b4a;
-    --lift: 0 1px 0 rgb(0 0 0 / 0.2), 0 18px 40px -18px rgb(0 0 0 / 0.7);
+    /* The town at night: navy sky, a moon, and every window lit. */
+    --town-sky-top: #1b1f3b;
+    --town-sky-bottom: #3a4572;
+    --town-sun: #f7efe0;
+    --town-hill: #3b3550;
+    --town-hill-2: #2f2a42;
+    --town-wall: #554c69;
+    --town-wall-2: #463e59;
+    --town-roof: #572e2e;
+    --town-window: #ffc93c;
+    --town-street: #3a3045;
+    --town-cloud: #4a4f78;
+
+    --candle-up: #3cc9a4;
+    --candle-down: #ff7f61;
+    --hatch: #3d3146;
+    --float: 0 1px 0 rgb(0 0 0 / 0.2), 0 22px 44px -20px rgb(0 0 0 / 0.8);
     color-scheme: dark;
   }
 }
@@ -179,6 +246,8 @@
 html {
   -webkit-text-size-adjust: 100%;
   overflow-x: clip;
+  /* Leave room for the sticky top bar when jumping to a #section. */
+  scroll-padding-top: 5.5rem;
 }
 
 body {
@@ -186,11 +255,14 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: var(--paper);
+  /* Paper grain: a tiny tile of SVG noise, as a data URI (allowed by the security policy's img-src). */
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.25 0 0 0 0 0.15 0 0 0 0.07 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),
+    var(--paper);
   color: var(--ink);
   font-family: var(--ui);
   font-size: var(--step-0);
-  line-height: 1.5;
+  line-height: 1.6;
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -207,11 +279,24 @@ h1,
 h2,
 h3 {
   font-family: var(--display);
-  font-weight: 800;
-  line-height: 1.05;
+  font-variation-settings: var(--display-axes);
+  font-weight: 680;
+  font-variant-numeric: lining-nums;
+  line-height: 1.08;
   margin: 0;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
   text-wrap: balance;
+}
+
+/* Blazor moves focus to the page's h1 after every navigation, so screen readers announce the new
+   page. Nobody tabbed there, so no ring and no text caret: they made headings look broken. */
+h1:focus,
+h1[tabindex="-1"]:focus {
+  outline: none;
+}
+
+h1 {
+  caret-color: transparent;
 }
 
 p,
@@ -246,7 +331,7 @@ button {
 
 ::selection {
   background: var(--sun);
-  color: #18203a;
+  color: var(--on-sun);
 }
 
 .visually-hidden {
@@ -256,6 +341,24 @@ button {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* A "skip to content" link: invisible until a keyboard user tabs onto it. */
+.skip-link {
+  position: absolute;
+  z-index: calc(var(--z-menu) + 1);
+  top: var(--s-2);
+  left: var(--s-2);
+  padding: var(--s-2) var(--s-4);
+  border-radius: var(--r);
+  background: var(--sun);
+  color: var(--on-sun);
+  font-weight: 700;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus-visible {
+  transform: none;
 }
 
 /* Text utilities */
@@ -380,7 +483,7 @@ button {
 .page-head h1,
 .title-row h1 {
   font-size: var(--step-4);
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
 }
 
 .section-head {
@@ -396,6 +499,18 @@ button {
   font-size: var(--step-3);
 }
 
+.section-head p {
+  max-width: 34rem;
+  color: var(--muted);
+}
+
+.lede {
+  max-width: 36rem;
+  font-size: var(--step-1);
+  line-height: 1.45;
+  color: var(--muted);
+}
+
 .stack {
   display: grid;
   gap: var(--s-5);
@@ -406,17 +521,21 @@ button {
 .cta {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--s-3);
 }
 
 /* ===================================================================== 6. Components */
 
 /* ---------- Buttons ----------
-   Chunky and game-like: a solid "edge" underneath that flattens when pressed, so a press is felt.
-   .btn plus one of: .btn-primary (main action), .btn-dark, .btn-light (secondary), .btn-ghost (on colour),
-   .btn-buy, .btn-sell. Sizes: .btn-sm, .btn-lg, .btn-block. */
+   Chunky and toy-like: a thick outline and a solid edge underneath that flattens when pressed, so a
+   press is felt. .btn plus one of: .btn-primary (sun: the main action), .btn-dark (navy),
+   .btn-secondary (cream; .btn-light is the older name), .btn-ghost (on colour), .btn-buy, .btn-sell.
+   Sizes: .btn-sm, .btn-lg, .btn-block. */
 
 .btn {
+  --btn-bg: var(--surface);
+  --btn-fg: var(--ink);
   --btn-edge: var(--line);
   position: relative;
   display: inline-flex;
@@ -424,14 +543,16 @@ button {
   justify-content: center;
   gap: var(--s-2);
   min-height: 3rem;
-  padding: 0.7rem 1.35rem;
-  border: 0;
+  padding: 0.65rem 1.3rem;
+  border: var(--edge) solid var(--line);
   border-radius: var(--r);
+  background: var(--btn-bg);
+  color: var(--btn-fg);
   font: 700 var(--step-0) / 1.2 var(--ui);
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
-  box-shadow: 0 var(--edge) 0 var(--btn-edge);
+  box-shadow: 0 var(--press) 0 var(--btn-edge);
   transition:
     transform var(--dur-press) var(--ease-out),
     box-shadow var(--dur-press) var(--ease-out),
@@ -445,8 +566,11 @@ button {
 }
 
 @media (hover: hover) and (pointer: fine) {
+  /* Hover: the button rises a touch, ready to be pressed. */
   .btn:hover:not(:disabled) {
-    filter: brightness(1.07);
+    transform: translateY(-1px);
+    box-shadow: 0 calc(var(--press) + 1px) 0 var(--btn-edge);
+    filter: brightness(1.04);
   }
 
   .btn:hover:not(:disabled) .icon-nudge {
@@ -455,8 +579,8 @@ button {
 }
 
 .btn:active:not(:disabled) {
-  transform: translateY(calc(var(--edge) - 2px));
-  box-shadow: 0 2px 0 var(--btn-edge);
+  transform: translateY(calc(var(--press) - 1px));
+  box-shadow: 0 1px 0 var(--btn-edge);
 }
 
 .btn:disabled {
@@ -464,50 +588,57 @@ button {
   cursor: not-allowed;
 }
 
-.btn-primary,
+.btn-primary {
+  --btn-bg: var(--sun);
+  --btn-fg: var(--on-sun);
+}
+
 .btn-buy {
-  --btn-edge: var(--up-edge);
-  background: var(--up);
-  color: var(--on-up);
+  --btn-bg: var(--up);
+  --btn-fg: var(--on-up);
 }
 
 .btn-sell {
-  --btn-edge: var(--down-edge);
-  background: var(--down);
-  color: var(--on-down);
+  --btn-bg: var(--down);
+  --btn-fg: var(--on-down);
 }
 
 .btn-dark {
-  --btn-edge: #000;
-  background: var(--ink);
-  color: var(--paper);
+  --btn-bg: var(--navy);
+  --btn-fg: #f7efe0;
 }
 
+/* In dark mode the navy button sits on a dark page, so its outline goes lighter to keep its shape. */
+@media (prefers-color-scheme: dark) {
+  .btn-dark {
+    border-color: #7d84b8;
+  }
+}
+
+.btn-secondary,
 .btn-light {
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: inset 0 0 0 2px var(--line), 0 var(--edge) 0 var(--btn-edge);
-}
-
-.btn-light:active:not(:disabled) {
-  box-shadow: inset 0 0 0 2px var(--line), 0 2px 0 var(--btn-edge);
+  --btn-bg: var(--surface);
+  --btn-fg: var(--ink);
 }
 
 .btn-ghost {
+  --btn-bg: transparent;
+  --btn-fg: inherit;
   --btn-edge: transparent;
-  background: transparent;
-  color: inherit;
-  box-shadow: inset 0 0 0 2px currentColor;
+  border-color: currentColor;
+  box-shadow: none;
 }
 
-.btn-ghost:active:not(:disabled) {
-  box-shadow: inset 0 0 0 2px currentColor;
+.btn-ghost:active:not(:disabled),
+.btn-ghost:hover:not(:disabled) {
+  box-shadow: none;
 }
 
 .btn-sm {
-  --edge: 3px;
+  --press: 3px;
   min-height: 2.25rem;
-  padding: 0.35rem 0.85rem;
+  padding: 0.3rem 0.85rem;
+  border-width: 2px;
   font-size: var(--step--1);
   border-radius: var(--r-sm);
 }
@@ -516,12 +647,13 @@ button {
 .btn-sm::before {
   content: "";
   position: absolute;
-  inset: -4px 0;
+  inset: -5px 0;
 }
 
 .btn-lg {
+  --press: 5px;
   min-height: 3.75rem;
-  padding: 0.9rem 1.75rem;
+  padding: 0.85rem 1.75rem;
   font-size: var(--step-1);
 }
 
@@ -531,13 +663,14 @@ button {
 
 /* ---------- Cards and panels ----------
    .card: a plain surface. .panel: a surface with a grid of sections and a title (h2).
-   .panel-head: the title row (h2 plus a small action or hint). .card-raised / .panel-raised add the edge. */
+   .panel-head: the title row (h2 plus a small action or hint). .card-raised / .panel-raised add the
+   chunky outline and edge, for the one thing on a screen that should feel like an object. */
 
 .card,
 .panel {
   min-width: 0;
   background: var(--surface);
-  border: 2px solid var(--line);
+  border: 2px solid var(--line-soft);
   border-radius: var(--r-lg);
 }
 
@@ -554,6 +687,7 @@ button {
 
 .card-raised,
 .panel-raised {
+  border: var(--edge) solid var(--line);
   box-shadow: 0 6px 0 var(--line);
 }
 
@@ -574,13 +708,62 @@ button {
   font-size: var(--step--1);
 }
 
+/* A selectable card: a <button aria-pressed> or a card wrapping a checked radio. Picking it draws the
+   sun halo, like a choice made with a marker. */
+.choice-card {
+  position: relative;
+  display: grid;
+  gap: var(--s-2);
+  align-content: start;
+  padding: var(--s-4);
+  border: var(--edge) solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 var(--press) 0 var(--line);
+  transition:
+    transform var(--dur-press) var(--ease-out),
+    box-shadow var(--dur-hover) var(--ease-out),
+    background-color var(--dur-hover) ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .choice-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 calc(var(--press) + 2px) 0 var(--line);
+  }
+}
+
+.choice-card[aria-pressed="true"],
+.choice-card:has(input:checked) {
+  background: color-mix(in srgb, var(--sun-soft) 55%, var(--surface));
+  box-shadow: 0 var(--press) 0 var(--line), var(--halo);
+}
+
+/* A dashed line just inside the edge, like stitching on a patch. */
+.stitched {
+  position: relative;
+}
+
+.stitched::after {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border: 2px dashed var(--line-soft);
+  border-radius: calc(var(--r-lg) - 7px);
+  pointer-events: none;
+}
+
 /* ---------- Badges, tags, pills ----------
    .badge: a small status label. Colours: .badge-up, .badge-down, .badge-sun, .badge-ink, .badge-mint,
-   .badge-quiet. .tag and .pill are the older names for the same idea, kept for the game cards and hero. */
+   .badge-quiet. .tag and .pill are older names for the same idea. .level-badge shows difficulty. */
 
 .badge,
 .tag,
-.pill {
+.pill,
+.level-badge {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
@@ -591,18 +774,43 @@ button {
   white-space: nowrap;
 }
 
-.badge { background: var(--surface-2); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line); }
+.badge { background: var(--surface-2); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line-soft); }
 .badge-up { background: var(--up-soft); color: var(--up-text); box-shadow: none; }
 .badge-down { background: var(--down-soft); color: var(--down-text); box-shadow: none; }
-.badge-sun { background: var(--sun); color: #18203a; box-shadow: none; }
+.badge-sun { background: var(--sun); color: var(--on-sun); box-shadow: none; }
 .badge-ink { background: var(--ink); color: var(--paper); box-shadow: none; }
 .badge-mint { background: var(--mint); color: var(--mint-ink); box-shadow: none; }
-.badge-quiet { background: transparent; color: var(--muted); box-shadow: inset 0 0 0 1.5px var(--line); }
+.badge-quiet { background: transparent; color: var(--muted); box-shadow: inset 0 0 0 1.5px var(--line-soft); }
+
+.tag { background: var(--surface-2); color: var(--ink); }
 
 .pill {
   padding: 0.3rem 0.75rem;
   font-size: var(--step--1);
 }
+
+/* Difficulty, drawn as three little candles: how many are filled is the level. */
+.level-badge {
+  padding: 0.25rem 0.7rem 0.25rem 0.55rem;
+  border: 2px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.level-badge::before {
+  content: "";
+  width: 17px;
+  height: 11px;
+  /* Three bars drawn with gradients, so no extra elements are needed. */
+  background:
+    linear-gradient(var(--lb-1, var(--line-soft)), var(--lb-1, var(--line-soft))) 0 100% / 4px 55% no-repeat,
+    linear-gradient(var(--lb-2, var(--line-soft)), var(--lb-2, var(--line-soft))) 6.5px 100% / 4px 78% no-repeat,
+    linear-gradient(var(--lb-3, var(--line-soft)), var(--lb-3, var(--line-soft))) 13px 100% / 4px 100% no-repeat;
+}
+
+.level-badge.easy { --lb-1: var(--up); background: var(--up-soft); }
+.level-badge.medium { --lb-1: var(--sun-edge); --lb-2: var(--sun-edge); background: var(--sun-soft); }
+.level-badge.advanced { --lb-1: var(--lilac-ink); --lb-2: var(--lilac-ink); --lb-3: var(--lilac-ink); background: var(--lilac); }
 
 /* A live dot: "this updates by itself". */
 .pulse {
@@ -615,7 +823,7 @@ button {
 
 /* ---------- Form fields ----------
    .field wraps a label and an input (or select). .input styles a bare input anywhere.
-   .field-hint and .form-error sit under it. */
+   .field-hint and .form-error sit under it. .code-input is the big room-code box. */
 
 .field {
   display: grid;
@@ -631,14 +839,15 @@ button {
 .field input,
 .field select,
 .input {
-  min-height: 2.9rem;
+  min-height: 3rem;
   width: 100%;
-  padding: 0.5rem 0.75rem;
-  border: 2px solid var(--line);
+  padding: 0.5rem 0.8rem;
+  border: 2px solid var(--line-soft);
   border-radius: var(--r);
-  background: var(--surface-2);
+  background: var(--surface);
   font-weight: 600;
-  transition: border-color var(--dur-hover) ease, background-color var(--dur-hover) ease;
+  font-size: max(16px, var(--step-0)); /* 16px or more stops phones zooming into the field */
+  transition: border-color var(--dur-hover) ease, box-shadow var(--dur-hover) ease;
 }
 
 .field input:hover,
@@ -651,9 +860,8 @@ button {
 .field select:focus-visible,
 .input:focus-visible {
   outline: 0;
-  border-color: var(--focus);
-  background: var(--surface);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 30%, transparent);
+  border-color: var(--line);
+  box-shadow: var(--halo);
 }
 
 .field input[aria-invalid="true"],
@@ -672,6 +880,29 @@ button {
   color: var(--bad);
   font-weight: 600;
   font-size: var(--step--1);
+}
+
+.code-input {
+  min-height: 3.5rem;
+  width: 100%;
+  min-width: 0;
+  padding: 0.4rem 1rem;
+  border: var(--edge) solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+  font: 700 var(--step-2) var(--ui);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  transition: box-shadow var(--dur-hover) ease;
+}
+
+.code-input:focus-visible {
+  outline: 0;
+  box-shadow: var(--halo);
+}
+
+.code-input::placeholder {
+  color: var(--line-soft);
 }
 
 /* ---------- Tabs and segmented controls ----------
@@ -725,8 +956,8 @@ button {
 
 .tabs button[aria-pressed="true"],
 .segmented button[aria-pressed="true"] {
-  color: var(--paper);
-  background: var(--ink);
+  color: var(--on-sun);
+  background: var(--sun);
 }
 
 .tabs button:disabled {
@@ -745,7 +976,8 @@ button {
     left: 4px;
     width: calc((100% - 8px - (var(--count) - 1) * 4px) / var(--count));
     border-radius: var(--r-sm);
-    background: var(--indicator, var(--ink));
+    background: var(--indicator, var(--sun));
+    box-shadow: inset 0 0 0 2px var(--line);
     transform: translateX(calc(var(--index) * (100% + 4px)));
     transition: transform 280ms var(--ease-in-out), background-color var(--dur-hover) ease;
   }
@@ -820,8 +1052,8 @@ button {
   justify-content: start;
   padding: 0.8rem 0.9rem;
   background: var(--surface);
-  border: 2px solid var(--line);
-  border-radius: 16px;
+  border: 2px solid var(--line-soft);
+  border-radius: var(--r);
 }
 
 .stat-tiles dt,
@@ -835,7 +1067,9 @@ button {
 .tally dd,
 .stats dd {
   margin: 0;
-  font: 800 var(--step-2) / 1.1 var(--display);
+  font: 700 var(--step-2) / 1.1 var(--display);
+  font-variation-settings: var(--display-axes);
+  font-variant-numeric: lining-nums tabular-nums;
   color: var(--ink);
 }
 
@@ -868,7 +1102,7 @@ button {
 .results th,
 .results td {
   padding: 0.55rem 0.6rem;
-  border-bottom: 1px solid var(--line-soft);
+  border-bottom: 1px solid var(--line-faint);
   text-align: right;
   white-space: nowrap;
 }
@@ -917,14 +1151,14 @@ button {
   width: 5px;
   height: 100%;
   border-radius: 2px;
-  background: var(--up);
+  background: var(--candle-up);
   transform-origin: bottom;
   animation: loader 900ms var(--ease-in-out) infinite alternate;
 }
 
 .loader i:nth-child(1) { animation-delay: -600ms; }
 .loader i:nth-child(2) { animation-delay: -300ms; }
-.loader i:nth-child(3) { background: var(--down); }
+.loader i:nth-child(3) { background: var(--candle-down); }
 
 @keyframes loader {
   from { transform: scaleY(0.35); }
@@ -933,8 +1167,26 @@ button {
 
 .skeleton {
   border-radius: var(--r-sm);
-  background: var(--line-soft);
+  background: var(--line-faint);
   animation: breathe 1.4s ease-in-out infinite;
+}
+
+/* An empty list or a "nothing yet" moment: a character, one line, and what to do next. */
+.empty-state {
+  display: grid;
+  justify-items: center;
+  gap: var(--s-3);
+  padding: var(--s-6) var(--s-4);
+  border: 2px dashed var(--line-soft);
+  border-radius: var(--r-lg);
+  text-align: center;
+  color: var(--muted);
+}
+
+.empty-state strong {
+  font: 680 var(--step-1) / 1.2 var(--display);
+  font-variation-settings: var(--display-axes);
+  color: var(--ink);
 }
 
 .notice {
@@ -964,161 +1216,62 @@ button {
   line-height: 1.45;
 }
 
-/* ===================================================================== Top bar, ticker, footer */
+/* ---------- Long-form text (about, contact, legal) ---------- */
 
-.topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s-4);
-  padding: 0.85rem var(--s-5);
-  background: var(--screen);
-  color: var(--on-screen);
+.prose {
+  max-width: var(--measure);
+  font-size: 1.0625rem;
+  line-height: 1.7;
 }
 
-.logo {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
-  font: 800 var(--step-1) var(--display);
-  letter-spacing: -0.02em;
-  color: var(--on-screen);
-  text-decoration: none;
+.prose > * + * {
+  margin-top: var(--s-4);
 }
 
-.logo-mark {
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  background: var(--sun);
-  color: #18203a;
-  display: grid;
-  place-items: center;
+.prose h2 {
+  margin-top: var(--s-7);
+  font-size: var(--step-2);
+  scroll-margin-top: 6rem;
 }
 
-.logo-mark rect {
-  fill: currentColor;
-  transform-box: fill-box;
-  transform-origin: bottom;
-  transition: transform 300ms var(--ease-back);
+.prose h3 {
+  margin-top: var(--s-5);
+  font-size: var(--step-1);
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .logo:hover .logo-mark rect:nth-child(1) { transform: scaleY(1.3); }
-  .logo:hover .logo-mark rect:nth-child(2) { transform: scaleY(0.75); transition-delay: 40ms; }
-  .logo:hover .logo-mark rect:nth-child(3) { transform: scaleY(1.1); transition-delay: 80ms; }
+.prose h2 + *,
+.prose h3 + * {
+  margin-top: var(--s-2);
 }
 
-.nav {
-  display: flex;
-  align-items: center;
-  gap: var(--s-5);
-  min-width: 0;
-  font: 500 var(--step--1) var(--ui);
-  color: var(--on-screen-muted);
+.prose ul,
+.prose ol {
+  margin-bottom: 0;
+  padding-left: 1.3rem;
 }
 
-.nav a {
-  position: relative;
-  padding: 0.6rem 0;
-  text-decoration: none;
-  color: inherit;
-  white-space: nowrap;
-  transition: color var(--dur-hover) ease;
+.prose li + li {
+  margin-top: var(--s-2);
 }
 
-.nav a::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0.2rem;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--sun);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 220ms var(--ease-out);
+.prose li::marker {
+  color: var(--rust);
 }
 
-.nav a:hover {
-  color: var(--on-screen);
-}
-
-.nav a.active {
-  color: var(--on-screen);
+.prose a {
+  color: var(--ink);
   font-weight: 600;
+  text-decoration-color: var(--sun-edge);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
 }
 
-.nav a.active::after {
-  transform: scaleX(1);
+.prose a:hover {
+  text-decoration-color: var(--ink);
 }
 
-.ticker {
-  position: relative;
-  overflow: hidden;
-  white-space: nowrap;
-  background: var(--screen-2);
-  color: var(--on-screen-muted);
-  border-bottom: 3px solid var(--sun);
-}
-
-.ticker-track {
-  display: inline-flex;
-  gap: 2.75rem;
-  padding: 0.55rem 0;
-  font: 500 var(--step--1) var(--ui);
-  animation: ticker 70s linear infinite;
-}
-
-/* Soft edges, so the tape slides in and out instead of being cut. */
-.ticker::before,
-.ticker::after {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  top: 0;
-  bottom: 0;
-  width: 3rem;
-  pointer-events: none;
-}
-
-.ticker::before { left: 0; background: linear-gradient(90deg, var(--screen-2), transparent); }
-.ticker::after { right: 0; background: linear-gradient(270deg, var(--screen-2), transparent); }
-
-/* Hovering the tape holds it still so a move can be read. */
-.ticker:hover .ticker-track {
-  animation-play-state: paused;
-}
-
-.ticker-item b {
-  color: #fff;
-  margin-right: 0.4rem;
+.prose strong {
   font-weight: 700;
-}
-
-.ticker-item .tk-up { color: #9db0ff; font-weight: 600; }
-.ticker-item .tk-down { color: #ffa27a; font-weight: 600; }
-
-@keyframes ticker {
-  to { transform: translateX(-50%); }
-}
-
-.site-foot {
-  margin-top: auto;
-  border-top: 2px solid var(--line);
-}
-
-.site-foot-inner {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--s-2) var(--s-5);
-  max-width: var(--content);
-  margin: 0 auto;
-  padding: var(--s-5);
-  font-size: var(--step--1);
-  color: var(--muted);
 }
 
 /* ===================================================================== 7. Candle charts */
@@ -1234,455 +1387,6 @@ button {
   opacity: 0.6;
   pointer-events: none;
   animation: breathe 2.8s ease-in-out infinite;
-}
-
-/* ===================================================================== 8a. Home */
-
-.hero {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-  gap: var(--s-6) 3rem;
-  align-items: center;
-  padding: var(--s-5) 0 var(--s-7);
-  isolation: isolate;
-}
-
-/* Chart paper behind the hero: a faint grid that fades out at the edges. */
-.hero::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: -2rem -1.5rem 0;
-  background-image:
-    linear-gradient(var(--line-soft) 1px, transparent 1px),
-    linear-gradient(90deg, var(--line-soft) 1px, transparent 1px);
-  background-size: 36px 36px;
-  background-position: -1px -1px;
-  -webkit-mask-image: radial-gradient(ellipse 70% 70% at 70% 45%, #000 20%, transparent 75%);
-  mask-image: radial-gradient(ellipse 70% 70% at 70% 45%, #000 20%, transparent 75%);
-  pointer-events: none;
-}
-
-.hero h1 {
-  font-size: clamp(2.75rem, 7.2vw, var(--step-5));
-  letter-spacing: -0.045em;
-  line-height: 0.95;
-  margin-bottom: var(--s-5);
-}
-
-/* The headline arrives line by line: the one orchestrated moment on the page. */
-.hero-line {
-  display: block;
-  animation: rise 700ms var(--ease-out) both;
-}
-
-.hero-line + .hero-line {
-  animation-delay: 90ms;
-}
-
-@keyframes rise {
-  from { opacity: 0; transform: translateY(0.35em); }
-}
-
-.chip {
-  --stamp-tilt: -2deg;
-  display: inline-block;
-  padding: 0 0.85rem 0.35rem;
-  background: var(--sun);
-  color: #18203a;
-  border-radius: 14px;
-  box-shadow: 0 6px 0 var(--sun-edge);
-  transform: rotate(-2deg);
-  animation: stamp 520ms var(--ease-back) 380ms both;
-}
-
-.lede {
-  font-size: var(--step-1);
-  line-height: 1.5;
-  color: var(--muted);
-  max-width: 30em;
-  margin-bottom: var(--s-5);
-  animation: enter 500ms var(--ease-out) 260ms both;
-}
-
-.hero .cta {
-  animation: enter 500ms var(--ease-out) 340ms both;
-}
-
-.hero-stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-4) 0;
-  margin: var(--s-6) 0 0;
-  font-size: var(--step--1);
-  color: var(--muted);
-  animation: enter 500ms var(--ease-out) 420ms both;
-}
-
-.hero-stats div {
-  display: flex;
-  flex-direction: column-reverse;
-  padding-right: var(--s-5);
-  margin-right: var(--s-5);
-  border-right: 2px solid var(--line);
-}
-
-.hero-stats div:last-child {
-  border-right: 0;
-  margin-right: 0;
-  padding-right: 0;
-}
-
-.hero-stats dd {
-  margin: 0;
-  font: 800 var(--step-2) / 1.1 var(--display);
-  color: var(--ink);
-}
-
-/* ---------- The hero's live chart: a small trading screen you can play ---------- */
-
-.live-card {
-  /* A dark screen in both colour schemes; tokens are re-pointed so the chart inside follows. */
-  --surface-2: #1b2342;
-  --grid: rgb(255 255 255 / 0.07);
-  --hatch: rgb(255 255 255 / 0.08);
-  --muted: #9aa3c2;
-  --ink: #eef1fa;
-  --candle-up: #6f8cff;
-  --candle-down: #ff7a3d;
-  --focus: #ffd23f;
-  position: relative;
-  margin: 0;
-  padding: var(--s-4) var(--s-4) var(--s-3);
-  border-radius: var(--r-lg);
-  background: var(--screen);
-  color: var(--on-screen);
-  box-shadow: 0 8px 0 #000, var(--lift);
-  animation: card-in 700ms var(--ease-out) 120ms both;
-}
-
-@keyframes card-in {
-  from { opacity: 0; transform: translateY(18px) rotate(1.5deg); }
-}
-
-.live-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--s-4);
-  margin-bottom: var(--s-2);
-}
-
-.live-card .pill {
-  background: rgb(255 210 63 / 0.14);
-  color: var(--sun);
-}
-
-.live-quote {
-  display: inline-flex;
-  align-items: baseline;
-  gap: var(--s-2);
-}
-
-.live-price {
-  display: inline-block;
-  font: 800 var(--step-2) var(--display);
-  color: #fff;
-}
-
-.live-price.tick-up { animation: tick-up 500ms var(--ease-out); }
-.live-price.tick-down { animation: tick-down 500ms var(--ease-out); }
-
-@keyframes tick-up {
-  from { transform: translateY(6px); opacity: 0.4; }
-}
-
-@keyframes tick-down {
-  from { transform: translateY(-6px); opacity: 0.4; }
-}
-
-.live-change {
-  font-weight: 600;
-}
-
-.live-change.up { color: #9db0ff; }
-.live-change.down { color: #ffa27a; }
-
-/* Message and buttons share one row at every step of the demo, so the card never changes height. */
-.live-foot {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--s-3);
-  min-height: 4.25rem;
-  padding: var(--s-3) var(--s-1) var(--s-1);
-  border-top: 1px solid rgb(255 255 255 / 0.08);
-  margin-top: var(--s-2);
-}
-
-.live-foot strong {
-  display: block;
-  font: 800 var(--step-1) / 1.2 var(--display);
-  color: #fff;
-}
-
-.live-foot small {
-  display: block;
-  color: var(--muted);
-  font-size: var(--step--1);
-}
-
-.live-msg {
-  animation: enter var(--dur-enter) var(--ease-out) both;
-}
-
-.live-actions {
-  display: flex;
-  gap: var(--s-2);
-}
-
-.live-actions .btn {
-  --edge: 4px;
-  min-height: 2.6rem;
-  padding: 0.4rem 1rem;
-}
-
-.live-card .btn-light {
-  --btn-edge: #000;
-  background: rgb(255 255 255 / 0.08);
-  color: #fff;
-  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.2), 0 var(--edge) 0 var(--btn-edge);
-}
-
-.live-card .btn-light:active:not(:disabled) {
-  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.2), 0 2px 0 var(--btn-edge);
-}
-
-.live-card .btn-primary { --btn-edge: #0f2aa3; }
-.live-card .btn-sell { --btn-edge: #9a3208; }
-
-.live-result.win strong { color: #6fe3b5; }
-.live-result.loss strong { color: #ffa27a; }
-
-/* ---------- Game cards ---------- */
-
-.games {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--s-5);
-  margin-bottom: var(--s-7);
-}
-
-.game {
-  display: grid;
-  align-content: start;
-  gap: var(--s-3);
-  padding: 1.35rem;
-  border-radius: var(--r-lg);
-  transition: transform 220ms var(--ease-out);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .game:hover {
-    transform: translateY(-4px);
-  }
-}
-
-.game h3 {
-  font-size: var(--step-2);
-}
-
-.game p {
-  line-height: 1.45;
-}
-
-.game-art {
-  height: 7.5rem;
-  border-radius: 16px;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-}
-
-.game-art svg {
-  width: 170px;
-  height: 90px;
-  overflow: visible;
-}
-
-/* The drawings act out their game on hover: the "?" lifts, the hidden die rolls, the trades pop. */
-.game-art rect,
-.game-art text,
-.game-art circle {
-  transform-box: fill-box;
-  transform-origin: center;
-  transition: transform 360ms var(--ease-back);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .game:hover .art-q { transform: translateY(-6px) scale(1.15); }
-  .game:hover .art-hidden,
-  .game:hover .art-hidden-q { transform: rotate(14deg); }
-  .game:hover .art-buy,
-  .game:hover .art-sell { transform: scale(1.2); }
-}
-
-.game-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-1) var(--s-4);
-  font: 600 var(--step--1) var(--ui);
-}
-
-.game-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-3);
-  margin-top: var(--s-2);
-}
-
-/* Difficulty, drawn as three candles: how many are lit is the level. */
-.meter {
-  display: inline-flex;
-  align-items: end;
-  gap: 2px;
-  height: 10px;
-}
-
-.meter i {
-  width: 3px;
-  border-radius: 1px;
-  background: currentColor;
-  opacity: 0.3;
-}
-
-.meter i:nth-child(1) { height: 50%; }
-.meter i:nth-child(2) { height: 75%; }
-.meter i:nth-child(3) { height: 100%; }
-.meter-1 i:nth-child(-n + 1),
-.meter-2 i:nth-child(-n + 2),
-.meter-3 i:nth-child(-n + 3) { opacity: 1; }
-
-.game-cobalt {
-  background: #2f5bff;
-  color: #fff;
-  box-shadow: 0 6px 0 #1d3fd1;
-}
-
-.game-cobalt .game-art { background: rgb(255 255 255 / 0.12); }
-.game-cobalt .tag { background: rgb(255 255 255 / 0.2); color: #fff; }
-.game-cobalt p { color: #e2e8ff; }
-.game-cobalt .game-meta { color: #d3dcff; }
-.game-cobalt .btn-primary { --btn-edge: #1a36b5; background: #fff; color: #2343d6; }
-.game-cobalt .btn-ghost { color: #fff; }
-.game-cobalt :focus-visible { outline-color: #ffd23f; }
-
-.game-sun {
-  background: var(--sun);
-  color: #18203a;
-  box-shadow: 0 6px 0 var(--sun-edge);
-}
-
-.game-sun .game-art { background: rgb(255 255 255 / 0.5); }
-.game-sun .tag { background: #18203a; color: var(--sun); }
-.game-sun p,
-.game-sun .game-meta { color: #3b4463; }
-
-.game-lilac {
-  background: var(--lilac);
-  box-shadow: 0 6px 0 var(--lilac-edge);
-}
-
-.game-lilac .game-art { background: var(--surface); }
-.game-lilac .tag { background: var(--ink); color: var(--paper); }
-.game-lilac p,
-.game-lilac .game-meta { color: var(--muted); }
-
-.soon {
-  justify-self: start;
-  padding: 0.55rem 1rem;
-  border-radius: var(--r);
-  border: 2px dashed rgb(24 32 58 / 0.4);
-  font: 700 var(--step--1) var(--ui);
-}
-
-/* Drawings on the game cards (fixed brand colours: they sit on fixed-colour cards). */
-.art-white { fill: #fff; }
-.art-peach { fill: #ffb592; }
-.art-sun { fill: #ffd23f; }
-.art-ink-line { fill: none; stroke: #18203a; stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
-.art-dash { stroke: #fff; stroke-width: 2; stroke-dasharray: 4 4; }
-.art-buy { fill: #2f5bff; }
-.art-sell { fill: #f2581a; }
-.art-letter { fill: #fff; font: 700 10px var(--ui); pointer-events: none; }
-.art-q { font: 800 32px var(--display); }
-.art-die { fill: #fffaf0; stroke: #18203a; stroke-width: 3; }
-.art-pip { fill: #18203a; }
-.art-hidden { fill: var(--lilac); stroke: var(--lilac-edge); stroke-width: 3; stroke-dasharray: 5 4; }
-.art-hidden-q { fill: var(--lilac-ink); font: 800 30px var(--display); }
-
-/* ---------- Join a room ---------- */
-
-.join-card {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
-  gap: var(--s-4) var(--s-6);
-  align-items: center;
-  padding: var(--s-5);
-  border-radius: var(--r-lg);
-  background: var(--surface);
-  border: 2px solid var(--line);
-  margin-bottom: var(--s-6);
-}
-
-.join-card h2 {
-  font-size: var(--step-2);
-  margin-bottom: var(--s-1);
-}
-
-.join-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--s-3);
-}
-
-.join-row .btn {
-  min-height: 3.5rem;
-}
-
-.code-input {
-  min-height: 3.5rem;
-  width: 100%;
-  min-width: 0;
-  padding: 0.4rem 1rem;
-  border: 2px solid var(--ink);
-  border-radius: var(--r);
-  background: var(--surface-2);
-  font: 800 var(--step-2) var(--display);
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  transition: box-shadow var(--dur-hover) ease, background-color var(--dur-hover) ease;
-}
-
-.code-input:focus-visible {
-  outline: 0;
-  background: var(--surface);
-  box-shadow: 0 0 0 4px var(--sun);
-}
-
-.code-input::placeholder {
-  color: var(--line);
-}
-
-.join-card .form-error:not(:empty) {
-  animation: shake 320ms var(--ease-in-out);
-}
-
-/* Sections the top bar links to: leave a little space above them after the jump. */
-.game,
-.join-card {
-  scroll-margin-top: var(--s-5);
 }
 
 /* ===================================================================== 8b. Up or Down */
@@ -1827,7 +1531,7 @@ kbd {
   min-width: 1.5em;
   padding: 0 0.3em;
   border-radius: 5px;
-  border: 1.5px solid var(--line);
+  border: 1.5px solid var(--line-soft);
   border-bottom-width: 3px;
   background: var(--surface);
   font: 600 0.75rem / 1.5 var(--ui);
@@ -1846,7 +1550,7 @@ kbd {
   border-radius: var(--r-lg);
   background: var(--screen);
   color: var(--on-screen);
-  box-shadow: 0 6px 0 #000;
+  box-shadow: 0 6px 0 var(--aubergine);
 }
 
 .streak-top {
@@ -1860,7 +1564,7 @@ kbd {
   height: 48px;
   border-radius: var(--r);
   background: var(--down);
-  color: #18203a;
+  color: var(--on-down);
   display: grid;
   place-items: center;
   transition: transform 300ms var(--ease-back), background-color var(--dur-hover) ease;
@@ -1993,7 +1697,7 @@ kbd {
 
 .verdict.flat {
   background: var(--surface);
-  border: 2px solid var(--line);
+  border: 2px solid var(--line-soft);
 }
 
 .verdict.flat .verdict-mark {
@@ -2016,7 +1720,7 @@ kbd {
 .replaying {
   padding: var(--s-4);
   border-radius: var(--r-lg);
-  border: 2px dashed var(--line);
+  border: 2px dashed var(--line-soft);
 }
 
 /* Skeleton while a chart is dealt. */
@@ -2054,11 +1758,11 @@ kbd {
   animation: confetti 1.4s var(--ease-out) forwards;
 }
 
-.confetti i:nth-child(5n + 1) { background: #2f5bff; }
-.confetti i:nth-child(5n + 2) { background: #ffd23f; }
-.confetti i:nth-child(5n + 3) { background: #f2581a; }
-.confetti i:nth-child(5n + 4) { background: #18203a; }
-.confetti i:nth-child(5n + 5) { background: #9b8de0; }
+.confetti i:nth-child(5n + 1) { background: var(--candle-up); }
+.confetti i:nth-child(5n + 2) { background: var(--sun); }
+.confetti i:nth-child(5n + 3) { background: var(--candle-down); }
+.confetti i:nth-child(5n + 4) { background: var(--navy); }
+.confetti i:nth-child(5n + 5) { background: var(--dana); }
 
 .confetti i:nth-child(1) { left: 4%; animation-delay: 120ms; }
 .confetti i:nth-child(2) { left: 10%; animation-delay: 180ms; }
@@ -2120,8 +1824,8 @@ kbd {
   width: clamp(2.5rem, 7vw, 4.25rem);
   height: clamp(3.3rem, 9vw, 5.5rem);
   border-radius: 12px;
-  background: #18203a;
-  color: #ffd23f;
+  background: var(--navy);
+  color: var(--sun);
   font: 800 clamp(var(--step-3), 6vw, 3.75rem) / 1 var(--display);
   transform-origin: center top;
   animation: tile-flip 520ms var(--ease-out) both;
@@ -2166,7 +1870,7 @@ kbd {
   padding: 0.25rem 0.75rem;
   border-radius: var(--r-pill);
   background: var(--surface);
-  border: 2px solid var(--line);
+  border: 2px solid var(--line-soft);
   font-weight: 600;
   font-size: var(--step--1);
 }
@@ -2190,7 +1894,7 @@ kbd {
   --btn-edge: var(--down-edge);
   background: var(--down);
   color: var(--on-down);
-  box-shadow: 0 var(--edge) 0 var(--btn-edge);
+  box-shadow: 0 var(--press) 0 var(--btn-edge);
   animation: shake 320ms var(--ease-in-out);
 }
 
@@ -2205,7 +1909,7 @@ kbd {
   margin-bottom: var(--s-5);
   border-radius: var(--r-lg);
   background: var(--surface);
-  border: 2px solid var(--line);
+  border: 2px solid var(--line-soft);
 }
 
 .dice {
@@ -2239,16 +1943,16 @@ kbd {
 }
 
 .die.hidden .die-face {
-  background: repeating-linear-gradient(135deg, var(--line-soft) 0 4px, transparent 4px 9px);
-  border: 2px dashed var(--line);
+  background: repeating-linear-gradient(135deg, var(--line-faint) 0 4px, transparent 4px 9px);
+  border: 2px dashed var(--line-soft);
   color: var(--muted);
 }
 
 .die.known .die-face {
   background: var(--die-face);
-  color: #18203a;
-  border: 2px solid #18203a;
-  box-shadow: 0 3px 0 #18203a;
+  color: var(--navy);
+  border: 2px solid var(--navy);
+  box-shadow: 0 3px 0 var(--navy);
 }
 
 .die.mine .die-face {
@@ -2420,7 +2124,7 @@ kbd {
   align-items: center;
   gap: var(--s-2);
   padding: var(--s-2) 0;
-  border-top: 1px solid var(--line-soft);
+  border-top: 1px solid var(--line-faint);
   animation: enter-down var(--dur-enter) var(--ease-out) both;
 }
 
@@ -2520,8 +2224,8 @@ button.level:active {
 .spread {
   margin: var(--s-1) 0;
   padding: var(--s-2) 0;
-  border-top: 2px dashed var(--line);
-  border-bottom: 2px dashed var(--line);
+  border-top: 2px dashed var(--line-soft);
+  border-bottom: 2px dashed var(--line-soft);
   text-align: center;
   font-size: var(--step--1);
   color: var(--muted);
@@ -2549,7 +2253,7 @@ button.level:active {
 .feed li {
   position: relative;
   padding: var(--s-2);
-  border-top: 1px solid var(--line-soft);
+  border-top: 1px solid var(--line-faint);
   border-radius: 8px;
   font-size: var(--step--1);
   isolation: isolate;
@@ -2570,7 +2274,7 @@ button.level:active {
   padding: 0 0.35rem;
   border-radius: var(--r-xs);
   background: var(--sun);
-  color: #18203a;
+  color: var(--on-sun);
   text-align: center;
   font: 800 var(--step--1) / 1.6 var(--ui);
 }
@@ -2623,7 +2327,7 @@ button.level:active {
   padding: 0.2rem 0.9rem 0.35rem;
   border-radius: 12px;
   background: var(--sun);
-  color: #18203a;
+  color: var(--on-sun);
   font: 800 var(--step-3) var(--display);
   box-shadow: 0 5px 0 var(--sun-edge);
   animation: stamp 520ms var(--ease-back) 200ms both;
@@ -2657,11 +2361,11 @@ dialog.howto {
   width: min(34rem, calc(100vw - 2rem));
   max-height: calc(100vh - 2rem);
   padding: 0;
-  border: 0;
+  border: var(--edge) solid var(--line);
   border-radius: var(--r-lg);
   background: var(--surface);
   color: var(--ink);
-  box-shadow: 0 10px 0 var(--line), var(--lift);
+  box-shadow: 0 8px 0 var(--line), var(--float);
 }
 
 dialog.howto[open] {
@@ -2669,7 +2373,7 @@ dialog.howto[open] {
 }
 
 dialog.howto[open]::backdrop {
-  background: rgb(10 15 34 / 0.62);
+  background: rgb(30 22 32 / 0.62);
   animation: fade var(--dur-enter) var(--ease-out);
 }
 
@@ -2737,8 +2441,9 @@ dialog.howto.closing::backdrop {
   height: 1.75rem;
   border-radius: 50%;
   background: var(--sun);
-  color: #18203a;
-  font: 800 var(--step--1) var(--display);
+  color: var(--on-sun);
+  box-shadow: inset 0 0 0 2px var(--line);
+  font: 700 var(--step--1) var(--ui);
 }
 
 .howto-steps li:nth-child(1) { animation-delay: 80ms; }
@@ -2764,7 +2469,7 @@ dialog.howto.closing::backdrop {
   position: fixed;
   left: 50%;
   bottom: var(--s-5);
-  z-index: 50;
+  z-index: var(--z-toast);
   display: flex;
   align-items: center;
   gap: var(--s-3);
@@ -2775,7 +2480,7 @@ dialog.howto.closing::backdrop {
   background: var(--screen);
   color: var(--on-screen);
   font-weight: 600;
-  box-shadow: 0 5px 0 #000, var(--lift);
+  box-shadow: 0 5px 0 var(--aubergine), var(--float);
   transform: translateX(-50%);
   animation: toast-in var(--dur-enter) var(--ease-out) both;
 }
@@ -2813,7 +2518,7 @@ dialog.howto.closing::backdrop {
   background: var(--bad);
   color: #fff;
   font-weight: 600;
-  box-shadow: var(--lift);
+  box-shadow: var(--float);
   transform: translateX(-50%);
   animation: toast-in var(--dur-enter) var(--ease-out) both;
 }
@@ -2824,7 +2529,7 @@ dialog.howto.closing::backdrop {
 
 /* The dark-mode error colour is light, so its text turns ink. */
 @media (prefers-color-scheme: dark) {
-  #blazor-error-ui { color: #18203a; }
+  #blazor-error-ui { color: var(--on-sun); }
 }
 
 /* ---------- The loading screen in index.html (pure CSS, shown until Blazor starts) ---------- */
@@ -2911,17 +2616,7 @@ dialog.howto.closing::backdrop {
 /* ===================================================================== 10. Responsive */
 
 @media (max-width: 1040px) {
-  .hero,
   .play {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .hero::before {
-    -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 70%, #000 20%, transparent 75%);
-    mask-image: radial-gradient(ellipse 80% 60% at 50% 70%, #000 20%, transparent 75%);
-  }
-
-  .games {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -2954,36 +2649,10 @@ dialog.howto.closing::backdrop {
     padding: var(--s-5) var(--s-4) var(--s-7);
   }
 
-  .topbar {
-    padding: 0.7rem var(--s-4);
-  }
-
-  .nav {
-    gap: var(--s-4);
-  }
-
-  .nav .hide-narrow {
-    display: none;
-  }
-
-  .hero {
-    padding-top: var(--s-2);
-  }
-
-  .hero-stats div {
-    padding-right: var(--s-4);
-    margin-right: var(--s-4);
-  }
-
-  .join-card,
   .floor,
   .floor.host,
   .host-head {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .join-card {
-    padding: var(--s-4);
   }
 
   /* One column, in the order a player needs: what I know, the prices, then the ticket. */
@@ -3040,16 +2709,6 @@ dialog.howto.closing::backdrop {
     font-size: var(--step-2);
   }
 
-  .live-foot {
-    grid-template-columns: minmax(0, 1fr);
-    min-height: 8rem;
-    align-content: start;
-  }
-
-  .live-actions .btn {
-    flex: 1;
-  }
-
   .stats dd {
     font-size: var(--step-0);
   }
@@ -3060,22 +2719,6 @@ dialog.howto.closing::backdrop {
 }
 
 @media (max-width: 400px) {
-  /* The logo mark, two links and the account pill don't fit beside the word "Tradeground" on the
-     narrowest phones, so the word hides; the link keeps its name for screen readers. */
-  .logo-word {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .hero-stats div {
-    border-right: 0;
-    margin-right: 0;
-  }
-
   .room-code {
     gap: 4px;
     padding: 8px;
@@ -3083,10 +2726,6 @@ dialog.howto.closing::backdrop {
 
   .chart {
     grid-template-columns: minmax(0, 1fr) 2.75rem;
-  }
-
-  .join-row {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 

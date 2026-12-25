@@ -1,0 +1,33 @@
+@*
+    Jumps to the #section in the address (like /about#data) once the page has drawn. Blazor shows the
+    new page but doesn't scroll to the section when you arrive from another page, so pages with
+    sections people link to put this at the end of their markup.
+*@
+@implements IDisposable
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+@code {
+    protected override void OnInitialized() => Nav.LocationChanged += OnLocationChanged;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await Scroll();
+        }
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => _ = InvokeAsync(Scroll);
+
+    private async Task Scroll()
+    {
+        var fragment = new Uri(Nav.Uri).Fragment.TrimStart('#');
+        if (fragment.Length > 0)
+        {
+            await JS.InvokeVoidAsync("tradeground.scrollToId", fragment);
+        }
+    }
+
+    public void Dispose() => Nav.LocationChanged -= OnLocationChanged;
+}

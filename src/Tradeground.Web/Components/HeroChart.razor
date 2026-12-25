@@ -6,6 +6,9 @@
     to a dashed "now", the future is hatched, and a visitor can call it. The next ten candles then print
     into the future and the card says whether the call was right. It's a generated example (labelled as
     one), not real market data; the real game is one click away.
+
+    It tells the page what just happened (OnMoment: a candle rose or fell, a call was right or wrong),
+    so the townsfolk beside it can react.
 *@
 <figure class="live-card" @ref="card">
     <div class="live-head">
@@ -47,10 +50,10 @@
             }
             else
             {
-                <button class="btn btn-primary" type="button" aria-label="Up, on the example chart"
-                        disabled="@(phase != Phase.Live)" @onclick="() => Call(Direction.Up)">Up</button>
+                <button class="btn btn-buy" type="button" aria-label="Up, on the example chart"
+                        disabled="@(phase != Phase.Live)" @onclick="() => Call(Direction.Up)"><span aria-hidden="true">▲</span> Up</button>
                 <button class="btn btn-sell" type="button" aria-label="Down, on the example chart"
-                        disabled="@(phase != Phase.Live)" @onclick="() => Call(Direction.Down)">Down</button>
+                        disabled="@(phase != Phase.Live)" @onclick="() => Call(Direction.Down)"><span aria-hidden="true">▼</span> Down</button>
             }
         </div>
     </figcaption>
@@ -58,6 +61,9 @@
 
 @code {
     private enum Phase { Live, Revealing, Result }
+
+    /// <summary>Called when something happens on the chart that the townsfolk might react to.</summary>
+    [Parameter] public EventCallback<HeroMoment> OnMoment { get; set; }
 
     private const int History = 30;
     private const int Future = 10;
@@ -110,7 +116,7 @@
         }
     }
 
-    private void Tick()
+    private async Task Tick()
     {
         if (phase != Phase.Live)
         {
@@ -126,6 +132,19 @@
         UpdateChange();
         printPending = true;
         StateHasChanged();
+        await Tell(lastMove >= 0 ? HeroMoment.Rose : HeroMoment.Fell);
+    }
+
+    // Only tell the page when the moment changes, so it doesn't redraw every second for nothing.
+    private HeroMoment? told;
+
+    private async Task Tell(HeroMoment moment)
+    {
+        if (told != moment)
+        {
+            told = moment;
+            await OnMoment.InvokeAsync(moment);
+        }
     }
 
     private async Task Call(Direction direction)
@@ -162,14 +181,16 @@
         moved = Math.Round((candles[^1].Close - callLevel.Value) * 100m / callLevel.Value, 2);
         won = moved != 0 && (moved > 0) == (direction == Direction.Up);
         phase = Phase.Result;
+        await Tell(won ? HeroMoment.Won : HeroMoment.Lost);
     }
 
     /// <summary>Back to live: what was the future becomes history, and the chart carries on.</summary>
-    private void Again()
+    private async Task Again()
     {
         candles.RemoveRange(0, candles.Count - History);
         (callLevel, scaleTo, phase) = (null, null, Phase.Live);
         UpdateChange();
+        await Tell(HeroMoment.Calm);
     }
 
     /// <summary>A small random walk with a slight upward drift.</summary>

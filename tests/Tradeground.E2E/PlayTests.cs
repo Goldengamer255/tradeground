@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 using Tradeground.Contracts;
 using static Microsoft.Playwright.Assertions;
@@ -19,8 +20,67 @@ public sealed class PlayTests(LiveApp app)
 
         // Only the running Blazor app renders links, so this also proves WebAssembly started.
         await Expect(page.GetByRole(AriaRole.Link, new() { Name = "Up or Down" }).First).ToBeVisibleAsync();
-        await Expect(page.Locator("#market-maker")).ToBeVisibleAsync();
-        await Expect(page.Locator("#trade-history")).ToBeVisibleAsync();
+
+        // The level path on the home page has a stop for each game, each with a real link.
+        await Expect(page.Locator("#up-or-down a[href='chart']")).ToBeVisibleAsync();
+        await Expect(page.Locator("#trade-history a[href='history']")).ToBeVisibleAsync();
+        await Expect(page.Locator("#market-maker a[href='market-maker']")).ToBeVisibleAsync();
+    }
+
+    [Fact]
+    public async Task The_top_bar_takes_you_to_the_market_maker_page_where_a_host_can_open_a_room()
+    {
+        var page = await app.NewVisitorAsync();
+        await page.GotoAsync("/");
+
+        // Market Maker is a real page now, not a section of the home page.
+        await page.GetByRole(AriaRole.Navigation, new() { Name = "Main" })
+            .GetByRole(AriaRole.Link, new() { Name = "Market Maker" }).ClickAsync();
+        await Expect(page).ToHaveURLAsync(new Regex("/market-maker$"));
+        await Expect(page.Locator("#code")).ToBeVisibleAsync();
+
+        // Hosting still opens the host screen for a new room.
+        await page.GetByRole(AriaRole.Button, new() { Name = "Host Ten Dice" }).ClickAsync();
+        await Expect(page).ToHaveURLAsync(new Regex("/host/[A-Z0-9]{6}$"));
+    }
+
+    [Fact]
+    public async Task On_a_phone_the_menu_reaches_every_game_and_escape_closes_it()
+    {
+        var page = await app.NewVisitorAsync();
+        await page.SetViewportSizeAsync(390, 844);
+        await page.GotoAsync("/");
+
+        var menu = page.GetByRole(AriaRole.Button, new() { Name = "Menu" });
+        await menu.ClickAsync();
+        await Expect(menu).ToHaveAttributeAsync("aria-expanded", "true");
+
+        // Escape closes it and puts focus back on the button.
+        await page.Keyboard.PressAsync("Escape");
+        await Expect(menu).ToHaveAttributeAsync("aria-expanded", "false");
+        await Expect(menu).ToBeFocusedAsync();
+
+        // Every game is reachable from the menu.
+        await menu.ClickAsync();
+        await page.GetByRole(AriaRole.Navigation, new() { Name = "Main" })
+            .GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^Leaderboard") }).ClickAsync();
+        await Expect(page).ToHaveURLAsync(new Regex("/leaderboard$"));
+    }
+
+    [Theory]
+    [InlineData("/about", "About Tradeground")]
+    [InlineData("/contact", "Get in touch")]
+    [InlineData("/terms", "Terms of use")]
+    [InlineData("/privacy", "Privacy")]
+    [InlineData("/disclaimer", "Disclaimer")]
+    [InlineData("/no-such-page", "This street doesn't exist")]
+    public async Task The_info_and_legal_pages_and_unknown_addresses_have_real_pages(string path, string heading)
+    {
+        var page = await app.NewVisitorAsync();
+
+        await page.GotoAsync(path);
+
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1, Name = heading })).ToBeVisibleAsync();
     }
 
     [Fact]

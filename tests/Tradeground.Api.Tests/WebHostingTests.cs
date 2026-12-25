@@ -31,6 +31,12 @@ public sealed class WebHostingTests(WebApplicationFactory<Program> factory) : IC
     [InlineData("/host/ABC123")]
     [InlineData("/history")]
     [InlineData("/history/ABC123")]
+    [InlineData("/market-maker")]
+    [InlineData("/about")]
+    [InlineData("/contact")]
+    [InlineData("/terms")]
+    [InlineData("/privacy")]
+    [InlineData("/disclaimer")]
     public async Task Deep_links_load_the_app_so_refreshing_any_page_works(string path)
     {
         using var client = factory.CreateClient();

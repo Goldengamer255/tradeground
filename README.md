@@ -283,7 +283,7 @@ push to main → build, unit/integration/database tests → browser tests → Do
   are shared under the same license. Because of the non-commercial term, a paid version would need another source.
 - Forex (Trade Through History): Board of Governors of the Federal Reserve System (US), H.10 Foreign Exchange
   Rates, retrieved from [FRED](https://fred.stlouisfed.org/), Federal Reserve Bank of St. Louis. Public domain.
-- Fonts, self-hosted in `src/Tradeground.Web/wwwroot/fonts`: [Bricolage Grotesque](https://github.com/ateliertriay/bricolage)
+- Fonts, self-hosted in `src/Tradeground.Web/wwwroot/fonts`: [Fraunces](https://github.com/undercasetype/Fraunces)
   and [IBM Plex Sans](https://github.com/IBM/plex) (SIL Open Font License 1.1; license texts alongside the fonts).
 
 ## Disclaimer
